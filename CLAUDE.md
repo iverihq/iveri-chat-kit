@@ -215,3 +215,13 @@ carries `displayName: ''` and a flag: `isErased` on a person card, a participant
 - **No block, report or contact controls for an erased person**: there is nobody left to block or report, and
   `chat-api` already removed their contacts and blocks.
 - The avatar of an erased person is drawn from the words "Deleted account" (its initials), since there is no photo.
+
+## A notice names people as they are now (2026-12-02)
+
+`chat-api` writes `actorId`, `nameId` and `callerId` beside `{actor}`, `{name}` and `{caller}` and sends each
+person's current name when a notice is read; for a member who deleted their account it sends an empty name and
+`<variable>IsErased: 'true'`. `systemNoticeText` (so the web and phone threads and the inbox row's line) words that
+person as `chat.person.deleted-account` ("Tamta created the group" → "Deleted account created the group"). **The flag,
+never an empty name**, as for `isErased`. A notice from an older `chat-api` carries no flag and reads as before. No
+new strings; the Georgian and Russian notices put the words where the name was, which a translator should look at
+(`{actor}-მ` after "წაშლილი ანგარიში").

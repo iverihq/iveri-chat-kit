@@ -55,19 +55,36 @@ function isMyUnansweredCall(
 }
 
 /**
+ * The variables of `chat-api`'s own notices that name a person. Since chat-api 2026-12-02 each comes with
+ * `<variable>Id` beside it, and the server sends the person's name as it is when the notice is read: a rename shows,
+ * and a member who deleted their account comes as an empty name with `<variable>IsErased: 'true'` beside it.
+ */
+const NOTICE_PERSON_VARIABLES = ['actor', 'name', 'caller'] as const;
+
+/**
  * A notice's variables as the reader reads them. A `date` is a calendar date (`YYYY-MM-DD`) the product sends
  * rather than words, because its server does not know the reader's language: Gym's personal-session notices
- * carry the session's day this way. It is written out here ("Thursday, 26 November"); every other variable is
- * the product's text and shown as written.
+ * carry the session's day this way. It is written out here ("Thursday, 26 November"). A person the server marks
+ * erased reads as a deleted account in the reader's language, as everywhere else they appear: the flag, never an
+ * empty name, decides. Every other variable is the product's text and shown as written.
  */
 function readableVariables(
     variables: Nullable<Record<string, string>>,
     t: ChatTranslate,
 ): Record<string, string> | undefined {
     if (variables === null) return undefined;
-    if (typeof variables.date !== 'string') return variables;
 
-    return { ...variables, date: calendarDateWords(variables.date, t) };
+    let readable = variables;
+
+    for (const variable of NOTICE_PERSON_VARIABLES) {
+        if (variables[`${variable}IsErased`] === 'true') {
+            readable = { ...readable, [variable]: t('chat.person.deleted-account') };
+        }
+    }
+
+    if (typeof variables.date !== 'string') return readable;
+
+    return { ...readable, date: calendarDateWords(variables.date, t) };
 }
 
 /** What a message is, in one word, when it has no text of its own to show. */
