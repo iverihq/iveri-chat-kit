@@ -189,6 +189,52 @@ describe('excerpts and notices', () => {
         expect(systemNoticeText('chat.system.taxi-from-the-future', null, known)).toBe('A change');
     });
 
+    it('says a person a notice names deleted their account when the server marks them erased', () => {
+        const en = createChatTranslator({ locale: 'en' });
+        const ru = createChatTranslator({ locale: 'ru' });
+        const ka = createChatTranslator({ locale: 'ka' });
+        const added = { actor: 'Nino', actorId: NINO, name: '', nameId: GIORGI, nameIsErased: 'true' };
+
+        expect(systemNoticeText('chat.system.member-added', added, en)).toBe('Nino added Deleted account');
+        expect(
+            systemNoticeText('chat.system.group-created', { actor: '', actorId: GIORGI, actorIsErased: 'true' }, ru),
+        ).toBe('Удалённый аккаунт создал(а) группу');
+        expect(
+            systemNoticeText('chat.system.member-left', { name: '', nameId: GIORGI, nameIsErased: 'true' }, ka),
+        ).toBe('წაშლილი ანგარიში ჯგუფიდან გავიდა');
+        expect(
+            systemNoticeText(
+                'chat.system.call-missed',
+                { kind: 'voice', caller: '', callerId: GIORGI, callerIsErased: 'true' },
+                en,
+                {
+                    myUserId: ME,
+                },
+            ),
+        ).toBe('Missed voice call from Deleted account');
+        // A name is shown as written otherwise, an empty one included: only the flag says a person is gone.
+        expect(systemNoticeText('chat.system.member-left', { name: 'Giorgi', nameId: GIORGI }, en)).toBe('Giorgi left');
+        expect(systemNoticeText('chat.system.member-left', { name: '', nameId: GIORGI }, en)).toBe(' left');
+        expect(
+            lastMessageExcerpt(
+                {
+                    seq: 2,
+                    systemKey: 'chat.system.group-created',
+                    systemVariables: { actor: '', actorId: GIORGI, actorIsErased: 'true' },
+                    senderName: null,
+                    senderIsErased: false,
+                    isDeleted: false,
+                    sentAt: NOW.toISOString(),
+                    kind: ChatMessageKind.SYSTEM,
+                    excerpt: null,
+                    isOwn: false,
+                },
+                en,
+                { isGroup: true },
+            ),
+        ).toBe('Deleted account created the group');
+    });
+
     it('writes a notice’s calendar date in the reader’s words, from the kit’s own date keys', () => {
         const variables = { date: '2026-11-26', time: '18:30' };
         const key = 'chat.system.gym-personal-booked';
