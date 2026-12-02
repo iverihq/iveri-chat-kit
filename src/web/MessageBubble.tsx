@@ -17,7 +17,9 @@ import {
     formatMessageTime,
     messageParts,
     messagePermissions,
+    personName,
     replyExcerpt,
+    senderNameOf,
     type ChatReadState,
     type ChatThreadItem,
 } from '../util/index.js';
@@ -118,7 +120,7 @@ function ReplyQuote({
 }: Readonly<{ reply: ChatReplyPreview; isOwn: boolean; onJumpTo: (seq: number) => void }>): React.JSX.Element {
     const t = useChatText();
     const { translate } = useChatContext();
-    const name = reply.senderName ?? '';
+    const name = senderNameOf(reply, translate) ?? '';
 
     return (
         <button
@@ -188,7 +190,8 @@ export function MessageBubble({
     const attachments = message?.attachments ?? pending?.attachments ?? [];
     const replyTo = message?.replyTo ?? pending?.replyTo ?? null;
     const sentAt = message?.sentAt ?? pending?.createdAt ?? now.toISOString();
-    const senderName = message?.sender?.displayName ?? t('chat.common.you');
+    const sender = message?.sender ?? null;
+    const senderName = sender === null ? t('chat.common.you') : personName(sender, translate);
     const isDeleted = message?.isDeleted ?? false;
     const isPhotoOnly =
         !isDeleted &&

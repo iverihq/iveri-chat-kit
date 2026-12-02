@@ -11,6 +11,7 @@ import {
     firstUnreadKey,
     formatDayLabel,
     groupMessages,
+    personName,
     readStateOf,
     systemNoticeText,
     type ChatMessageRun,
@@ -177,7 +178,7 @@ export function MessageList({
         }
 
         const sender = first.type === 'message' ? first.message.sender : null;
-        const senderName = sender?.displayName ?? t('chat.common.you');
+        const senderName = sender === null ? t('chat.common.you') : personName(sender, translate);
         const showSender = showsSenders && !run.isOwn && sender !== null;
 
         return (

@@ -235,6 +235,10 @@ and the translated product title beneath ("Giorgi B. · Driver", then "Taxi ride
 participants, so there `chat-api` fills `other` with the other person and the same rule applies; without `other` the
 translated title leads. `conversationHeading()` is that rule, used by both component sets.
 
+**Deleted accounts:** a Baasi member who deleted their account comes with an empty name and `isErased` (or
+`senderIsErased` on a preview or a quote); the kit draws `chat.person.deleted-account` ("Deleted account") wherever
+their name would be. `personName()` and `senderNameOf()` are that rule, for an app drawing a name of its own.
+
 ## Realtime and the poll
 
 `useChatRealtime()` (called by `ChatInbox` and `ChatThread`) holds one socket per provider to `<realtimeUrl>/chat`,

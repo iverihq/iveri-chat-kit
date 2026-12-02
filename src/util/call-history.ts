@@ -1,7 +1,9 @@
 import type { Nullable } from '@iveri/contracts';
 import { ChatCallDirection, ChatCallEndReason, ChatCallStatus, type ChatCallHistoryEntry } from '@iveri/contracts/chat';
 
-import type { ChatKitMessageKey } from '../i18n/index.js';
+import type { ChatKitMessageKey, ChatTranslate } from '../i18n/index.js';
+
+import { personName } from './people.js';
 
 /** What one call in my history was, from my side, which picks its words and whether it is drawn as missed. */
 export type ChatCallHistoryOutcome = 'ongoing' | 'missed' | 'declined' | 'incoming' | 'outgoing' | 'not-answered';
@@ -41,4 +43,9 @@ export function callHistoryDuration(entry: ChatCallHistoryEntry): Nullable<numbe
     if (entry.status !== ChatCallStatus.ENDED || entry.endReason !== ChatCallEndReason.COMPLETED) return null;
 
     return entry.durationSeconds;
+}
+
+/** The name a call in my history is drawn under: the group's title, or the other person, who may have deleted their account. */
+export function callHistoryTitle(entry: ChatCallHistoryEntry, translate: ChatTranslate): string {
+    return !entry.isGroup && entry.other !== null ? personName(entry.other, translate) : entry.title;
 }

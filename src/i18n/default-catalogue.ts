@@ -5,7 +5,7 @@ import type { ChatCatalogue } from './catalogue.type.js';
 
 export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
     namespace: 'chat-kit',
-    version: 9,
+    version: 10,
     sourceLocale: 'en',
     messages: {
         en: {
@@ -258,6 +258,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.person.block-body':
                 'Neither of you can write to the other in one-to-one conversations. They are not told.',
             'chat.person.block-title': 'Block {name}?',
+            'chat.person.deleted-account': 'Deleted account',
             'chat.person.remove-contact': 'Remove from contacts',
             'chat.person.report': 'Report {name}',
             'chat.person.unblock': 'Unblock {name}',
@@ -645,6 +646,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.person.block': 'დაბლოკვა: {name}',
             'chat.person.block-body': 'პირისპირ საუბრებში ერთმანეთს ვეღარ მისწერთ. მას ამის შესახებ არ ეცნობება.',
             'chat.person.block-title': 'დავბლოკო {name}?',
+            'chat.person.deleted-account': 'წაშლილი ანგარიში',
             'chat.person.remove-contact': 'კონტაქტებიდან ამოშლა',
             'chat.person.report': 'დაჩივლება: {name}',
             'chat.person.unblock': 'განბლოკვა: {name}',
@@ -1037,6 +1039,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.person.block-body':
                 'Вы не сможете писать друг другу в личных разговорах. Этому человеку ничего не сообщат.',
             'chat.person.block-title': 'Заблокировать {name}?',
+            'chat.person.deleted-account': 'Удалённый аккаунт',
             'chat.person.remove-contact': 'Убрать из контактов',
             'chat.person.report': 'Пожаловаться на {name}',
             'chat.person.unblock': 'Разблокировать {name}',

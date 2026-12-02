@@ -40,10 +40,11 @@ import {
     formatLastActive,
     groupMessages,
     messagePermissions,
-    shouldPinToNewest,
     myReaction,
+    personName,
     readStateOf,
     replyExcerpt,
+    shouldPinToNewest,
     systemNoticeText,
     threadRows,
     typingText,
@@ -227,7 +228,9 @@ export function ChatThreadScreen({
             );
         }
         const senderName =
-            row.showSender && row.item.type === 'message' ? (row.item.message.sender?.displayName ?? null) : null;
+            row.showSender && row.item.type === 'message' && row.item.message.sender !== null
+                ? personName(row.item.message.sender, translate)
+                : null;
 
         return (
             <View style={styles.messageRow}>
@@ -344,7 +347,7 @@ export function ChatThreadScreen({
             {data.pinnedMessages.length > 0 &&
                 ((): React.JSX.Element => {
                     const shown = data.pinnedMessages[Math.min(pinIndex, data.pinnedMessages.length - 1)];
-                    const excerpt = replyExcerpt({ ...shown, isDeleted: false }, translate);
+                    const excerpt = replyExcerpt({ ...shown, senderIsErased: false, isDeleted: false }, translate);
 
                     return (
                         <View style={[styles.pinned, { backgroundColor: c.surface, borderBottomColor: c.line }]}>

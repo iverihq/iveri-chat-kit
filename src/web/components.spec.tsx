@@ -7,7 +7,7 @@ import { userEvent } from '@testing-library/user-event';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { CHAT_KIT_DEFAULT_CATALOGUE } from '../i18n/index.js';
-import { CONVERSATION, conversation, ME, message, ownMessage, participant } from '../testing/fixtures.js';
+import { CONVERSATION, conversation, ME, message, NINO, ownMessage, participant } from '../testing/fixtures.js';
 import { createHarness } from '../testing/render.js';
 import type { ChatTheme } from '../theme/index.js';
 
@@ -60,6 +60,7 @@ describe('ChatThread', () => {
                             id: quoted.id,
                             seq: 1,
                             senderName: 'Nino Beridze',
+                            senderIsErased: false,
                             kind: ChatMessageKind.TEXT,
                             excerpt: 'Where are you?',
                             isDeleted: false,
@@ -173,6 +174,36 @@ describe('ChatThread', () => {
         expect(within(header).getByText('Giorgi B.')).toBeInTheDocument();
         expect(within(header).getByText('chat.label.driver')).toBeInTheDocument();
         expect(within(header).getByText('chat.title.taxi-ride')).toBeInTheDocument();
+    });
+
+    it('heads a conversation with somebody who deleted their account "Deleted account", never an empty name', async () => {
+        const gone = { displayName: '', handle: null, isErased: true };
+        const harness = threadHarness({
+            title: '',
+            other: { userId: NINO, externalId: null, avatar: null, lastActiveAt: null, ...gone },
+            participants: [participant({ userId: ME, displayName: 'Me', isMe: true }), participant(gone)],
+            canSend: false,
+            refusal: ChatRefusal.CLOSED,
+        });
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: {
+                hasOlder: false,
+                lastSeq: 1,
+                messages: [
+                    message({
+                        seq: 1,
+                        body: null,
+                        isDeleted: true,
+                        sender: { userId: NINO, displayName: '', avatar: null, isErased: true },
+                    }),
+                ],
+            },
+        }));
+
+        render(<ChatThread conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+
+        const header = await screen.findByRole('banner');
+        expect(within(header).getByText('chat.person.deleted-account')).toBeInTheDocument();
     });
 });
 
@@ -402,6 +433,7 @@ describe('ChatInbox', () => {
                                       systemKey: null,
                                       systemVariables: null,
                                       senderName: 'Nino',
+                                      senderIsErased: false,
                                       isOwn: false,
                                       isDeleted: false,
                                       sentAt: '2026-11-11T09:00:00.000Z',

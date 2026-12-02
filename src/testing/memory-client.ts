@@ -52,8 +52,8 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
     const GROUP = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000002' as UUID;
     const RIDE = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003' as UUID;
     const REQUEST = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000004' as UUID;
-    const nino = { userId: NINO, displayName: copy.nino, avatar: null };
-    const giorgi = { userId: GIORGI, displayName: copy.giorgi, avatar: null };
+    const nino = { userId: NINO, displayName: copy.nino, avatar: null, isErased: false };
+    const giorgi = { userId: GIORGI, displayName: copy.giorgi, avatar: null, isErased: false };
 
     const directMessages: ChatMessage[] = [
         message({ seq: 1, conversationId: DIRECT, sender: nino, body: copy.lines[0], sentAt: at(60 * 26) }),
@@ -86,6 +86,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                 id: 'r' as UUID,
                 seq: 3,
                 senderName: copy.nino,
+                senderIsErased: false,
                 kind: ChatMessageKind.TEXT,
                 excerpt: copy.lines[2],
                 isDeleted: false,
@@ -190,6 +191,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                 handle: 'nino',
                 avatar: null,
                 lastActiveAt: at(4),
+                isErased: false,
             },
             participants: [
                 participant({ userId: ME, displayName: copy.me, isMe: true }),
@@ -206,6 +208,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                 systemKey: null,
                 systemVariables: null,
                 senderName: copy.nino,
+                senderIsErased: false,
                 isOwn: false,
                 isDeleted: false,
                 sentAt: at(5),
@@ -241,6 +244,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                 systemKey: null,
                 systemVariables: null,
                 senderName: copy.me,
+                senderIsErased: false,
                 isOwn: true,
                 isDeleted: false,
                 sentAt: at(3),
@@ -266,6 +270,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                 systemKey: null,
                 systemVariables: null,
                 senderName: copy.giorgi,
+                senderIsErased: false,
                 isOwn: false,
                 isDeleted: false,
                 sentAt: at(8),
@@ -281,6 +286,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                 handle: 'ana.k',
                 avatar: null,
                 lastActiveAt: null,
+                isErased: false,
             },
             isRequest: true,
             canSend: false,
@@ -294,6 +300,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                 systemKey: null,
                 systemVariables: null,
                 senderName: 'Ana Kapanadze',
+                senderIsErased: false,
                 isOwn: false,
                 isDeleted: false,
                 sentAt: at(60 * 50),

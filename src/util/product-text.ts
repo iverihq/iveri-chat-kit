@@ -4,6 +4,8 @@ import type { ChatConversation, ChatConversationSummary, ChatImage } from '@iver
 
 import type { ChatTranslate } from '../i18n/index.js';
 
+import { personName } from './people.js';
+
 /** The prefix that marks a product's label or title as a `chat-kit` key rather than its own words. */
 export const CHAT_TEXT_KEY_PREFIX = 'chat.';
 
@@ -62,7 +64,7 @@ export function conversationHeading(conversation: HeadingSource, t: ChatTranslat
         const other = others.length === 1 && !conversation.isGroup ? others[0] : null;
         if (other !== null) {
             return {
-                title: other.displayName,
+                title: personName(other, t),
                 label: productText(other.label, t),
                 subtitle: productText(conversation.title, t),
                 avatar: other.avatar,
@@ -73,7 +75,7 @@ export function conversationHeading(conversation: HeadingSource, t: ChatTranslat
         // context conversation in `other` instead, with the name the product gave them.
         if (conversation.other !== null) {
             return {
-                title: conversation.other.displayName,
+                title: personName(conversation.other, t),
                 label: null,
                 subtitle: productText(conversation.title, t),
                 avatar: conversation.other.avatar,
@@ -93,7 +95,9 @@ export function conversationHeading(conversation: HeadingSource, t: ChatTranslat
     const isDirect = conversation.kind === ChatConversationKind.DIRECT;
 
     return {
-        title: conversation.title,
+        // A one-to-one conversation is called by the other person, and a member who deleted their account has no
+        // name left to call it by.
+        title: isDirect && conversation.other !== null ? personName(conversation.other, t) : conversation.title,
         label: null,
         subtitle: null,
         avatar: isDirect ? (conversation.other?.avatar ?? conversation.avatar) : conversation.avatar,

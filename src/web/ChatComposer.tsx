@@ -30,6 +30,7 @@ import {
     mentionCandidates,
     mentionQueryAt,
     mentionsInText,
+    personName,
     replyExcerpt,
     toReplyPreview,
     type ChatMentionQuery,
@@ -432,7 +433,10 @@ export function ChatComposer({
                         <span className="truncate text-caption font-semibold text-chat-accent">
                             {mode.type === 'reply'
                                 ? t('chat.composer.replying-to', {
-                                      name: mode.message.sender?.displayName ?? t('chat.common.you'),
+                                      name:
+                                          mode.message.sender === null
+                                              ? t('chat.common.you')
+                                              : personName(mode.message.sender, translate),
                                   })
                                 : t('chat.composer.editing')}
                         </span>
