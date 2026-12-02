@@ -33,6 +33,7 @@ export function participant(overrides: Partial<ChatParticipant> = {}): ChatParti
         lastReadSeq: 0,
         lastActiveAt: null,
         isMe: false,
+        isErased: false,
         ...overrides,
     };
 }
@@ -51,6 +52,7 @@ export function conversation(overrides: Partial<ChatConversation> = {}): ChatCon
             handle: 'nino',
             avatar: null,
             lastActiveAt: null,
+            isErased: false,
         },
         context: null,
         isGroup: false,
@@ -89,7 +91,7 @@ export function message(overrides: Partial<ChatMessage> = {}): ChatMessage {
         conversationId: CONVERSATION,
         seq,
         clientMessageId: null,
-        sender: { userId: NINO, displayName: 'Nino Beridze', avatar: null },
+        sender: { userId: NINO, displayName: 'Nino Beridze', avatar: null, isErased: false },
         kind: ChatMessageKind.TEXT,
         body: `Message ${seq}`,
         systemKey: null,
@@ -108,7 +110,11 @@ export function message(overrides: Partial<ChatMessage> = {}): ChatMessage {
 }
 
 export function ownMessage(overrides: Partial<ChatMessage> = {}): ChatMessage {
-    return message({ sender: { userId: ME, displayName: 'Me', avatar: null }, isOwn: true, ...overrides });
+    return message({
+        sender: { userId: ME, displayName: 'Me', avatar: null, isErased: false },
+        isOwn: true,
+        ...overrides,
+    });
 }
 
 /** A translate that shows the key and its values, so a spec can assert what was asked for in which words. */

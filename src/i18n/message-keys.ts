@@ -400,6 +400,7 @@ const INTERFACE_KEYS = [
     'chat.person.report',
     'chat.person.add-contact',
     'chat.person.remove-contact',
+    'chat.person.deleted-account',
 
     'chat.lightbox.label',
     'chat.lightbox.previous',

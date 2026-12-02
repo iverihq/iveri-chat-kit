@@ -34,7 +34,7 @@ import {
     useUpdateGroupChat,
     type ChatMuteDuration,
 } from '../query/index.js';
-import { conversationHeading, describeError } from '../util/index.js';
+import { conversationHeading, describeError, personName } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
 import { useChatNative } from './native-context.js';
@@ -353,7 +353,9 @@ export function ChatConversationDetailsScreen({
                                     accessibilityRole={manages && !participant.isMe ? 'button' : undefined}
                                     accessibilityLabel={
                                         manages && !participant.isMe
-                                            ? t('chat.group.member-options', { name: participant.displayName })
+                                            ? t('chat.group.member-options', {
+                                                  name: personName(participant, translate),
+                                              })
                                             : undefined
                                     }
                                     disabled={!manages || participant.isMe}
@@ -364,7 +366,9 @@ export function ChatConversationDetailsScreen({
                                 >
                                     <View style={{ flex: 1, minWidth: 0 }}>
                                         <ChatText style={{ fontSize: 16, color: c.ink }} numberOfLines={1}>
-                                            {participant.isMe ? t('chat.common.you') : participant.displayName}
+                                            {participant.isMe
+                                                ? t('chat.common.you')
+                                                : personName(participant, translate)}
                                         </ChatText>
                                         {participant.handle !== null && (
                                             <ChatText style={{ fontSize: 13, color: c.muted }} numberOfLines={1}>
@@ -471,7 +475,7 @@ export function ChatConversationDetailsScreen({
                 />
                 {member !== null && (
                     <View style={[styles.sheet, { backgroundColor: c.surface }]}>
-                        <ChatText style={styles.sheetTitle}>{member.displayName}</ChatText>
+                        <ChatText style={styles.sheetTitle}>{personName(member, translate)}</ChatText>
                         {isOwner &&
                             member.role !== ChatParticipantRole.OWNER &&
                             row(

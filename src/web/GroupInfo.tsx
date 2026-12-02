@@ -23,7 +23,7 @@ import {
     useUpdateChatMemberRole,
     useUpdateGroupChat,
 } from '../query/index.js';
-import { conversationHeading, describeError, formatLastActive, productText } from '../util/index.js';
+import { conversationHeading, describeError, formatLastActive, personName, productText } from '../util/index.js';
 
 import { ChatAvatar } from './ChatAvatar.js';
 import { ChatMenu, type ChatMenuItem } from './ChatMenu.js';
@@ -347,7 +347,7 @@ export function GroupInfo({
                     </label>
                 )}
 
-                {isDirect && isNetwork && other !== null && (
+                {isDirect && isNetwork && other !== null && !other.isErased && (
                     <div className="flex flex-col gap-2">
                         <button
                             type="button"
@@ -453,14 +453,14 @@ export function GroupInfo({
                                         className="flex items-center gap-3 rounded-chat-card px-1.5 py-1.5"
                                     >
                                         <ChatAvatar
-                                            name={participant.displayName}
+                                            name={personName(participant, translate)}
                                             image={participant.avatar}
                                             size="sm"
                                             className="h-10 w-10"
                                         />
                                         <span className="flex min-w-0 flex-1 flex-col">
                                             <span className="truncate text-body font-medium text-chat-ink">
-                                                {participant.displayName}
+                                                {personName(participant, translate)}
                                                 {participant.isMe && (
                                                     <span className="font-normal text-chat-muted">
                                                         {' '}
@@ -480,7 +480,7 @@ export function GroupInfo({
                                         {items.length > 0 && (
                                             <ChatMenu
                                                 label={t('chat.group.member-options', {
-                                                    name: participant.displayName,
+                                                    name: personName(participant, translate),
                                                 })}
                                                 items={items}
                                                 triggerClassName="h-8 w-8"

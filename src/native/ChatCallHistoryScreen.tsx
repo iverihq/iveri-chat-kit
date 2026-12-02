@@ -8,6 +8,7 @@ import { useCallHistory } from '../query/index.js';
 import {
     CALL_HISTORY_KEYS,
     callHistoryDuration,
+    callHistoryTitle,
     callHistoryOutcome,
     describeError,
     formatDayLabel,
@@ -42,6 +43,7 @@ export function ChatCallHistoryScreen({
     const renderRow = ({ item: entry }: { item: ChatCallHistoryEntry }): React.JSX.Element => {
         const outcome = callHistoryOutcome(entry);
         const isMissed = outcome === 'missed';
+        const title = callHistoryTitle(entry, translate);
         const seconds = callHistoryDuration(entry);
         const duration = seconds === null ? null : formatDuration(seconds * 1000);
         const arrow = entry.direction === ChatCallDirection.OUTGOING ? '↗' : '↙';
@@ -50,13 +52,13 @@ export function ChatCallHistoryScreen({
             <View style={[styles.row, { borderBottomColor: c.line }]}>
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={t('chat.calls.open-chat', { name: entry.title })}
+                    accessibilityLabel={t('chat.calls.open-chat', { name: title })}
                     disabled={onSelectConversation === undefined}
                     onPress={() => onSelectConversation?.(entry.conversationId)}
                     style={styles.rowText}
                 >
                     <ChatText style={{ fontSize: 16, fontWeight: '600', color: isMissed ? c.critical : c.ink }}>
-                        {entry.title}
+                        {title}
                     </ChatText>
                     <ChatText style={{ fontSize: 14, color: isMissed ? c.critical : c.muted }}>
                         {`${arrow} ${t(CALL_HISTORY_KEYS[outcome], { kind: entry.kind })}${duration === null ? '' : ` · ${duration}`}`}

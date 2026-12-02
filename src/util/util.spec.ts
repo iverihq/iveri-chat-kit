@@ -12,7 +12,7 @@ import { linkify } from './linkify.js';
 import { groupMessages } from './message-groups.js';
 import { messagePermissions } from './message-permissions.js';
 import { replaceRange, windowFromPage } from './message-window.js';
-import { firstUnreadKey, initialsOf, typingText } from './people.js';
+import { firstUnreadKey, initialsOf, personName, senderNameOf, typingText } from './people.js';
 import { conversationHeading, productText } from './product-text.js';
 import { applyMyReaction } from './reactions.js';
 import { readStateOf } from './read-state.js';
@@ -153,6 +153,7 @@ describe('excerpts and notices', () => {
             systemKey: null,
             systemVariables: null,
             senderName: 'Nino',
+            senderIsErased: false,
             isDeleted: false,
             sentAt: NOW.toISOString(),
         };
@@ -233,6 +234,7 @@ describe('excerpts and notices', () => {
                     systemKey: 'chat.system.call-missed',
                     systemVariables: missed,
                     senderName: null,
+                    senderIsErased: false,
                     isDeleted: false,
                     sentAt: NOW.toISOString(),
                     kind: ChatMessageKind.SYSTEM,
@@ -265,6 +267,7 @@ describe('excerpts and notices', () => {
             systemKey: 'chat.system.group-created',
             systemVariables: { actor: 'Nino' },
             senderName: null,
+            senderIsErased: false,
             isOwn: false,
             isDeleted: false,
             sentAt: NOW.toISOString(),
@@ -288,6 +291,7 @@ describe('excerpts and notices', () => {
             systemKey: 'chat.system.group-created',
             systemVariables: null,
             senderName: null,
+            senderIsErased: false,
             isOwn: false,
             isDeleted: false,
             sentAt: NOW.toISOString(),
@@ -490,6 +494,7 @@ describe('productText and the heading rule', () => {
             handle: null,
             avatar: null,
             lastActiveAt: null,
+            isErased: false,
         };
         expect(conversationHeading({ ...summary, other }, t)).toMatchObject({
             title: 'Giorgi B.',
@@ -533,6 +538,56 @@ describe('productText and the heading rule', () => {
 
         const { participants: _participants, ...summary } = team;
         expect(conversationHeading(summary, (key) => key)).toMatchObject({ title: 'Platform' });
+    });
+
+    it('calls somebody who deleted their account "Deleted account", in the reader’s words, never by an empty name', () => {
+        const t = (key: string, values?: Record<string, unknown>): string =>
+            key === 'chat.person.deleted-account' ? 'წაშლილი ანგარიში' : keyTranslate(key, values);
+        const gone = {
+            userId: GIORGI,
+            externalId: null,
+            displayName: '',
+            handle: null,
+            avatar: null,
+            lastActiveAt: null,
+            isErased: true,
+        };
+        const direct = conversation({
+            kind: ChatConversationKind.DIRECT,
+            title: '',
+            other: gone,
+            participants: [
+                participant({ userId: ME, isMe: true }),
+                participant({ userId: GIORGI, displayName: '', isErased: true }),
+            ],
+        });
+
+        expect(conversationHeading(direct, t).title).toBe('წაშლილი ანგარიში');
+        expect(
+            conversationHeading({ ...direct, other: { ...gone, isErased: false, displayName: 'Giorgi' } }, t),
+        ).toMatchObject({ title: 'Giorgi' });
+        expect(personName({ displayName: '', isErased: true }, t)).toBe('წაშლილი ანგარიში');
+        expect(personName({ displayName: 'Nino' }, t)).toBe('Nino');
+        expect(senderNameOf({ senderName: '', senderIsErased: true }, t)).toBe('წაშლილი ანგარიში');
+        expect(senderNameOf({ senderName: null }, t)).toBeNull();
+        expect(
+            lastMessageExcerpt(
+                {
+                    seq: 4,
+                    kind: ChatMessageKind.TEXT,
+                    excerpt: 'hi',
+                    systemKey: null,
+                    systemVariables: null,
+                    senderName: '',
+                    senderIsErased: true,
+                    isOwn: false,
+                    isDeleted: false,
+                    sentAt: NOW.toISOString(),
+                },
+                t,
+                { isGroup: true },
+            ),
+        ).toBe('chat.preview.sender {"name":"წაშლილი ანგარიში","text":"hi"}');
     });
 });
 

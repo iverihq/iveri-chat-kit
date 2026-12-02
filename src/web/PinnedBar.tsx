@@ -27,7 +27,7 @@ export function PinnedBar({ pinned, canUnpin, onJumpTo, onUnpin }: Readonly<Pinn
     if (pinned.length === 0) return null;
 
     const shown = pinned[Math.min(index, pinned.length - 1)];
-    const excerpt = replyExcerpt({ ...shown, isDeleted: false }, translate);
+    const excerpt = replyExcerpt({ ...shown, senderIsErased: false, isDeleted: false }, translate);
 
     return (
         <div className="flex items-center gap-2 border-b border-chat-line bg-chat-surface px-3 py-1.5 sm:px-4">

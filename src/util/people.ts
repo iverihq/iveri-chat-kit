@@ -43,3 +43,26 @@ export function firstUnreadKey(items: readonly ChatThreadItem[], lastReadSeq: nu
 
     return first?.key ?? null;
 }
+
+/** Somebody a screen names: a sender, a participant, the other person of a conversation. */
+export interface ChatNamedPerson {
+    displayName: string;
+    /** `chat-api` says a member deleted their account; absent from a server older than contracts 0.142. */
+    isErased?: boolean;
+}
+
+/**
+ * The name a reader sees for somebody: "Deleted account" in the reader's language for a member who deleted
+ * their account, whose name `chat-api` no longer has, and the conversation's name for them otherwise.
+ */
+export function personName(person: ChatNamedPerson, t: ChatTranslate): string {
+    return person.isErased === true ? t('chat.person.deleted-account') : person.displayName;
+}
+
+/** The name on a quote or a preview, whose sender comes as a name and a flag rather than a person. */
+export function senderNameOf(
+    preview: { senderName: Nullable<string>; senderIsErased?: boolean },
+    t: ChatTranslate,
+): Nullable<string> {
+    return preview.senderIsErased === true ? t('chat.person.deleted-account') : preview.senderName;
+}

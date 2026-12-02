@@ -62,7 +62,7 @@ export function ThreadHeader({
               : null);
 
     const personItems: ChatMenuItem[] =
-        isNetworkDirect && other !== null
+        isNetworkDirect && other !== null && !other.isErased
             ? [
                   { type: 'separator', key: 'separator-person' },
                   {

@@ -7,6 +7,7 @@ import { useCallHistory } from '../query/index.js';
 import {
     CALL_HISTORY_KEYS,
     callHistoryDuration,
+    callHistoryTitle,
     callHistoryOutcome,
     describeError,
     formatDayLabel,
@@ -39,6 +40,7 @@ function CallRow({
     const outcome = callHistoryOutcome(entry);
     const isMissed = outcome === 'missed';
     const when = `${formatDayLabel(entry.createdAt, translate, { locale, timeZone, now })} · ${formatMessageTime(entry.createdAt, { locale, timeZone })}`;
+    const title = callHistoryTitle(entry, translate);
     const line = t(CALL_HISTORY_KEYS[outcome], { kind: entry.kind });
     const seconds = callHistoryDuration(entry);
     const duration = seconds === null ? null : formatDuration(seconds * 1000);
@@ -50,10 +52,10 @@ function CallRow({
                 type="button"
                 onClick={() => onSelectConversation?.(entry.conversationId)}
                 disabled={onSelectConversation === undefined}
-                aria-label={t('chat.calls.open-chat', { name: entry.title })}
+                aria-label={t('chat.calls.open-chat', { name: title })}
                 className={cn('flex min-w-0 flex-1 items-center gap-3 rounded-chat-control text-start', FOCUS_RING)}
             >
-                <ChatAvatar name={entry.title} image={entry.avatar} />
+                <ChatAvatar name={title} image={entry.avatar} />
                 <span className="flex min-w-0 flex-col">
                     <span
                         className={cn(
@@ -61,7 +63,7 @@ function CallRow({
                             isMissed ? 'text-critical' : 'text-chat-ink',
                         )}
                     >
-                        {entry.title}
+                        {title}
                     </span>
                     <span className={cn('text-small', isMissed ? 'text-critical' : 'text-chat-muted')}>
                         <span aria-hidden="true">{arrow} </span>

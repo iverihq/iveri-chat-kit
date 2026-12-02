@@ -13,8 +13,10 @@ import {
     formatMessageTime,
     messageExcerpt,
     messageParts,
+    personName,
     readStateOf,
     replyExcerpt,
+    senderNameOf,
     type ChatBubblePosition,
     type ChatReadState,
     type ChatThreadItem,
@@ -194,9 +196,11 @@ export function MessageBubble({
     const kind =
         message?.kind ??
         (firstAttachment === undefined ? ChatMessageKind.TEXT : KIND_OF_ATTACHMENT[firstAttachment.kind]);
+    const sender = message?.sender ?? null;
+    const authorName = sender === null ? '' : personName(sender, translate);
     // Every bubble has a name a screen reader can say: who, when, and what, rather than "button".
     const accessibleName = t('chat.message.label', {
-        name: isOwn ? t('chat.common.you') : (message?.sender?.displayName ?? ''),
+        name: isOwn ? t('chat.common.you') : authorName,
         time: sentAt.length > 0 ? formatMessageTime(sentAt, { locale, timeZone }) : '',
         text: messageExcerpt({ body, isDeleted, kind }, translate),
     });
@@ -243,7 +247,9 @@ export function MessageBubble({
                         {replyTo !== null && (
                             <Pressable
                                 accessibilityRole="button"
-                                accessibilityLabel={t('chat.message.reply-quote', { name: replyTo.senderName ?? '' })}
+                                accessibilityLabel={t('chat.message.reply-quote', {
+                                    name: senderNameOf(replyTo, translate) ?? '',
+                                })}
                                 onPress={() => {
                                     onJumpTo(replyTo.seq);
                                 }}
@@ -256,7 +262,7 @@ export function MessageBubble({
                                 ]}
                             >
                                 <ChatText style={[styles.quoteName, { color: theme.color.accent }]} numberOfLines={1}>
-                                    {replyTo.senderName ?? ''}
+                                    {senderNameOf(replyTo, translate) ?? ''}
                                 </ChatText>
                                 <ChatText style={[styles.quoteText, { color: theme.color.muted }]} numberOfLines={2}>
                                     {replyExcerpt(replyTo, translate)}

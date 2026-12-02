@@ -196,3 +196,22 @@ The calls plan's "switch device", the last unbuilt piece of its web side.
 - **Choosing leaves the panel open**, so a person can try one microphone after another while talking; Escape, the
   control again or a press outside closes it.
 - **Not on the phone screens**: a phone has one microphone and switches its speaker and camera its own way.
+
+## A member who deleted their account reads "Deleted account" (2026-12-02, 0.14.0)
+
+`chat-api` erases a Baasi member who deletes their account and keeps no name for them, so every shape that names them
+carries `displayName: ''` and a flag: `isErased` on a person card, a participant and a message's sender,
+`senderIsErased` on an inbox preview and a reply's quote (contracts 0.142.0).
+
+- **One rule, in the root**: `personName(person, t)` and `senderNameOf(preview, t)` say `chat.person.deleted-account`
+  for an erased person and the conversation's name otherwise. Every place a name is drawn goes through them: the
+  heading (`conversationHeading`, so the inbox row, the thread header and the details panel), a group's author lines,
+  a reply's quote, the composer's "replying to", the details panel's members, a call in the history
+  (`callHistoryTitle`) and the preview line under an inbox row.
+- **The flag, never an empty name.** An empty `displayName` also comes from a server older than the flag and from an
+  outside app's user its app erased; the second may come back under the same id, and `chat-api` does not mark them.
+- **The flags are read as optional** (`isErased === true`), so the peer floor stays `>=0.108.0`: an app on older
+  contracts, or a `chat-api` from before the flag, draws exactly what it drew before.
+- **No block, report or contact controls for an erased person**: there is nobody left to block or report, and
+  `chat-api` already removed their contacts and blocks.
+- The avatar of an erased person is drawn from the words "Deleted account" (its initials), since there is no photo.

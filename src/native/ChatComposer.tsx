@@ -29,6 +29,7 @@ import {
     mentionCandidates,
     mentionQueryAt,
     mentionsInText,
+    personName,
     replyExcerpt,
     toReplyPreview,
 } from '../util/index.js';
@@ -318,7 +319,10 @@ export function ChatComposer({ conversation, mode, onModeChange }: Readonly<Chat
                         <ChatText style={[styles.caption, { color: c.accent, fontWeight: '600' }]} numberOfLines={1}>
                             {mode.type === 'reply'
                                 ? t('chat.composer.replying-to', {
-                                      name: mode.message.sender?.displayName ?? t('chat.common.you'),
+                                      name:
+                                          mode.message.sender === null
+                                              ? t('chat.common.you')
+                                              : personName(mode.message.sender, translate),
                                   })
                                 : t('chat.composer.editing')}
                         </ChatText>

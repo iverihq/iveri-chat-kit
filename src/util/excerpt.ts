@@ -4,6 +4,7 @@ import type { ChatLastMessagePreview, ChatMessage, ChatReplyPreview } from '@ive
 
 import type { ChatTranslate } from '../i18n/index.js';
 
+import { senderNameOf } from './people.js';
 import { calendarDateWords } from './time-label.js';
 
 /**
@@ -96,7 +97,9 @@ export function lastMessageExcerpt(
         preview.excerpt !== null && preview.excerpt.length > 0 ? preview.excerpt : (kindLabel(preview.kind, t) ?? '');
 
     if (preview.isOwn) return t('chat.preview.own', { text });
-    if (isGroup && preview.senderName !== null) return t('chat.preview.sender', { name: preview.senderName, text });
+    const senderName = senderNameOf(preview, t);
+
+    if (isGroup && senderName !== null) return t('chat.preview.sender', { name: senderName, text });
 
     return text;
 }
@@ -129,6 +132,7 @@ export function toReplyPreview(message: ChatMessage): ChatReplyPreview {
         id: message.id,
         seq: message.seq,
         senderName: message.sender?.displayName ?? null,
+        senderIsErased: message.sender?.isErased ?? false,
         kind: message.kind,
         excerpt: message.body,
         isDeleted: message.isDeleted,
