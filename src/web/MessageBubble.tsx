@@ -24,9 +24,10 @@ import {
     type ChatThreadItem,
 } from '../util/index.js';
 
-import { BlockIcon } from './icons.js';
+import { BlockIcon, ForwardMessageIcon } from './icons.js';
 import { MessageActions } from './MessageActions.js';
 import { MessageAttachments } from './MessageAttachments.js';
+import { PollCard } from './PollCard.js';
 import { clippingBox, roomBeside } from './popover-fit.js';
 import { ReactionBar } from './ReactionBar.js';
 import { ReadMark } from './ReadMark.js';
@@ -193,6 +194,7 @@ export function MessageBubble({
     const sender = message?.sender ?? null;
     const senderName = sender === null ? t('chat.common.you') : personName(sender, translate);
     const isDeleted = message?.isDeleted ?? false;
+    const poll = message?.poll ?? null;
     const isPhotoOnly =
         !isDeleted &&
         (body === null || body.length === 0) &&
@@ -296,6 +298,12 @@ export function MessageBubble({
                     </p>
                 ) : (
                     <>
+                        {message?.isForwarded === true && (
+                            <p className="mb-1 flex items-center gap-1 text-caption text-chat-muted italic">
+                                <ForwardMessageIcon className="h-3.5 w-3.5" />
+                                {t('chat.message.forwarded')}
+                            </p>
+                        )}
                         {replyTo !== null && <ReplyQuote reply={replyTo} isOwn={isOwn} onJumpTo={onJumpTo} />}
                         {attachments.length > 0 && (
                             <div className={cn(body !== null && body.length > 0 && 'mb-1.5')}>
@@ -308,7 +316,10 @@ export function MessageBubble({
                                 />
                             </div>
                         )}
-                        {body !== null && body.length > 0 && (
+                        {message !== null && poll !== null && (
+                            <PollCard message={{ ...message, poll }} canVote={permissions?.canReact === true} />
+                        )}
+                        {body !== null && body.length > 0 && poll === null && (
                             <MessageText
                                 text={body}
                                 mentions={message?.mentions ?? pending?.mentions ?? []}

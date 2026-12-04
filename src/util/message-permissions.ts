@@ -2,6 +2,7 @@ import {
     CHAT_DELETE_WINDOW_HOURS,
     CHAT_EDIT_WINDOW_HOURS,
     ChatConversationKind,
+    ChatMessageKind,
     ChatParticipantRole,
     ChatRefusal,
 } from '@iveri/contracts/chat';
@@ -31,6 +32,24 @@ export interface ChatMessagePermissions {
     canReport: boolean;
     /** A group's owners and admins, anybody who may send elsewhere (`canPinMessages`); never a notice. */
     canPin: boolean;
+    /**
+     * Something somebody wrote (never a notice or a poll), in a one-to-one or group conversation people made: a
+     * product's conversation is the product's. `chat-api` refuses the rest with `not-in-this-conversation`.
+     */
+    canForward: boolean;
+}
+
+/** The kinds a forward carries. A poll's votes belong to its group, so it never travels. */
+const FORWARDABLE_KINDS: ReadonlySet<ChatMessageKind> = new Set([
+    ChatMessageKind.TEXT,
+    ChatMessageKind.PHOTO,
+    ChatMessageKind.FILE,
+    ChatMessageKind.VOICE,
+]);
+
+/** Whether a conversation is one a message may be forwarded from or into. */
+export function isForwardable(conversation: Pick<ChatConversation, 'kind'>): boolean {
+    return conversation.kind === ChatConversationKind.DIRECT || conversation.kind === ChatConversationKind.GROUP;
 }
 
 export function messagePermissions(
@@ -50,12 +69,18 @@ export function messagePermissions(
         canReply: isLive && conversation.canSend,
         // A group only its admins write in still takes everybody's reactions.
         canReact: isLive && (conversation.canSend || conversation.refusal === ChatRefusal.ADMINS_ONLY),
-        canCopy: isLive && hasText,
-        canEdit: isLive && message.isOwn && hasText && within(message, CHAT_EDIT_WINDOW_HOURS, now),
+        canCopy: isLive && hasText && message.kind !== ChatMessageKind.POLL,
+        canEdit:
+            isLive &&
+            message.isOwn &&
+            hasText &&
+            message.kind === ChatMessageKind.TEXT &&
+            within(message, CHAT_EDIT_WINDOW_HOURS, now),
         canDeleteForEveryone:
             isLive && ((message.isOwn && within(message, CHAT_DELETE_WINDOW_HOURS, now)) || moderatesGroup),
         canDeleteForMe: !isSystem,
         canReport: isLive && !message.isOwn,
         canPin: isLive && conversation.canPinMessages === true,
+        canForward: isLive && FORWARDABLE_KINDS.has(message.kind) && isForwardable(conversation),
     };
 }

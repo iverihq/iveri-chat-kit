@@ -37,6 +37,8 @@ export interface ChatThreadProps {
     attachmentKinds?: ChatComposerProps['attachmentKinds'];
     /** Whether voice notes can be recorded here. On by default. */
     allowVoice?: boolean;
+    /** Whether a group's composer offers a poll. Off by default; see `ChatComposer`. */
+    allowPolls?: boolean;
     /** Makes the header open the conversation's details, which the app places (a side panel, a route). */
     onOpenDetails?: () => void;
     /** After leaving or deleting for me, so the app moves away from a conversation that is gone. */
@@ -66,6 +68,7 @@ function ChatThreadView({
     backLabel,
     attachmentKinds,
     allowVoice,
+    allowPolls,
     onOpenDetails,
     onGone,
     focusSeq,
@@ -286,6 +289,7 @@ function ChatThreadView({
                 autoFocus={autoFocusComposer}
                 attachmentKinds={attachmentKinds}
                 allowVoice={allowVoice}
+                allowPolls={allowPolls}
             />
 
             {reporting !== null && (
