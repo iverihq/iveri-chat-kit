@@ -243,3 +243,17 @@ The rules are chat-api's (its `CLAUDE.md`, "Polls in groups and forwarding"); th
   forwards nothing twice; a refused target is named with its reason and stays chosen while the rest went.
 - **A poll and a forward never carry the original author**: the bubble says "Forwarded" and nothing more.
 - The peer floor is `@iveri/contracts` 0.155.0, where `ChatMessage.poll` and `isForwarded` became required.
+
+## A run mixing scripts is set piece by piece on a phone (2026-12-05)
+
+Walking chat-app's export in Russian found every notice naming a Georgian person half in a serif: "ნინო ბერიძე
+закрепил(а) сообщение" is one run, React Native names one face per run, and the app's rule picks Noto Sans Georgian
+for any run holding Georgian, which has no Cyrillic. The same happened in read receipts and inbox previews. In a
+Georgian product with a Russian interface this is every second notice, not a rare name.
+
+- `scriptRuns` (exported) cuts a string where its writing system changes; spaces, digits, punctuation and emoji stay
+  with the run before them, so nothing is cut inside a word and the pieces join back to the input.
+- `ChatText` asks the app's `resolveFontFamily` for a face per piece, joins neighbours that share one, and nests a
+  `Text` per piece only when more than one face is left. A run in one script draws exactly as before.
+- Only plain text is cut; a run holding elements is set whole, because each element is a `ChatText` of its own.
+- The web components need none of this: a browser falls back glyph by glyph through the CSS stack.

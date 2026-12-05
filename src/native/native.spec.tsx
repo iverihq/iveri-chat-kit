@@ -10,6 +10,7 @@ import { defaultChatTheme } from '../theme/index.js';
 import { shouldPinToNewest } from '../util/index.js';
 
 import { ChatNativeProvider } from './ChatNativeProvider.js';
+import { ChatText } from './ChatText.js';
 import { ChatThreadScreen } from './ChatThreadScreen.js';
 import { DEFAULT_CHAT_NATIVE_THEME, toUploadFile, useChatNative, type ChatNativeTheme } from './native-context.js';
 import { applyChatTheme } from './native-theme.js';
@@ -326,3 +327,46 @@ describe('a ChatProvider theme on a phone', () => {
 function* ancestors(element: Element): Generator<Element> {
     for (let current: Element | null = element; current !== null; current = current.parentElement) yield current;
 }
+
+describe('ChatText on a phone', () => {
+    const resolve = (text: string): string =>
+        /\p{Script=Georgian}/u.test(text) ? 'NotoSansGeorgian_400Regular' : 'Inter_400Regular';
+
+    function draw(text: string): HTMLElement {
+        const harness = createHarness();
+        render(
+            <ChatNativeProvider capabilities={{}} resolveFontFamily={resolve}>
+                <ChatText testID="run">{text}</ChatText>
+            </ChatNativeProvider>,
+            { wrapper: harness.wrapper },
+        );
+
+        return screen.getByTestId('run');
+    }
+
+    it('sets a Georgian name and the Russian words after it each in a face that has their letters', () => {
+        const run = draw('ნინო ბერიძე закрепил(а) сообщение');
+
+        const pieces = [...run.children] as HTMLElement[];
+        expect(pieces.map((piece) => piece.textContent)).toEqual(['ნინო ბერიძე ', 'закрепил(а) сообщение']);
+        expect(pieces.map((piece) => piece.style.fontFamily)).toEqual([
+            'NotoSansGeorgian_400Regular',
+            'Inter_400Regular',
+        ]);
+        expect(run.textContent).toBe('ნინო ბერიძე закрепил(а) сообщение');
+    });
+
+    it('draws a run in one script as one piece of text', () => {
+        const run = draw('Проголосовали 2 человека');
+
+        expect(run.children).toHaveLength(0);
+        expect(run.style.fontFamily).toBe('Inter_400Regular');
+    });
+
+    it('joins neighbouring scripts that share a face', () => {
+        const run = draw('Giorgi Bakradze: Опрос');
+
+        expect(run.children).toHaveLength(0);
+        expect(run.textContent).toBe('Giorgi Bakradze: Опрос');
+    });
+});
