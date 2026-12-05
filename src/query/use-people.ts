@@ -85,6 +85,29 @@ export function useMessageSearch(input: string): ChatSearchState<ChatMessageSear
     };
 }
 
+/**
+ * The text of one conversation's messages, newest first, for "search in this conversation". Debounced, at
+ * least two characters, like the inbox's search.
+ */
+export function useConversationSearch(conversationId: UUID, input: string): ChatSearchState<ChatMessageSearchHit> {
+    const { client } = useChatContext();
+    const { query, isActive } = useDebouncedSearch(input);
+    const result = useQuery<ChatMessageSearchHit[], ChatApiError>({
+        queryKey: chatQueryKeys.conversationSearch(conversationId, query),
+        queryFn: ({ signal }) => client.searchMessages(query, { signal, conversationId }),
+        enabled: isActive,
+        staleTime: 10_000,
+    });
+
+    return {
+        results: isActive ? (result.data ?? []) : [],
+        query,
+        isActive,
+        isFetching: result.isFetching,
+        isError: result.isError,
+    };
+}
+
 export function usePerson(userId: Maybe<UUID>): UseQueryResult<ChatPersonCard, ChatApiError> {
     const { client } = useChatContext();
 

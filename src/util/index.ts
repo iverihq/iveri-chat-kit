@@ -2,6 +2,7 @@ export * from './calendar.js';
 export * from './call-devices.js';
 export * from './call-history.js';
 export * from './call.js';
+export * from './conversation-search.js';
 export * from './excerpt.js';
 export * from './format-number.js';
 export * from './linkify.js';

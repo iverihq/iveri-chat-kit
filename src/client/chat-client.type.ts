@@ -92,6 +92,11 @@ export interface ChatRequestOptions {
     signal?: AbortSignal;
 }
 
+export interface ChatSearchOptions extends ChatRequestOptions {
+    /** Only this conversation: "search in this conversation". */
+    conversationId?: UUID;
+}
+
 export interface ChatUploadOptions extends ChatRequestOptions {
     /** Called with the fraction sent, from 0 to 1. */
     onProgress?: (fraction: number) => void;
@@ -194,7 +199,7 @@ export interface ChatClient {
     closePoll(messageId: UUID): Promise<ChatMessage>;
     /** Who chose what, for a poll that is not anonymous. */
     pollVoters(messageId: UUID, options?: ChatRequestOptions): Promise<ChatPollVoters>;
-    searchMessages(query: string, options?: ChatRequestOptions): Promise<ChatMessageSearchHit[]>;
+    searchMessages(query: string, options?: ChatSearchOptions): Promise<ChatMessageSearchHit[]>;
 
     uploadAttachment(
         file: ChatUploadFile,
