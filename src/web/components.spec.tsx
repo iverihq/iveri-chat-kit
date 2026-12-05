@@ -494,6 +494,22 @@ describe('Polls and forwarding', () => {
     });
 });
 
+describe('MessageList', () => {
+    it('puts the thread back when the browser scrolls it sideways to reach a menu past its edge', async () => {
+        const harness = threadHarness();
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: { hasOlder: false, lastSeq: 1, messages: [message({ seq: 1, body: 'Theirs' })] },
+        }));
+
+        render(<ChatThread conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+        const log = await screen.findByRole('log');
+        log.scrollLeft = 55;
+        log.dispatchEvent(new Event('scroll'));
+
+        expect(log.scrollLeft).toBe(0);
+    });
+});
+
 describe('ChatInbox', () => {
     it('lists conversations with unread counts in words, and moves between folders', async () => {
         const harness = createHarness();

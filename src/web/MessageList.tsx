@@ -155,6 +155,9 @@ export function MessageList({
     const onScroll = (): void => {
         const node = scrollerRef.current;
         if (node === null) return;
+        // `overflow-x-hidden` stops a person scrolling sideways, not the browser: moving focus into a message's menu,
+        // whose toolbar sits past the thread's edge on a phone, scrolled the thread 55px sideways and it stayed there.
+        if (node.scrollLeft !== 0) node.scrollLeft = 0;
         atBottom.current = node.scrollHeight - node.scrollTop - node.clientHeight < BOTTOM_SLACK_PX;
         previous.current = { ...previous.current, height: node.scrollHeight, top: node.scrollTop };
         setIsAwayFromBottom(!atBottom.current);
