@@ -13,6 +13,7 @@ import {
     formatMessageTime,
     messageExcerpt,
     messageParts,
+    messagePermissions,
     personName,
     readStateOf,
     replyExcerpt,
@@ -24,6 +25,7 @@ import {
 
 import { ChatText } from './ChatText.js';
 import { useChatNative, type ChatAudioPlayback, type ChatNativeTheme } from './native-context.js';
+import { PollCard } from './PollCard.js';
 
 export interface MessageBubbleProps {
     item: ChatThreadItem;
@@ -185,6 +187,7 @@ export function MessageBubble({
     const replyTo = message?.replyTo ?? pending?.replyTo ?? null;
     const sentAt = message?.sentAt ?? pending?.createdAt ?? '';
     const isDeleted = message?.isDeleted ?? false;
+    const poll = message?.poll ?? null;
     const readState = readStateOf(item, conversation);
     // A pending message has no kind yet; what it carries says what it is.
     const KIND_OF_ATTACHMENT = {
@@ -244,6 +247,11 @@ export function MessageBubble({
                     </ChatText>
                 ) : (
                     <>
+                        {message?.isForwarded === true && (
+                            <ChatText style={[styles.meta, { color: theme.color.muted, fontStyle: 'italic' }]}>
+                                {`↪ ${t('chat.message.forwarded')}`}
+                            </ChatText>
+                        )}
                         {replyTo !== null && (
                             <Pressable
                                 accessibilityRole="button"
@@ -313,7 +321,13 @@ export function MessageBubble({
                                 </Pressable>
                             ),
                         )}
-                        {body !== null && body.length > 0 && (
+                        {message !== null && poll !== null && (
+                            <PollCard
+                                message={{ ...message, poll }}
+                                canVote={messagePermissions(message, conversation, new Date()).canReact}
+                            />
+                        )}
+                        {body !== null && body.length > 0 && poll === null && (
                             <ChatText style={styles.body}>
                                 {messageParts(body, message?.mentions ?? pending?.mentions ?? []).map((part, index) =>
                                     part.type === 'mention' ? (

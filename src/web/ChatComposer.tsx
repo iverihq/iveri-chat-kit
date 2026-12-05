@@ -4,6 +4,7 @@ import {
     CHAT_ATTACHMENTS_PER_MESSAGE,
     CHAT_MESSAGE_MAX_LENGTH,
     ChatAttachmentKind,
+    ChatConversationKind,
 } from '@iveri/contracts/chat';
 import type { ChatConversation, ChatMention, ChatMessage, ChatParticipant } from '@iveri/contracts/chat';
 import type { ClipboardEvent, DragEvent, KeyboardEvent } from 'react';
@@ -37,6 +38,7 @@ import {
 } from '../util/index.js';
 
 import { ChatMenu } from './ChatMenu.js';
+import { CreatePollDialog } from './CreatePollDialog.js';
 import {
     AttachIcon,
     CheckIcon,
@@ -45,6 +47,7 @@ import {
     FileIcon,
     MicIcon,
     PhotoIcon,
+    PollIcon,
     ReplyIcon,
     SendIcon,
     TrashIcon,
@@ -68,6 +71,11 @@ export interface ChatComposerProps {
     attachmentKinds?: readonly (ChatAttachmentKind.PHOTO | ChatAttachmentKind.FILE)[];
     /** Whether a voice note can be recorded here. On by default. */
     allowVoice?: boolean;
+    /**
+     * Whether a group's attach menu offers a poll. Off by default: `chat-api` takes polls only in Baasi's own groups,
+     * so only the messenger's apps turn it on.
+     */
+    allowPolls?: boolean;
 }
 
 const ALL_KINDS = [ChatAttachmentKind.PHOTO, ChatAttachmentKind.FILE] as const;
@@ -91,6 +99,7 @@ export function ChatComposer({
     autoFocus = false,
     attachmentKinds = ALL_KINDS,
     allowVoice = true,
+    allowPolls = false,
 }: Readonly<ChatComposerProps>): React.JSX.Element {
     const t = useChatText();
     const { client, translate, locale } = useChatContext();
@@ -108,6 +117,8 @@ export function ChatComposer({
     const [mentionIndex, setMentionIndex] = useState(0);
     const [notice, setNotice] = useState<Nullable<string>>(null);
     const [isSendingVoice, setIsSendingVoice] = useState(false);
+    const [isWritingPoll, setIsWritingPoll] = useState(false);
+    const offersPoll = allowPolls && conversation.kind === ChatConversationKind.GROUP;
     const [seenModeKey, setSeenModeKey] = useState(modeKeyOf(mode));
     const field = useRef<HTMLTextAreaElement>(null);
     const photoInput = useRef<HTMLInputElement>(null);
@@ -528,7 +539,7 @@ export function ChatComposer({
             )}
 
             <div className="flex items-end gap-1.5">
-                {!isEditing && attachmentKinds.length > 0 && (
+                {!isEditing && (attachmentKinds.length > 0 || offersPoll) && (
                     <ChatMenu
                         label={t('chat.composer.attach')}
                         icon={<AttachIcon />}
@@ -553,6 +564,18 @@ export function ChatComposer({
                                           label: t('chat.composer.attach-file'),
                                           icon: <FileIcon />,
                                           onSelect: (): void => fileInput.current?.click(),
+                                      },
+                                  ]
+                                : []),
+                            ...(offersPoll
+                                ? [
+                                      {
+                                          key: 'poll',
+                                          label: t('chat.composer.attach-poll'),
+                                          icon: <PollIcon />,
+                                          onSelect: (): void => {
+                                              setIsWritingPoll(true);
+                                          },
                                       },
                                   ]
                                 : []),
@@ -672,6 +695,14 @@ export function ChatComposer({
                     event.target.value = '';
                 }}
             />
+            {isWritingPoll && (
+                <CreatePollDialog
+                    conversationId={conversation.id}
+                    onClose={() => {
+                        setIsWritingPoll(false);
+                    }}
+                />
+            )}
         </div>
     );
 }

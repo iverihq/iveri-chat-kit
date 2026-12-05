@@ -49,6 +49,14 @@ export function describeError(error: unknown, t: ChatTranslate): string {
     return t(text.key, text.values);
 }
 
+/** One refusal in words, as a forward names it per conversation; a missing one reads as the generic failure. */
+export function describeRefusal(refusal: Nullable<ChatRefusal>, t: ChatTranslate): string {
+    if (refusal === null) return t('chat.error.generic');
+    const text = refusalText(refusal);
+
+    return t(text.key, text.values);
+}
+
 /** Why the composer is closed: the conversation's own refusal, or a plain read-only sentence without one. */
 export function cannotSendText(refusal: Nullable<ChatRefusal>): ChatMessageText {
     return refusal === null ? { key: 'chat.thread.read-only' } : refusalText(refusal);

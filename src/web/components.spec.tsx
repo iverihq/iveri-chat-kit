@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import type { UUID } from '@iveri/contracts';
 import { ChatAttachmentKind, ChatConversationKind, ChatMessageKind, ChatRefusal } from '@iveri/contracts/chat';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
@@ -411,6 +412,85 @@ describe('ChatThread layout', () => {
         await userEvent.click(react);
         expect(picker()).not.toBeNull();
         expect(screen.queryByRole('menu', { name: 'chat.action.more' })).toBeNull();
+    });
+});
+
+describe('Polls and forwarding', () => {
+    const POLL_ID = '6a4b2f0e-0000-4000-8000-000000000098' as UUID;
+    const pollMessage = (isMine = false) =>
+        message({
+            id: POLL_ID,
+            seq: 1,
+            kind: ChatMessageKind.POLL,
+            body: 'Which day?',
+            poll: {
+                options: [
+                    { index: 0, text: 'Saturday', voteCount: isMine ? 1 : 0, isMine },
+                    { index: 1, text: 'Sunday', voteCount: 0, isMine: false },
+                ],
+                allowsMultiple: false,
+                isAnonymous: true,
+                voterCount: isMine ? 1 : 0,
+                closedAt: null,
+                canClose: false,
+            },
+        });
+
+    it('votes with a tap, shows the bars only after my vote, and never says who voted in an anonymous poll', async () => {
+        const harness = threadHarness({ kind: ChatConversationKind.GROUP, isGroup: true });
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: { hasOlder: false, lastSeq: 1, messages: [pollMessage()] },
+        }));
+        harness.stub.on('PUT', `/messages/${POLL_ID}/poll/vote`, () => ({ body: pollMessage(true) }));
+
+        render(<ChatThread conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+        const log = await screen.findByRole('log');
+        const saturday = await within(log).findByRole('radio', { name: 'Saturday' });
+
+        expect(within(log).queryByText('0%')).toBeNull();
+        expect(within(log).queryByRole('button', { name: 'chat.poll.see-votes' })).toBeNull();
+        await userEvent.click(saturday);
+
+        await waitFor(() => {
+            expect(harness.stub.requests.some((request) => request.path.endsWith('/poll/vote'))).toBe(true);
+        });
+        const vote = harness.stub.requests.find((request) => request.path.endsWith('/poll/vote'));
+        expect(vote?.body).toEqual({ optionIndexes: [0] });
+        expect(await within(log).findByText('100%')).toBeInTheDocument();
+    });
+
+    it('forwards to the chosen conversations and closes when every one took it', async () => {
+        const harness = threadHarness();
+        const other = conversation({
+            id: '6a4b2f0e-0000-4000-8000-000000000099',
+            title: 'Hiking group',
+            kind: ChatConversationKind.GROUP,
+        });
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: { hasOlder: false, lastSeq: 1, messages: [message({ seq: 1, body: 'Meet at nine' })] },
+        }));
+        harness.stub.on('GET', '/conversations', () => ({ body: { nextCursor: null, conversations: [other] } }));
+        harness.stub.on('POST', /\/forward$/u, () => ({
+            body: { results: [{ conversationId: other.id, message: null, refusal: null }] },
+        }));
+
+        render(<ChatThread conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+        const log = await screen.findByRole('log');
+        await within(log).findByText('Meet at nine');
+        await userEvent.click(within(log).getByRole('button', { name: 'chat.action.more' }));
+        await userEvent.click(screen.getByRole('menuitem', { name: 'chat.action.forward' }));
+
+        const dialog = await screen.findByRole('dialog', { name: 'chat.forward.title' });
+        await userEvent.click(await within(dialog).findByRole('checkbox', { name: 'Hiking group' }));
+        await userEvent.click(within(dialog).getByRole('button', { name: 'chat.forward.send {"count":1}' }));
+
+        await waitFor(() => {
+            expect(screen.queryByRole('dialog', { name: 'chat.forward.title' })).toBeNull();
+        });
+        const sent = harness.stub.requests.find((request) => request.path.endsWith('/forward'));
+        expect(
+            (sent?.body as { targets: { conversationId: string }[] }).targets.map((target) => target.conversationId),
+        ).toEqual([other.id]);
     });
 });
 

@@ -54,6 +54,7 @@ import {
 import { CallBanner } from './CallBanner.js';
 import { ChatComposer, type NativeComposerMode } from './ChatComposer.js';
 import { ChatText } from './ChatText.js';
+import { ForwardSheet } from './ForwardSheet.js';
 import { MessageBubble } from './MessageBubble.js';
 import { useChatNative } from './native-context.js';
 
@@ -66,11 +67,14 @@ export interface ChatThreadScreenProps {
     showHeader?: boolean;
     /** Opens the conversation's details (members, settings), drawn by the app as its own screen. */
     onOpenDetails?: () => void;
+    /** Whether a group's composer offers a poll. Off by default: `chat-api` takes polls only in Baasi's groups. */
+    allowPolls?: boolean;
 }
 
 type Sheet =
     | { type: 'actions'; message: ChatMessage }
     | { type: 'report'; message: ChatMessage }
+    | { type: 'forward'; message: ChatMessage }
     | { type: 'photo'; photo: ChatAttachment };
 
 /**
@@ -84,6 +88,7 @@ export function ChatThreadScreen({
     backLabel,
     showHeader = true,
     onOpenDetails,
+    allowPolls = false,
 }: Readonly<ChatThreadScreenProps>): React.JSX.Element {
     const t = useChatText();
     const { translate, locale, timeZone, currentUserId } = useChatContext();
@@ -420,7 +425,7 @@ export function ChatThreadScreen({
             <View accessibilityLiveRegion="polite" style={styles.typing}>
                 {typingLine !== null && <ChatText style={[styles.caption, { color: c.muted }]}>{typingLine}</ChatText>}
             </View>
-            <ChatComposer conversation={data} mode={mode} onModeChange={setMode} />
+            <ChatComposer conversation={data} mode={mode} onModeChange={setMode} allowPolls={allowPolls} />
 
             <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={closeSheet}>
                 <Pressable accessibilityLabel={t('chat.common.close')} style={styles.scrim} onPress={closeSheet} />
@@ -510,6 +515,13 @@ export function ChatThreadScreen({
                                 {permissions.canCopy &&
                                     capabilities.copyText !== undefined &&
                                     act(t('chat.action.copy'), () => capabilities.copyText?.(sheetMessage.body ?? ''))}
+                                {permissions.canForward &&
+                                    act(t('chat.action.forward'), () => {
+                                        // The sheet closes first, then opens again on the conversations to choose.
+                                        setTimeout(() => {
+                                            setSheet({ type: 'forward', message: sheetMessage });
+                                        }, 0);
+                                    })}
                                 {permissions.canEdit &&
                                     act(t('chat.action.edit'), () => setMode({ type: 'edit', message: sheetMessage }))}
                                 {permissions.canPin &&
@@ -566,7 +578,8 @@ export function ChatThreadScreen({
                                 )}
                             </>
                         )}
-                        {act(t('chat.common.cancel'), () => undefined)}
+                        {sheet?.type === 'forward' && <ForwardSheet message={sheet.message} onClose={closeSheet} />}
+                        {sheet?.type !== 'forward' && act(t('chat.common.cancel'), () => undefined)}
                     </View>
                 )}
             </Modal>

@@ -98,6 +98,8 @@ export function message(overrides: Partial<ChatMessage> = {}): ChatMessage {
         systemVariables: null,
         replyTo: null,
         attachments: [],
+        poll: null,
+        isForwarded: false,
         reactions: [],
         mentions: [],
         pinnedAt: null,

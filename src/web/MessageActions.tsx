@@ -9,7 +9,8 @@ import { myReaction, type ChatMessagePermissions } from '../util/index.js';
 
 import { ChatMenu, type ChatMenuItem } from './ChatMenu.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
-import { CopyIcon, EditIcon, FlagIcon, PinIcon, ReactIcon, ReplyIcon, TrashIcon } from './icons.js';
+import { ForwardDialog } from './ForwardDialog.js';
+import { CopyIcon, EditIcon, FlagIcon, ForwardMessageIcon, PinIcon, ReactIcon, ReplyIcon, TrashIcon } from './icons.js';
 import { fitPopover, type PopoverFit } from './popover-fit.js';
 import { cn, FOCUS_RING, ICON_BUTTON } from './style.js';
 
@@ -56,6 +57,7 @@ export function MessageActions({
     const picker = useRef<HTMLDivElement>(null);
     const pickerArea = useRef<HTMLDivElement>(null);
     const [deleting, setDeleting] = useState<ChatDeleteScope | null>(null);
+    const [isForwarding, setIsForwarding] = useState(false);
     const [copied, setCopied] = useState(false);
     const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const mine = myReaction(message.reactions);
@@ -132,6 +134,18 @@ export function MessageActions({
             : []),
         ...(permissions.canCopy
             ? [{ key: 'copy', label: t('chat.action.copy'), icon: <CopyIcon />, onSelect: copy }]
+            : []),
+        ...(permissions.canForward
+            ? [
+                  {
+                      key: 'forward',
+                      label: t('chat.action.forward'),
+                      icon: <ForwardMessageIcon />,
+                      onSelect: (): void => {
+                          setIsForwarding(true);
+                      },
+                  },
+              ]
             : []),
         ...(permissions.canEdit
             ? [{ key: 'edit', label: t('chat.action.edit'), icon: <EditIcon />, onSelect: onEdit }]
@@ -260,6 +274,14 @@ export function MessageActions({
                 <span role="status" className="px-2 text-caption font-medium text-positive">
                     {t('chat.action.copied')}
                 </span>
+            )}
+            {isForwarding && (
+                <ForwardDialog
+                    message={message}
+                    onClose={() => {
+                        setIsForwarding(false);
+                    }}
+                />
             )}
             {deleting !== null && (
                 <ConfirmDialog

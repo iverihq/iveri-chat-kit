@@ -177,8 +177,8 @@ importers:
         version: 4.8.4(supports-color@8.1.1)
     devDependencies:
       '@iveri/contracts':
-        specifier: ^0.142.0
-        version: 0.142.0
+        specifier: ^0.155.0
+        version: 0.155.0
       '@iveri/eslint-config':
         specifier: ^0.2.3
         version: 0.2.3(@typescript-eslint/utils@8.72.2(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3))(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)
@@ -454,8 +454,8 @@ packages:
     resolution: {integrity: sha512-RQgQ4uQ+pLbqXfOmieB91ejmLwvSgv9nLx6sT6sD83s7umBypgg+OIBOBbEUiJXrfpnp9j0mRhYYdzp9uqq3lA==}
     engines: {node: '>=12'}
 
-  '@iveri/contracts@0.142.0':
-    resolution: {integrity: sha512-VFOpGb4x8QxX37sxg4Iy99b5O++JYle8Nul+4313iFBzjd9e+AwaWJignP6KnUeonkYZzBa9K4JendvR7DJd2g==}
+  '@iveri/contracts@0.155.0':
+    resolution: {integrity: sha512-XioaDVXbhNvbQYvX2U1cm7uCM1ClD8Q7RrV8hTLDn3/0TR/cQyjK7NCFdl1x51pu78wxM5ApTgtt5C8m2I3zgw==}
     engines: {node: '>=26'}
 
   '@iveri/eslint-config@0.2.3':
@@ -3254,7 +3254,7 @@ snapshots:
 
   '@isaacs/ttlcache@1.4.1': {}
 
-  '@iveri/contracts@0.142.0': {}
+  '@iveri/contracts@0.155.0': {}
 
   '@iveri/eslint-config@0.2.3(@typescript-eslint/utils@8.72.2(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3))(eslint@10.14.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)(typescript@6.0.3)':
     dependencies:

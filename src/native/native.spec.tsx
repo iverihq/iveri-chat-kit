@@ -1,4 +1,4 @@
-import { ChatMessageKind, ChatRefusal } from '@iveri/contracts/chat';
+import { ChatConversationKind, ChatMessageKind, ChatRefusal } from '@iveri/contracts/chat';
 import type { SendChatMessageRequest } from '@iveri/contracts/chat';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { FlatList } from 'react-native';
@@ -195,6 +195,47 @@ describe('MessageBubble', () => {
                 'chat.message.label {"name":"chat.common.you","time":"12:06 PM","text":"chat.message.deleted"}',
             ),
         ).toBeInTheDocument();
+    });
+});
+
+describe('polls and forwarded messages on a phone', () => {
+    it('draws a poll’s answers to vote on and a forwarded message’s mark', async () => {
+        const harness = createHarness();
+        harness.stub.on('GET', `/conversations/${CONVERSATION}`, () => ({
+            body: conversation({ kind: ChatConversationKind.GROUP, isGroup: true }),
+        }));
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: {
+                hasOlder: false,
+                lastSeq: 2,
+                messages: [
+                    message({
+                        seq: 1,
+                        kind: ChatMessageKind.POLL,
+                        body: 'Which day?',
+                        poll: {
+                            options: [
+                                { index: 0, text: 'Saturday', voteCount: 0, isMine: false },
+                                { index: 1, text: 'Sunday', voteCount: 0, isMine: false },
+                            ],
+                            allowsMultiple: false,
+                            isAnonymous: true,
+                            voterCount: 0,
+                            closedAt: null,
+                            canClose: false,
+                        },
+                    }),
+                    message({ seq: 2, body: 'Meet at nine', isForwarded: true }),
+                ],
+            },
+        }));
+
+        render(<ChatThreadScreen conversationId={CONVERSATION} allowPolls />, { wrapper: harness.wrapper });
+
+        expect(await screen.findByRole('radio', { name: 'Saturday' })).toBeInTheDocument();
+        expect(screen.getByText('Which day?')).toBeInTheDocument();
+        expect(screen.getByText('↪ chat.message.forwarded')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'chat.composer.attach-poll' })).toBeInTheDocument();
     });
 });
 

@@ -92,8 +92,14 @@ function kindLabel(kind: ChatMessageKind, t: ChatTranslate): Nullable<string> {
     if (kind === ChatMessageKind.PHOTO) return t('chat.preview.photo');
     if (kind === ChatMessageKind.FILE) return t('chat.preview.file');
     if (kind === ChatMessageKind.VOICE) return t('chat.preview.voice');
+    if (kind === ChatMessageKind.POLL) return t('chat.preview.poll-label');
 
     return null;
+}
+
+/** A poll's question says it is one, since on its own a question reads like any other message. */
+function withKind(kind: ChatMessageKind, text: string, t: ChatTranslate): string {
+    return kind === ChatMessageKind.POLL && text.length > 0 ? t('chat.preview.poll', { question: text }) : text;
 }
 
 /** The line under an inbox row's title. */
@@ -111,7 +117,9 @@ export function lastMessageExcerpt(
     if (preview.isDeleted) return t('chat.preview.deleted');
 
     const text =
-        preview.excerpt !== null && preview.excerpt.length > 0 ? preview.excerpt : (kindLabel(preview.kind, t) ?? '');
+        preview.excerpt !== null && preview.excerpt.length > 0
+            ? withKind(preview.kind, preview.excerpt, t)
+            : (kindLabel(preview.kind, t) ?? '');
 
     if (preview.isOwn) return t('chat.preview.own', { text });
     const senderName = senderNameOf(preview, t);
@@ -129,7 +137,9 @@ export function messageExcerpt(
 ): string {
     if (message.isDeleted) return t('chat.message.deleted');
     if (message.body !== null && message.body.length > 0) {
-        return message.body.length > maxLength ? `${message.body.slice(0, maxLength - 1)}…` : message.body;
+        const body = message.body.length > maxLength ? `${message.body.slice(0, maxLength - 1)}…` : message.body;
+
+        return withKind(message.kind, body, t);
     }
 
     return kindLabel(message.kind, t) ?? '';

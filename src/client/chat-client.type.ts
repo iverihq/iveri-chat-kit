@@ -20,12 +20,15 @@ import type {
     ChatMessagePage,
     ChatMessageSearchHit,
     ChatPersonCard,
+    ChatPollVoters,
     ChatProfile,
     ChatTypingResponse,
     CreateChatProfileRequest,
     CreateChatReportRequest,
     CreateGroupChatRequest,
     EditChatMessageRequest,
+    ForwardChatMessageRequest,
+    ForwardChatMessageResult,
     MarkChatReadRequest,
     ReactToChatMessageRequest,
     RegisterChatDeviceRequest,
@@ -37,6 +40,7 @@ import type {
     UpdateGroupChatRequest,
     UpdateMyChatSettingsRequest,
     UploadChatAttachmentFields,
+    VoteChatPollRequest,
 } from '@iveri/contracts/chat';
 
 export interface ChatClientOptions {
@@ -182,6 +186,14 @@ export interface ChatClient {
     /** Pins a message at the top of its conversation: a group's owners and admins, anybody who may send elsewhere. */
     pinMessage(messageId: UUID): Promise<ChatMessage>;
     unpinMessage(messageId: UUID): Promise<ChatMessage>;
+    /** Into up to five one-to-one or group conversations; each target answers its message or a refusal. */
+    forwardMessage(messageId: UUID, body: ForwardChatMessageRequest): Promise<ForwardChatMessageResult>;
+    /** Replaces my vote in a poll; an empty list takes it back. */
+    votePoll(messageId: UUID, body: VoteChatPollRequest): Promise<ChatMessage>;
+    /** Its author, or a group's owners and admins. */
+    closePoll(messageId: UUID): Promise<ChatMessage>;
+    /** Who chose what, for a poll that is not anonymous. */
+    pollVoters(messageId: UUID, options?: ChatRequestOptions): Promise<ChatPollVoters>;
     searchMessages(query: string, options?: ChatRequestOptions): Promise<ChatMessageSearchHit[]>;
 
     uploadAttachment(

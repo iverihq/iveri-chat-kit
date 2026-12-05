@@ -225,3 +225,21 @@ person as `chat.person.deleted-account` ("Tamta created the group" → "Deleted 
 never an empty name**, as for `isErased`. A notice from an older `chat-api` carries no flag and reads as before. No
 new strings; the Georgian and Russian notices put the words where the name was, which a translator should look at
 (`{actor}-მ` after "წაშლილი ანგარიში").
+
+## Polls in groups and forwarding (2026-12-05)
+
+The rules are chat-api's (its `CLAUDE.md`, "Polls in groups and forwarding"); the kit draws them on both platforms.
+
+- **Polls are off unless an app passes `allowPolls`** (`ChatThread`, `ChatComposer`, `ChatThreadScreen`), and then only in
+  a `group` conversation: `chat-api` takes polls only in Baasi's own groups, so a product or an outside app would offer a
+  button the server refuses. chat-web and chat-app turn it on.
+- **A vote is optimistic** (`applyMyVote`) and put back on a refusal; choosing my answer again takes it back
+  (`nextVote`). **The bars wait for my own vote**, so nobody is steered by the crowd before choosing; a closed poll, or a
+  reader who cannot vote, sees them at once. Voters are fetched only when asked, and only offered on a poll that is not
+  anonymous.
+- **Forwarding is offered for something somebody wrote in a direct or group conversation** (`canForward`), never a
+  notice, a poll or a product's conversation. Targets are my inbox's direct and group conversations that take a message
+  now, at most `CHAT_FORWARD_TARGETS`. Each target keeps one client id for the life of `useForwardMessage`, so a retry
+  forwards nothing twice; a refused target is named with its reason and stays chosen while the rest went.
+- **A poll and a forward never carry the original author**: the bubble says "Forwarded" and nothing more.
+- The peer floor is `@iveri/contracts` 0.155.0, where `ChatMessage.poll` and `isForwarded` became required.

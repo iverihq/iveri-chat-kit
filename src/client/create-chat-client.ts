@@ -253,6 +253,12 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         unreact: (messageId) => request({ method: 'DELETE', path: `/messages/${encode(messageId)}/reactions` }),
         pinMessage: (messageId) => request({ method: 'PUT', path: `/messages/${encode(messageId)}/pin` }),
         unpinMessage: (messageId) => request({ method: 'DELETE', path: `/messages/${encode(messageId)}/pin` }),
+        forwardMessage: (messageId, body) =>
+            request({ method: 'POST', path: `/messages/${encode(messageId)}/forward`, body }),
+        votePoll: (messageId, body) =>
+            request({ method: 'PUT', path: `/messages/${encode(messageId)}/poll/vote`, body }),
+        closePoll: (messageId) => request({ method: 'POST', path: `/messages/${encode(messageId)}/poll/close` }),
+        pollVoters: (messageId, opts) => get(`/messages/${encode(messageId)}/poll/voters`, {}, opts),
         searchMessages: (query, opts) => get('/search/messages', { q: query }, opts),
 
         uploadAttachment: async (file, fields, opts): Promise<ChatAttachment> => {

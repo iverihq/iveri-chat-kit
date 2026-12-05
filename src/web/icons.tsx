@@ -45,6 +45,25 @@ export function ForwardIcon(props: IconProps): React.JSX.Element {
     );
 }
 
+/** A message leaving along a curved arrow: forwarding it elsewhere. */
+export function ForwardMessageIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <path d="M11.5 4.5 16 9l-4.5 4.5" />
+            <path d="M16 9H9.5A5.5 5.5 0 0 0 4 14.5V16" />
+        </Glyph>
+    );
+}
+
+/** Three bars of different lengths: a poll. */
+export function PollIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <path d="M5 5.5h7M5 10h10M5 14.5h4.5" />
+        </Glyph>
+    );
+}
+
 export function MoreIcon(props: IconProps): React.JSX.Element {
     return (
         <Glyph {...props}>
