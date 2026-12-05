@@ -43,7 +43,8 @@ export function pollDraftProblem(question: string, options: readonly string[]): 
     if (question.trim().length > CHAT_POLL_QUESTION_MAX_LENGTH) return 'chat.poll.create.question-too-long';
     if (answers.length < CHAT_POLL_MIN_OPTIONS) return 'chat.poll.create.need-answers';
     if (answers.length > CHAT_POLL_MAX_OPTIONS) return 'chat.poll.create.too-many-answers';
-    if (answers.some((answer) => answer.length > CHAT_POLL_OPTION_MAX_LENGTH)) return 'chat.poll.create.answer-too-long';
+    if (answers.some((answer) => answer.length > CHAT_POLL_OPTION_MAX_LENGTH))
+        return 'chat.poll.create.answer-too-long';
     if (new Set(answers.map((answer) => answer.toLocaleLowerCase())).size !== answers.length) {
         return 'chat.poll.create.same-answers';
     }

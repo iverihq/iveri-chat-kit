@@ -4,6 +4,7 @@ import {
     CHAT_ATTACHMENTS_PER_MESSAGE,
     CHAT_MESSAGE_MAX_LENGTH,
     ChatAttachmentKind,
+    ChatConversationKind,
 } from '@iveri/contracts/chat';
 import type { ChatConversation, ChatMention, ChatMessage } from '@iveri/contracts/chat';
 import { useEffect, useRef, useState } from 'react';
@@ -35,6 +36,7 @@ import {
 } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { CreatePollModal } from './CreatePollModal.js';
 import { toUploadFile, useChatNative, type ChatPickedFile, type ChatVoiceRecording } from './native-context.js';
 
 export type NativeComposerMode = { type: 'reply'; message: ChatMessage } | { type: 'edit'; message: ChatMessage };
@@ -43,6 +45,8 @@ export interface ChatComposerProps {
     conversation: ChatConversation;
     mode: Nullable<NativeComposerMode>;
     onModeChange: (mode: Nullable<NativeComposerMode>) => void;
+    /** Whether a group's composer offers a poll. Off by default: `chat-api` takes polls only in Baasi's groups. */
+    allowPolls?: boolean;
 }
 
 /**
@@ -50,10 +54,17 @@ export interface ChatComposerProps {
  * voice note from the app's recorder. Every rule (sizes, counts, editing, the optimistic send) is the
  * headless half's, shared with the web composer; only the drawing differs.
  */
-export function ChatComposer({ conversation, mode, onModeChange }: Readonly<ChatComposerProps>): React.JSX.Element {
+export function ChatComposer({
+    conversation,
+    mode,
+    onModeChange,
+    allowPolls = false,
+}: Readonly<ChatComposerProps>): React.JSX.Element {
     const t = useChatText();
     const { client, translate, locale } = useChatContext();
     const { theme, capabilities } = useChatNative();
+    const [isWritingPoll, setIsWritingPoll] = useState(false);
+    const offersPoll = allowPolls && conversation.kind === ChatConversationKind.GROUP;
     const sender = useSendMessage(conversation.id);
     const edit = useEditMessage(conversation.id);
     const typing = useTyping(conversation.id);
@@ -407,6 +418,26 @@ export function ChatComposer({ conversation, mode, onModeChange }: Readonly<Chat
                     >
                         <ChatText style={{ color: c.muted, fontSize: 17 }}>⎘</ChatText>
                     </Pressable>
+                )}
+                {!isEditing && offersPoll && (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('chat.composer.attach-poll')}
+                        onPress={() => {
+                            setIsWritingPoll(true);
+                        }}
+                        style={styles.iconButton}
+                    >
+                        <ChatText style={{ color: c.muted, fontSize: 17 }}>☰</ChatText>
+                    </Pressable>
+                )}
+                {isWritingPoll && (
+                    <CreatePollModal
+                        conversationId={conversation.id}
+                        onClose={() => {
+                            setIsWritingPoll(false);
+                        }}
+                    />
                 )}
                 <TextInput
                     ref={field}

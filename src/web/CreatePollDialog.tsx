@@ -122,7 +122,9 @@ export function CreatePollDialog({ conversationId, onClose }: Readonly<CreatePol
                                 onChange={(event) => {
                                     const value = event.target.value;
                                     setAnswers((current) =>
-                                        current.map((entry) => (entry.key === answer.key ? { ...entry, text: value } : entry)),
+                                        current.map((entry) =>
+                                            entry.key === answer.key ? { ...entry, text: value } : entry,
+                                        ),
                                     );
                                 }}
                                 className={TEXT_INPUT}

@@ -19,7 +19,11 @@ export interface ForwardChatMessageInput {
  * Forwards a message. Each conversation keeps one client id for as long as the hook lives, so a retry after a lost
  * answer forwards nothing twice; `chat-api` answers each conversation on its own, and a refused one is in the result.
  */
-export function useForwardMessage(): UseMutationResult<ForwardChatMessageResult, ChatApiError, ForwardChatMessageInput> {
+export function useForwardMessage(): UseMutationResult<
+    ForwardChatMessageResult,
+    ChatApiError,
+    ForwardChatMessageInput
+> {
     const { client } = useChatContext();
     const queryClient = useQueryClient();
     const clientIds = useRef(new Map<string, UUID>());

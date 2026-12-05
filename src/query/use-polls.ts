@@ -1,6 +1,12 @@
 import type { Maybe, UUID } from '@iveri/contracts';
 import type { ChatMessage, ChatPollVoters, CreateChatPollRequest } from '@iveri/contracts/chat';
-import { useMutation, useQuery, useQueryClient, type UseMutationResult, type UseQueryResult } from '@tanstack/react-query';
+import {
+    useMutation,
+    useQuery,
+    useQueryClient,
+    type UseMutationResult,
+    type UseQueryResult,
+} from '@tanstack/react-query';
 
 import { createClientMessageId, type ChatApiError } from '../client/index.js';
 import { useChatContext } from '../provider/index.js';
@@ -57,7 +63,9 @@ export function useVotePoll(
             if (conversationId !== null && conversationId !== undefined) {
                 updateWindow(queryClient, conversationId, (window) =>
                     updateMessage(window, messageId, (message) =>
-                        message.poll === null ? message : { ...message, poll: applyMyVote(message.poll, optionIndexes) },
+                        message.poll === null
+                            ? message
+                            : { ...message, poll: applyMyVote(message.poll, optionIndexes) },
                     ),
                 );
             }

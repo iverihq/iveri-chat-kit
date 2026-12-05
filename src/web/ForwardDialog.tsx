@@ -124,6 +124,7 @@ export function ForwardDialog({ message, onClose }: Readonly<ForwardDialogProps>
                                     type="button"
                                     role="checkbox"
                                     aria-checked={chosen}
+                                    aria-label={heading.title}
                                     disabled={!chosen && isFull}
                                     onClick={() => {
                                         toggle(conversation.id);
