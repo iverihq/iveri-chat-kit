@@ -57,7 +57,9 @@ export function InboxRow({
             : formatInboxTime(conversation.lastMessage.sentAt, translate, { locale, timeZone, now });
 
     return (
-        <li className="group/row relative flex items-center">
+        // Raised while focus is inside it, which is while its menu is open: the hover-revealed menu sits in a
+        // translated wrapper, a stacking context of its own, so without this the rows below draw over the menu.
+        <li className="group/row relative flex items-center focus-within:z-10">
             <button
                 type="button"
                 onClick={onSelect}
