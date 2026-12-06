@@ -718,6 +718,24 @@ describe('Marking a conversation unread', () => {
     });
 });
 
+describe('an inbox row menu', () => {
+    it('lifts its row above the rows below while the menu is open, so they cannot cover it', async () => {
+        const harness = createHarness();
+        harness.stub.on('GET', '/conversations', () => ({
+            body: { nextCursor: null, conversations: [conversation()] },
+        }));
+        harness.stub.on('GET', '/search/messages', () => ({ body: [] }));
+
+        render(<ChatInbox onSelectConversation={() => undefined} />, { wrapper: harness.wrapper });
+        await screen.findByRole('button', { name: /^Nino Beridze/u });
+        await userEvent.click(screen.getByRole('button', { name: /chat\.inbox\.options/u }));
+
+        const row = screen.getByRole('menu').closest('li');
+        expect(row).toHaveClass('focus-within:z-10');
+        expect(row).toContainElement(document.activeElement as HTMLElement);
+    });
+});
+
 describe('a ChatProvider theme on the web', () => {
     function brandedThread(theme: Partial<ChatTheme> | undefined): ReturnType<typeof createHarness> {
         const harness = createHarness({ theme });
