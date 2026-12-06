@@ -22,6 +22,7 @@ import {
 
 import { useChatCallController, useChatContext, useChatRealtime, useChatText, useNow } from '../provider/index.js';
 import {
+    useClearUnreadMarkOnOpen,
     useConversation,
     useDeleteMessage,
     useMarkRead,
@@ -112,6 +113,7 @@ export function ChatThreadScreen({
     const conversation = useConversation(conversationId);
     const messages = useMessages(conversationId);
     const markRead = useMarkRead(conversationId);
+    useClearUnreadMarkOnOpen(conversation.data);
     const reaction = useReaction(conversationId);
     const deletion = useDeleteMessage(conversationId);
     const pin = usePinMessage(conversationId);

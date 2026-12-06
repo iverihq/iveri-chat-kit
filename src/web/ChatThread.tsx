@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useChatContext, useChatRealtime, useChatText } from '../provider/index.js';
 import {
     chatQueryKeys,
+    useClearUnreadMarkOnOpen,
     useConversation,
     useDeleteMessage,
     useMarkRead,
@@ -85,6 +86,7 @@ function ChatThreadView({
     const conversation = useConversation(conversationId);
     const messages = useMessages(conversationId);
     const markRead = useMarkRead(conversationId);
+    useClearUnreadMarkOnOpen(conversation.data);
     const reaction = useReaction(conversationId);
     const deletion = useDeleteMessage(conversationId);
     const pin = usePinMessage(conversationId);

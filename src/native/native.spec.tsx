@@ -9,6 +9,7 @@ import { createHarness } from '../testing/render.js';
 import { defaultChatTheme } from '../theme/index.js';
 import { shouldPinToNewest } from '../util/index.js';
 
+import { ChatInboxScreen } from './ChatInboxScreen.js';
 import { ChatNativeProvider } from './ChatNativeProvider.js';
 import { ChatText } from './ChatText.js';
 import { ChatThreadScreen } from './ChatThreadScreen.js';
@@ -414,5 +415,39 @@ describe('search in a conversation on a phone', () => {
         fireEvent.click(screen.getByRole('button', { name: 'chat.thread.search.older' }));
 
         expect(await screen.findByText('chat.thread.search.position {"index":2,"count":2}')).toBeInTheDocument();
+    });
+});
+
+describe('marking a conversation unread on a phone', () => {
+    it('says a marked row is marked, and a long press marks it read again', async () => {
+        const harness = createHarness();
+        let read = false;
+        const current = (): ReturnType<typeof conversation> =>
+            conversation({ lastSeq: 3, myLastReadSeq: 3, isMarkedUnread: !read });
+        harness.stub.on('GET', '/conversations', () => ({ body: { nextCursor: null, conversations: [current()] } }));
+        harness.stub.on('GET', `/conversations/${CONVERSATION}`, () => ({ body: current() }));
+        harness.stub.on('POST', `/conversations/${CONVERSATION}/read`, () => {
+            read = true;
+
+            return { status: 204 };
+        });
+
+        render(<ChatInboxScreen onSelectConversation={() => undefined} />, { wrapper: harness.wrapper });
+        const row = await screen.findByRole('button', { name: /chat\.inbox\.marked-unread/u });
+
+        // react-native-web's responder takes a press on a mouse button going down and calls it long once held.
+        fireEvent.mouseDown(row, { button: 0, buttons: 1 });
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 650));
+        });
+        fireEvent.mouseUp(row, { button: 0 });
+        fireEvent.click(await screen.findByRole('button', { name: 'chat.action.mark-read' }));
+
+        await waitFor(() => {
+            expect(harness.stub.requests.find((request) => request.path.endsWith('/read'))?.body).toEqual({ seq: 3 });
+        });
+        await waitFor(() => {
+            expect(screen.queryByRole('button', { name: /chat\.inbox\.marked-unread/u })).not.toBeInTheDocument();
+        });
     });
 });

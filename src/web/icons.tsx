@@ -243,6 +243,16 @@ export function BellIcon(props: IconProps): React.JSX.Element {
     );
 }
 
+/** A speech bubble with a dot at its corner: unread, as a mark I put there. */
+export function MarkUnreadIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <path d="M11 4H6.5A2.5 2.5 0 0 0 4 6.5v5A2.5 2.5 0 0 0 6.5 14H7v2.5l3-2.5h3.5a2.5 2.5 0 0 0 2.5-2.5V9" />
+            <circle cx="15" cy="5" r="2" fill="currentColor" />
+        </Glyph>
+    );
+}
+
 export function ArchiveIcon(props: IconProps): React.JSX.Element {
     return (
         <Glyph {...props}>
