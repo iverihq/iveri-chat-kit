@@ -65,7 +65,7 @@ export function ThreadSearchBar({
         >
             <label
                 className={cn(
-                    'flex min-w-0 flex-1 items-center gap-2 rounded-chat-control bg-chat-canvas px-2.5',
+                    'flex min-w-24 flex-1 items-center gap-2 rounded-chat-control bg-chat-canvas px-2.5',
                     'focus-within:ring-2 focus-within:ring-chat-accent',
                 )}
             >
@@ -92,11 +92,15 @@ export function ThreadSearchBar({
                             if (next !== null) setChosen(next);
                         }
                     }}
-                    className="min-w-0 flex-1 bg-transparent py-2 text-body text-chat-ink outline-none placeholder:text-chat-muted"
+                    className="min-w-0 flex-1 bg-transparent py-2 text-body text-chat-ink outline-none placeholder:text-chat-muted [&::-webkit-search-cancel-button]:appearance-none"
                 />
             </label>
             {status !== null && (
-                <span role="status" className="shrink-0 px-1 text-caption text-chat-muted tabular-nums">
+                // A sentence ("No messages match.") wraps inside at most 45% of the bar rather than squeezing the field away.
+                <span
+                    role="status"
+                    className="max-w-[45%] min-w-0 px-1 text-end text-caption leading-tight text-chat-muted tabular-nums"
+                >
                     {status}
                 </span>
             )}

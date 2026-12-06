@@ -311,7 +311,7 @@ export function ChatThreadScreen({
         const isHighlighted = row.item.type === 'message' && row.item.message.seq === highlightedSeq;
 
         return (
-            <View style={[styles.messageRow, isHighlighted && { backgroundColor: c.accentSoft }]}>
+            <View style={styles.messageRow}>
                 <MessageBubble
                     item={row.item}
                     conversation={data}
@@ -333,6 +333,7 @@ export function ChatThreadScreen({
                         void sender.retry(clientMessageId);
                     }}
                     onDiscard={sender.discard}
+                    isHighlighted={isHighlighted}
                 />
             </View>
         );

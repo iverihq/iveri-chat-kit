@@ -405,6 +405,11 @@ describe('search in a conversation on a phone', () => {
         expect(
             harness.stub.requests.find((request) => request.path === '/search/messages')?.query.get('conversationId'),
         ).toBe(CONVERSATION);
+        // The match is drawn with a border of its own, which shows on my own bubbles as well as others'.
+        await waitFor(() => {
+            const bubble = screen.getByText('the map, 4').closest<HTMLElement>('[role="button"]');
+            expect(bubble?.style.borderWidth).toBe('2px');
+        });
 
         fireEvent.click(screen.getByRole('button', { name: 'chat.thread.search.older' }));
 

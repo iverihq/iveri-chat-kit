@@ -127,7 +127,8 @@ const styles = StyleSheet.create({
         borderBottomWidth: StyleSheet.hairlineWidth,
     },
     input: { flex: 1, minWidth: 0, fontSize: 16, paddingHorizontal: 12, paddingVertical: 8 },
-    status: { fontSize: 13, paddingHorizontal: 4, fontVariant: ['tabular-nums'] },
+    // A sentence ("No messages match.") wraps inside at most 45% of the bar rather than squeezing the field away.
+    status: { flexShrink: 1, maxWidth: '45%', fontSize: 13, paddingHorizontal: 4, fontVariant: ['tabular-nums'] },
     step: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     glyph: { fontSize: 20 },
 });
