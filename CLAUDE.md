@@ -274,5 +274,11 @@ reader cannot read). The kit draws it on both platforms.
   quote went nowhere on a phone. `jumpTo` loads older pages until the message is held (at most 12), scrolls the
   inverted list to its row with `scrollToIndex` (a row never measured lands near it first, through
   `onScrollToIndexFailed`) and tints it for 1.8 s, as the web thread does. A reply's quote and the pinned bar use it.
+- **Walked in chat-web and chat-app's export, Russian and Georgian, 375 and desktop (2026-12-06)**, which found three
+  things fixed in the next release: a long status ("დამთხვევა ვერ მოიძებნა.") squeezed the field until the query was
+  hidden (it now wraps inside at most 45% of the bar, the field keeping at least 6rem); the browser's own clear button
+  sat beside the bar's close, two crosses side by side (hidden); and on the phone the match's row was tinted
+  `accentSoft`, which is my own bubble's colour, so my own messages showed no highlight (the bubble now takes a
+  two-point accent border, `MessageBubble`'s `isHighlighted`).
 - Strings `chat.thread.search.*` (`chat-kit@v13`). **Not seen on a phone**; the web thread and the phone screen are
   proven in specs, and in the browser once a release is taken.

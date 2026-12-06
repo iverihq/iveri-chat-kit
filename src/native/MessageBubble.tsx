@@ -38,6 +38,12 @@ export interface MessageBubbleProps {
     onOpenPhoto: (photo: ChatAttachment) => void;
     onRetry: (clientMessageId: UUID) => void;
     onDiscard: (clientMessageId: UUID) => void;
+    /**
+     * The message a search, a reply's quote or the pinned bar just went to: an accent border around the bubble for
+     * a moment, as the web thread draws a ring. A tint behind the row would vanish behind my own bubbles, which are
+     * that tint already.
+     */
+    isHighlighted?: boolean;
 }
 
 const TUCK = 5;
@@ -175,6 +181,7 @@ export function MessageBubble({
     onOpenPhoto,
     onRetry,
     onDiscard,
+    isHighlighted = false,
 }: Readonly<MessageBubbleProps>): React.JSX.Element {
     const t = useChatText();
     const { translate, locale, timeZone, currentUserId } = useChatContext();
@@ -239,6 +246,8 @@ export function MessageBubble({
                           : { backgroundColor: theme.bubble.other, borderColor: theme.bubble.otherLine },
                     pending?.status === 'sending' && { opacity: 0.75 },
                     pending?.status === 'failed' && { borderColor: theme.color.critical },
+                    // Two points of border instead of one, the extra point taken from the margin so nothing moves.
+                    isHighlighted && { borderColor: theme.color.accent, borderWidth: 2, margin: -1 },
                 ]}
             >
                 {isDeleted ? (
