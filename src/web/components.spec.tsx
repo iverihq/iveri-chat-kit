@@ -602,6 +602,122 @@ describe('ChatInbox', () => {
     });
 });
 
+describe('Marking a conversation unread', () => {
+    it('marks a read conversation unread from its row, and the row says so with a dot', async () => {
+        const harness = createHarness();
+        let marked = false;
+        harness.stub.on('GET', '/conversations', () => ({
+            body: {
+                nextCursor: null,
+                conversations: [conversation({ lastSeq: 4, myLastReadSeq: 4, isMarkedUnread: marked })],
+            },
+        }));
+        harness.stub.on('GET', '/search/messages', () => ({ body: [] }));
+        harness.stub.on('GET', `/conversations/${CONVERSATION}`, () => ({
+            body: conversation({ lastSeq: 4, myLastReadSeq: 4, isMarkedUnread: marked }),
+        }));
+        harness.stub.on('PATCH', `/conversations/${CONVERSATION}/me`, () => {
+            marked = true;
+
+            return { body: conversation({ lastSeq: 4, myLastReadSeq: 4, isMarkedUnread: true }) };
+        });
+
+        render(<ChatInbox onSelectConversation={() => undefined} />, { wrapper: harness.wrapper });
+        const row = await screen.findByRole('button', { name: /^Nino Beridze/u });
+        expect(row).not.toHaveTextContent('chat.inbox.marked-unread');
+
+        await userEvent.click(screen.getByRole('button', { name: /chat\.inbox\.options/u }));
+        expect(screen.queryByRole('menuitem', { name: 'chat.action.mark-read' })).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('menuitem', { name: 'chat.action.mark-unread' }));
+
+        await waitFor(() => {
+            expect(row).toHaveTextContent('chat.inbox.marked-unread');
+        });
+        expect(harness.stub.requests.find((request) => request.method === 'PATCH')?.body).toEqual({
+            isMarkedUnread: true,
+        });
+    });
+
+    it('marks it read from its row by reporting the newest message, which takes the mark and the count away', async () => {
+        const harness = createHarness();
+        let read = false;
+        const current = (): ReturnType<typeof conversation> =>
+            read
+                ? conversation({ lastSeq: 6, myLastReadSeq: 6 })
+                : conversation({ lastSeq: 6, myLastReadSeq: 4, unreadCount: 2, isMarkedUnread: true });
+        harness.stub.on('GET', '/conversations', () => ({ body: { nextCursor: null, conversations: [current()] } }));
+        harness.stub.on('GET', '/search/messages', () => ({ body: [] }));
+        harness.stub.on('GET', `/conversations/${CONVERSATION}`, () => ({ body: current() }));
+        harness.stub.on('POST', `/conversations/${CONVERSATION}/read`, () => {
+            read = true;
+
+            return { status: 204 };
+        });
+
+        render(<ChatInbox onSelectConversation={() => undefined} />, { wrapper: harness.wrapper });
+        const row = await screen.findByRole('button', { name: /^Nino Beridze/u });
+        expect(row).toHaveTextContent('chat.inbox.unread {"count":2}');
+        // A count already says it; the dot is only for a mark with nothing unread behind it.
+        expect(row).not.toHaveTextContent('chat.inbox.marked-unread');
+
+        await userEvent.click(screen.getByRole('button', { name: /chat\.inbox\.options/u }));
+        await userEvent.click(screen.getByRole('menuitem', { name: 'chat.action.mark-read' }));
+
+        await waitFor(() => {
+            expect(row).not.toHaveTextContent('chat.inbox.unread');
+        });
+        expect(harness.stub.requests.find((request) => request.path.endsWith('/read'))?.body).toEqual({ seq: 6 });
+    });
+
+    it('offers neither on a request, which waits in its own list', async () => {
+        const harness = createHarness();
+        harness.stub.on('GET', '/conversations', () => ({
+            body: { nextCursor: null, conversations: [conversation({ isRequest: true, canSend: false })] },
+        }));
+        harness.stub.on('GET', '/search/messages', () => ({ body: [] }));
+
+        render(<ChatInbox onSelectConversation={() => undefined} />, { wrapper: harness.wrapper });
+        await screen.findByRole('button', { name: /^Nino Beridze/u });
+        await userEvent.click(screen.getByRole('button', { name: /chat\.inbox\.options/u }));
+
+        expect(screen.queryByRole('menuitem', { name: 'chat.action.mark-unread' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('menuitem', { name: 'chat.action.mark-read' })).not.toBeInTheDocument();
+    });
+
+    it('takes the mark away when the conversation is opened, once, at the position already read', async () => {
+        const harness = threadHarness({ lastSeq: 5, isMarkedUnread: true });
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: { hasOlder: false, lastSeq: 5, messages: [message({ seq: 5 })] },
+        }));
+        harness.stub.on('POST', `/conversations/${CONVERSATION}/read`, () => ({ status: 204 }));
+        const reads = (): unknown[] =>
+            harness.stub.requests.filter((request) => request.path.endsWith('/read')).map((request) => request.body);
+
+        render(<ChatThread conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+        await screen.findByText('Message 5');
+
+        await waitFor(() => {
+            expect(reads()).toEqual([{ seq: 5 }]);
+        });
+        await new Promise((resolve) => setTimeout(resolve, 700));
+        expect(reads()).toEqual([{ seq: 5 }]);
+    });
+
+    it('leaves a conversation nobody marked alone when it opens', async () => {
+        const harness = threadHarness({ lastSeq: 5 });
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: { hasOlder: false, lastSeq: 5, messages: [message({ seq: 5 })] },
+        }));
+        harness.stub.on('POST', `/conversations/${CONVERSATION}/read`, () => ({ status: 204 }));
+
+        render(<ChatThread conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+        await screen.findByText('Message 5');
+        await new Promise((resolve) => setTimeout(resolve, 700));
+
+        expect(harness.stub.requests.filter((request) => request.path.endsWith('/read'))).toHaveLength(0);
+    });
+});
+
 describe('a ChatProvider theme on the web', () => {
     function brandedThread(theme: Partial<ChatTheme> | undefined): ReturnType<typeof createHarness> {
         const harness = createHarness({ theme });

@@ -4,10 +4,21 @@ import { useState } from 'react';
 
 import { useChatText, useNow } from '../provider/index.js';
 import { isMuted, useConversationSettings } from '../query/index.js';
+import { isConversationUnread } from '../util/index.js';
 
 import { ChatMenu, type ChatMenuItem } from './ChatMenu.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
-import { ArchiveIcon, BellIcon, InfoIcon, LeaveIcon, MuteIcon, PinIcon, TrashIcon } from './icons.js';
+import {
+    ArchiveIcon,
+    BellIcon,
+    CheckIcon,
+    InfoIcon,
+    LeaveIcon,
+    MarkUnreadIcon,
+    MuteIcon,
+    PinIcon,
+    TrashIcon,
+} from './icons.js';
 
 export interface ConversationMenuProps {
     conversation: ChatConversationSummary;
@@ -19,9 +30,17 @@ export interface ConversationMenuProps {
     /** Actions only the caller knows about, drawn after the conversation's own. */
     extraItems?: ChatMenuItem[];
     triggerClassName?: string;
+    /**
+     * Offers "mark as unread" or "mark as read". Only where the conversation is a row in a list: inside an
+     * open thread a mark would be taken away again as soon as it was read.
+     */
+    offerReadToggle?: boolean;
 }
 
-/** My own settings for one conversation, as a menu: pin, mute, archive, details, leave, delete for me. */
+/**
+ * My own settings for one conversation, as a menu: read or unread (in a list), pin, mute, archive, details,
+ * leave, delete for me. A request offers no "mark as unread": it waits in its own list until I accept it.
+ */
 export function ConversationMenu({
     conversation,
     label,
@@ -29,6 +48,7 @@ export function ConversationMenu({
     onGone,
     extraItems = [],
     triggerClassName,
+    offerReadToggle = false,
 }: Readonly<ConversationMenuProps>): React.JSX.Element {
     const t = useChatText();
     const now = useNow();
@@ -36,7 +56,32 @@ export function ConversationMenu({
     const [confirming, setConfirming] = useState<'delete' | 'leave' | null>(null);
     const muted = isMuted(conversation.mutedUntil, now);
 
+    const isUnread = isConversationUnread(conversation);
+    const readItems: ChatMenuItem[] =
+        !offerReadToggle || conversation.isRequest
+            ? []
+            : [
+                  isUnread
+                      ? {
+                            key: 'mark-read',
+                            label: t('chat.action.mark-read'),
+                            icon: <CheckIcon />,
+                            onSelect: (): void => {
+                                void settings.markRead(conversation.lastSeq).catch(() => undefined);
+                            },
+                        }
+                      : {
+                            key: 'mark-unread',
+                            label: t('chat.action.mark-unread'),
+                            icon: <MarkUnreadIcon />,
+                            onSelect: (): void => {
+                                void settings.markUnread().catch(() => undefined);
+                            },
+                        },
+              ];
+
     const items: ChatMenuItem[] = [
+        ...readItems,
         {
             key: 'pin',
             label: t(conversation.isPinned ? 'chat.action.unpin' : 'chat.action.pin'),

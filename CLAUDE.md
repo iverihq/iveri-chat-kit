@@ -282,3 +282,14 @@ reader cannot read). The kit draws it on both platforms.
   two-point accent border, `MessageBubble`'s `isHighlighted`).
 - Strings `chat.thread.search.*` (`chat-kit@v13`). **Not seen on a phone**; the web thread and the phone screen are
   proven in specs, and in the browser once a release is taken.
+
+## Marking a conversation unread (2026-12-06)
+
+Needs `@iveri/contracts` 0.164.0 (`isMarkedUnread`) and a `chat-api` that stores it; an older `chat-api` sends no
+field, which reads as unmarked. `isConversationUnread` (a count or a mark) decides the bold row and the accent time;
+`isOnlyMarkedUnread` draws a dot where a count would be, since a mark has no number. The web row's menu offers
+"Mark as unread" or "Mark as read" (`ConversationMenu offerReadToggle`, only in a list: inside an open thread a mark
+would be taken away at once), never on a request. A phone row opens a sheet on a long press with read/unread, pin
+and archive. "Mark as read" reports the newest `seq`, which takes the count and the mark away together.
+`useClearUnreadMarkOnOpen`, in both thread screens, takes a mark with nothing unread behind it away once per opening
+by reporting the position already read; with unread messages behind it, reading them does it.

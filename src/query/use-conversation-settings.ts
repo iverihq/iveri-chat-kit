@@ -30,6 +30,8 @@ type SettingsAction =
     | { type: 'mute'; mutedUntil: Nullable<IsoDateTime> }
     | { type: 'pin'; isPinned: boolean }
     | { type: 'archive'; isArchived: boolean }
+    | { type: 'mark-unread' }
+    | { type: 'mark-read'; seq: number }
     | { type: 'accept' }
     | { type: 'leave' }
     | { type: 'delete' };
@@ -38,6 +40,10 @@ export interface ChatConversationSettings {
     mute: (duration: Nullable<ChatMuteDuration>) => Promise<void>;
     pin: (isPinned: boolean) => Promise<void>;
     archive: (isArchived: boolean) => Promise<void>;
+    /** Marks it unread for me alone, to come back to. Opening it, reading or replying takes the mark away. */
+    markUnread: () => Promise<void>;
+    /** Reads it up to `lastSeq` without opening it, which also takes a mark away. */
+    markRead: (lastSeq: number) => Promise<void>;
     /** Turns my request into an ordinary conversation. Accepting is what lets me reply. */
     accept: () => Promise<void>;
     leave: () => Promise<void>;
@@ -65,6 +71,14 @@ export function useConversationSettings(conversationId: Maybe<UUID>): ChatConver
                     return client.updateMySettings(id, { isPinned: action.isPinned });
                 case 'archive':
                     return client.updateMySettings(id, { isArchived: action.isArchived });
+                case 'mark-unread':
+                    return client.updateMySettings(id, { isMarkedUnread: true });
+                case 'mark-read':
+                    // Reading clears a mark even at a position already reported, so this works on a read
+                    // conversation I marked as well as on one with unread messages.
+                    await client.markRead(id, { seq: action.seq });
+
+                    return null;
                 case 'accept':
                     return client.accept(id);
                 case 'leave':
@@ -89,6 +103,17 @@ export function useConversationSettings(conversationId: Maybe<UUID>): ChatConver
                 updateConversationEverywhere(queryClient, id, (summary) => ({
                     ...summary,
                     isArchived: action.isArchived,
+                }));
+            } else if (action.type === 'mark-unread') {
+                updateConversationEverywhere(queryClient, id, (summary) => ({ ...summary, isMarkedUnread: true }));
+            } else if (action.type === 'mark-read') {
+                // Remembered as reported, so the open thread does not send the same position again.
+                if (action.seq > (readMarks.get(id) ?? 0)) readMarks.set(id, action.seq);
+                updateConversationEverywhere(queryClient, id, (summary) => ({
+                    ...summary,
+                    unreadCount: action.seq >= summary.lastSeq ? 0 : summary.unreadCount,
+                    unreadMentionCount: action.seq >= summary.lastSeq ? 0 : summary.unreadMentionCount,
+                    isMarkedUnread: false,
                 }));
             }
         },
@@ -117,6 +142,8 @@ export function useConversationSettings(conversationId: Maybe<UUID>): ChatConver
         mute: (duration) => run({ type: 'mute', mutedUntil: duration === null ? null : muteUntil(duration) }),
         pin: (isPinned) => run({ type: 'pin', isPinned }),
         archive: (isArchived) => run({ type: 'archive', isArchived }),
+        markUnread: () => run({ type: 'mark-unread' }),
+        markRead: (lastSeq) => run({ type: 'mark-read', seq: lastSeq }),
         accept: () => run({ type: 'accept' }),
         leave: () => run({ type: 'leave' }),
         deleteForMe: () => run({ type: 'delete' }),

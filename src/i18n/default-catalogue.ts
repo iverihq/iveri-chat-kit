@@ -5,7 +5,7 @@ import type { ChatCatalogue } from './catalogue.type.js';
 
 export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
     namespace: 'chat-kit',
-    version: 13,
+    version: 14,
     sourceLocale: 'en',
     messages: {
         en: {
@@ -19,6 +19,8 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.action.edit': 'Edit',
             'chat.action.forward': 'Forward',
             'chat.action.leave': 'Leave group',
+            'chat.action.mark-read': 'Mark as read',
+            'chat.action.mark-unread': 'Mark as unread',
             'chat.action.more': 'More actions',
             'chat.action.mute': 'Mute',
             'chat.action.mute-8h': 'For 8 hours',
@@ -199,6 +201,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.inbox.empty.requests-hint':
                 'Messages from people you have not added wait here until you accept them.',
             'chat.inbox.error': 'Your conversations could not be loaded.',
+            'chat.inbox.marked-unread': 'Marked unread',
             'chat.inbox.mentioned': '{count, plural, one {You were mentioned} other {You were mentioned # times}}',
             'chat.inbox.muted': 'Muted',
             'chat.inbox.new': 'New conversation',
@@ -467,6 +470,8 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.action.edit': 'რედაქტირება',
             'chat.action.forward': 'გადაგზავნა',
             'chat.action.leave': 'ჯგუფიდან გასვლა',
+            'chat.action.mark-read': 'წაკითხულად მონიშვნა',
+            'chat.action.mark-unread': 'წაუკითხავად მონიშვნა',
             'chat.action.more': 'სხვა მოქმედებები',
             'chat.action.mute': 'დადუმება',
             'chat.action.mute-8h': '8 საათით',
@@ -645,6 +650,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.inbox.empty.requests-hint':
                 'შეტყობინებები მათგან, ვინც არ დაგიმატებია, აქ დაელოდება, სანამ არ მიიღებ.',
             'chat.inbox.error': 'საუბრების ჩატვირთვა ვერ მოხერხდა.',
+            'chat.inbox.marked-unread': 'მონიშნულია წაუკითხავად',
             'chat.inbox.mentioned': '{count, plural, other {მოგიხსენიეს: #}}',
             'chat.inbox.muted': 'დადუმებული',
             'chat.inbox.new': 'ახალი საუბარი',
@@ -912,6 +918,8 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.action.edit': 'Изменить',
             'chat.action.forward': 'Переслать',
             'chat.action.leave': 'Выйти из группы',
+            'chat.action.mark-read': 'Отметить как прочитанное',
+            'chat.action.mark-unread': 'Отметить как непрочитанное',
             'chat.action.more': 'Другие действия',
             'chat.action.mute': 'Отключить звук',
             'chat.action.mute-8h': 'На 8 часов',
@@ -1092,6 +1100,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.inbox.empty.requests-hint':
                 'Сообщения от людей, которых нет в ваших контактах, ждут здесь, пока вы их не примете.',
             'chat.inbox.error': 'Не удалось загрузить разговоры.',
+            'chat.inbox.marked-unread': 'Отмечено как непрочитанное',
             'chat.inbox.mentioned':
                 '{count, plural, one {Вас упомянули # раз} few {Вас упомянули # раза} many {Вас упомянули # раз} other {Вас упомянули # раза}}',
             'chat.inbox.muted': 'Без звука',

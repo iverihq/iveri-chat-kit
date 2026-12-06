@@ -1,15 +1,17 @@
 import type { Maybe, UUID } from '@iveri/contracts';
 import type { ChatConversationSummary, ChatInboxFolder } from '@iveri/contracts/chat';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Modal, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { useChatContext, useChatRealtime, useChatText, useNow } from '../provider/index.js';
-import { isMuted, useInbox } from '../query/index.js';
+import { isMuted, useConversationSettings, useInbox } from '../query/index.js';
 import {
     conversationHeading,
     formatInboxTime,
     formatUnreadBadge,
     initialsOf,
+    isConversationUnread,
+    isOnlyMarkedUnread,
     lastMessageExcerpt,
 } from '../util/index.js';
 
@@ -28,13 +30,20 @@ function Row({
     conversation,
     now,
     onPress,
-}: Readonly<{ conversation: ChatConversationSummary; now: Date; onPress: () => void }>): React.JSX.Element {
+    onLongPress,
+}: Readonly<{
+    conversation: ChatConversationSummary;
+    now: Date;
+    onPress: () => void;
+    onLongPress: () => void;
+}>): React.JSX.Element {
     const t = useChatText();
     const { translate, locale, timeZone, currentUserId } = useChatContext();
     const { theme } = useChatNative();
     const c = theme.color;
     const heading = conversationHeading(conversation, translate);
-    const isUnread = conversation.unreadCount > 0;
+    const isUnread = isConversationUnread(conversation);
+    const isMarked = isOnlyMarkedUnread(conversation);
     const muted = isMuted(conversation.mutedUntil, now);
     const badge = formatUnreadBadge(conversation.unreadCount, locale);
     const excerpt = lastMessageExcerpt(conversation.lastMessage, translate, {
@@ -50,10 +59,12 @@ function Row({
                 heading.title,
                 excerpt,
                 badge.length > 0 ? t('chat.inbox.unread', { count: conversation.unreadCount }) : '',
+                isMarked ? t('chat.inbox.marked-unread') : '',
             ]
                 .filter((part) => part.length > 0)
                 .join('. ')}
             onPress={onPress}
+            onLongPress={onLongPress}
             style={({ pressed }) => [styles.row, pressed && { backgroundColor: c.raised }]}
         >
             {heading.avatar === null ? (
@@ -100,6 +111,7 @@ function Row({
                     {conversation.isPinned && (
                         <ChatText style={[styles.caption, { color: c.faint }]}>{t('chat.inbox.pinned')}</ChatText>
                     )}
+                    {isMarked && <View style={[styles.dot, { backgroundColor: muted ? c.lineStrong : c.accent }]} />}
                     {badge.length > 0 && (
                         <View style={[styles.badge, { backgroundColor: muted ? c.lineStrong : c.accent }]}>
                             <ChatText style={[styles.badgeText, { color: muted ? c.inkSoft : c.accentInk }]}>
@@ -113,7 +125,63 @@ function Row({
     );
 }
 
-/** The inbox on a phone: three folders, pull to refresh, more on reaching the end. */
+/**
+ * What a long press on a row offers: read or unread, pin, archive. The rest of a conversation's settings
+ * are on its details screen; this is the handful worth doing without opening it.
+ */
+function RowSheet({
+    conversation,
+    onClose,
+}: Readonly<{ conversation: ChatConversationSummary; onClose: () => void }>): React.JSX.Element {
+    const t = useChatText();
+    const { theme } = useChatNative();
+    const c = theme.color;
+    const { translate } = useChatContext();
+    const settings = useConversationSettings(conversation.id);
+    const heading = conversationHeading(conversation, translate);
+    const act = (key: string, label: string, run: () => Promise<void>): React.JSX.Element => (
+        <Pressable
+            key={key}
+            accessibilityRole="button"
+            onPress={() => {
+                onClose();
+                void run().catch(() => undefined);
+            }}
+            style={({ pressed }) => [styles.sheetItem, pressed && { backgroundColor: c.raised }]}
+        >
+            <ChatText style={{ fontSize: 16, color: c.ink }}>{label}</ChatText>
+        </Pressable>
+    );
+
+    return (
+        <View
+            style={[
+                styles.sheet,
+                {
+                    backgroundColor: c.surface,
+                    borderTopLeftRadius: theme.radius.panel,
+                    borderTopRightRadius: theme.radius.panel,
+                },
+            ]}
+        >
+            <ChatText style={[styles.sheetTitle, { color: c.ink }]} numberOfLines={1}>
+                {heading.title}
+            </ChatText>
+            {!conversation.isRequest &&
+                (isConversationUnread(conversation)
+                    ? act('mark-read', t('chat.action.mark-read'), () => settings.markRead(conversation.lastSeq))
+                    : act('mark-unread', t('chat.action.mark-unread'), settings.markUnread))}
+            {act('pin', t(conversation.isPinned ? 'chat.action.unpin' : 'chat.action.pin'), () =>
+                settings.pin(!conversation.isPinned),
+            )}
+            {act('archive', t(conversation.isArchived ? 'chat.action.unarchive' : 'chat.action.archive'), () =>
+                settings.archive(!conversation.isArchived),
+            )}
+        </View>
+    );
+}
+
+/** The inbox on a phone: three folders, pull to refresh, more on reaching the end, a long press for actions. */
 export function ChatInboxScreen({
     onSelectConversation,
     product,
@@ -126,6 +194,12 @@ export function ChatInboxScreen({
     useChatRealtime();
     const [folder, setFolder] = useState<ChatInboxFolder>('inbox');
     const inbox = useInbox(folder, { product });
+    const [actionsFor, setActionsFor] = useState<Maybe<UUID>>(null);
+    // Read from the list each render, so the sheet shows the row as it is now, not as it was when pressed.
+    const actionsConversation = inbox.conversations.find((conversation) => conversation.id === actionsFor);
+    const closeActions = (): void => {
+        setActionsFor(null);
+    };
 
     return (
         <View style={[styles.screen, { backgroundColor: c.surface }]}>
@@ -175,6 +249,9 @@ export function ChatInboxScreen({
                             onPress={() => {
                                 onSelectConversation(item.id);
                             }}
+                            onLongPress={() => {
+                                setActionsFor(item.id);
+                            }}
                         />
                     )}
                     refreshControl={
@@ -197,6 +274,17 @@ export function ChatInboxScreen({
                     }
                 />
             )}
+            <Modal
+                visible={actionsConversation !== undefined}
+                transparent
+                animationType="slide"
+                onRequestClose={closeActions}
+            >
+                <Pressable accessibilityLabel={t('chat.common.close')} style={styles.scrim} onPress={closeActions} />
+                {actionsConversation !== undefined && (
+                    <RowSheet conversation={actionsConversation} onClose={closeActions} />
+                )}
+            </Modal>
         </View>
     );
 }
@@ -222,6 +310,11 @@ const styles = StyleSheet.create({
         justifyContent: 'center',
     },
     badgeText: { fontSize: 11, fontWeight: '600' },
+    dot: { width: 10, height: 10, borderRadius: 5 },
+    scrim: { flex: 1, backgroundColor: 'rgba(17, 23, 41, 0.4)' },
+    sheet: { paddingTop: 12, paddingBottom: 28 },
+    sheetTitle: { fontSize: 18, fontWeight: '600', paddingHorizontal: 20, paddingBottom: 4 },
+    sheetItem: { paddingHorizontal: 20, paddingVertical: 14 },
     center: { marginTop: 48 },
     empty: { alignItems: 'center', paddingHorizontal: 32, paddingVertical: 56, gap: 6 },
     emptyTitle: { fontSize: 18, fontWeight: '600' },

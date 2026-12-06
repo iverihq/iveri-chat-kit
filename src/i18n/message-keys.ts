@@ -175,6 +175,7 @@ const INTERFACE_KEYS = [
     'chat.inbox.unread',
     'chat.inbox.muted',
     'chat.inbox.pinned',
+    'chat.inbox.marked-unread',
     'chat.inbox.request',
     'chat.inbox.options',
 
@@ -187,6 +188,8 @@ const INTERFACE_KEYS = [
     'chat.action.mute-always',
     'chat.action.archive',
     'chat.action.unarchive',
+    'chat.action.mark-unread',
+    'chat.action.mark-read',
     'chat.action.delete-conversation',
     'chat.action.details',
     'chat.action.leave',

@@ -2,7 +2,14 @@ import type { ChatConversationSummary } from '@iveri/contracts/chat';
 
 import { useChatContext, useChatText } from '../provider/index.js';
 import { isMuted } from '../query/index.js';
-import { conversationHeading, formatInboxTime, formatUnreadBadge, lastMessageExcerpt } from '../util/index.js';
+import {
+    conversationHeading,
+    formatInboxTime,
+    formatUnreadBadge,
+    isConversationUnread,
+    isOnlyMarkedUnread,
+    lastMessageExcerpt,
+} from '../util/index.js';
 
 import { ChatAvatar } from './ChatAvatar.js';
 import { ConversationMenu } from './ConversationMenu.js';
@@ -23,7 +30,8 @@ export interface InboxRowProps {
  * The row is a button and its menu a sibling, never a button inside a button. Unread rows carry the
  * count in a badge **and** a heavier excerpt, so the difference is not colour alone; a muted
  * conversation's badge goes grey, because it should still say "there is something" without asking for
- * attention the person turned off.
+ * attention the person turned off. A conversation I marked unread myself reads as unread too, with a dot
+ * where a count would be, since there is no number to give.
  */
 export function InboxRow({
     conversation,
@@ -35,7 +43,7 @@ export function InboxRow({
     const t = useChatText();
     const { translate, locale, timeZone, currentUserId } = useChatContext();
     const heading = conversationHeading(conversation, translate);
-    const isUnread = conversation.unreadCount > 0;
+    const isUnread = isConversationUnread(conversation);
     const muted = isMuted(conversation.mutedUntil, now);
     const badge = formatUnreadBadge(conversation.unreadCount, locale);
     const excerpt = lastMessageExcerpt(conversation.lastMessage, translate, {
@@ -130,6 +138,18 @@ export function InboxRow({
                                     </span>
                                 </span>
                             )}
+                            {isOnlyMarkedUnread(conversation) && (
+                                <span
+                                    title={t('chat.inbox.marked-unread')}
+                                    className={cn(
+                                        'inline-flex h-5 w-5 items-center justify-center',
+                                        muted ? 'text-chat-line-strong' : 'text-chat-accent',
+                                    )}
+                                >
+                                    <span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-current" />
+                                    <span className="sr-only">{t('chat.inbox.marked-unread')}</span>
+                                </span>
+                            )}
                             {badge.length > 0 && (
                                 <span
                                     className={cn(
@@ -156,6 +176,7 @@ export function InboxRow({
                     conversation={conversation}
                     label={t('chat.inbox.options', { title: heading.title })}
                     onGone={onGone}
+                    offerReadToggle
                     triggerClassName="h-8 w-8 bg-chat-surface shadow-sm ring-1 ring-chat-line"
                 />
             </div>
