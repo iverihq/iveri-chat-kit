@@ -21,7 +21,7 @@ export function conversationSearchPosition(
         0,
         hits.findIndex((hit) => hit.messageId === chosenMessageId),
     );
-    const hit = hits[index] ?? null;
+    const hit = hits.at(index) ?? null;
 
     return { hit, position: hit === null ? 0 : index + 1, count: hits.length };
 }
@@ -37,8 +37,9 @@ export function stepConversationSearch(
     direction: 'older' | 'newer',
 ): Nullable<UUID> {
     const { position } = conversationSearchPosition(hits, chosenMessageId);
-    if (position === 0) return null;
-    const next = hits[direction === 'older' ? position : position - 2];
+    // `at` reads a negative index from the end, so the newest match has no newer one by this check, not by `at`.
+    if (position === 0 || (direction === 'newer' && position === 1)) return null;
+    const next = hits.at(direction === 'older' ? position : position - 2);
 
     return next?.messageId ?? null;
 }

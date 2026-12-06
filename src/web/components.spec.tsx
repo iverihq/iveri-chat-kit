@@ -90,6 +90,53 @@ describe('ChatThread', () => {
         });
     });
 
+    it('searches in this conversation, newest match first, and steps up the thread to an earlier one', async () => {
+        const harness = threadHarness();
+        const messages = [1, 2, 3, 4, 5].map((seq) =>
+            message({ seq, body: seq === 2 || seq === 4 ? `the map, ${seq}` : `nothing ${seq}` }),
+        );
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: { hasOlder: false, lastSeq: 5, messages },
+        }));
+        harness.stub.on('GET', '/search/messages', () => ({
+            body: [4, 2].map((seq) => ({
+                conversationId: CONVERSATION,
+                conversationTitle: 'Nino',
+                messageId: messages[seq - 1].id,
+                seq,
+                senderName: 'Nino',
+                excerpt: `the map, ${seq}`,
+                sentAt: messages[seq - 1].sentAt,
+            })),
+        }));
+
+        render(<ChatThread conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+        const log = await screen.findByRole('log', { name: 'chat.thread.messages' });
+        await within(log).findByText('the map, 4');
+
+        await userEvent.click(screen.getByRole('button', { name: 'chat.thread.search.open' }));
+        await userEvent.type(screen.getByRole('searchbox', { name: 'chat.thread.search.open' }), 'map');
+
+        expect(await screen.findByText('chat.thread.search.position {"index":1,"count":2}')).toBeInTheDocument();
+        const searched = harness.stub.requests.find((request) => request.path === '/search/messages');
+        expect(searched?.query.get('conversationId')).toBe(CONVERSATION);
+        await waitFor(() => {
+            expect(log.querySelector('[data-seq="4"] > div')).toHaveClass('ring-2');
+        });
+        expect(screen.getByRole('button', { name: 'chat.thread.search.newer' })).toBeDisabled();
+
+        await userEvent.click(screen.getByRole('button', { name: 'chat.thread.search.older' }));
+
+        expect(await screen.findByText('chat.thread.search.position {"index":2,"count":2}')).toBeInTheDocument();
+        await waitFor(() => {
+            expect(log.querySelector('[data-seq="2"] > div')).toHaveClass('ring-2');
+        });
+        expect(screen.getByRole('button', { name: 'chat.thread.search.older' })).toBeDisabled();
+
+        await userEvent.type(screen.getByRole('searchbox', { name: 'chat.thread.search.open' }), '{Escape}');
+        expect(screen.queryByRole('search')).not.toBeInTheDocument();
+    });
+
     it('closes the composer with the refusal in words, and offers to accept a request', async () => {
         const harness = threadHarness({ canSend: false, refusal: ChatRefusal.REQUEST_PENDING, isRequest: true });
         harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
