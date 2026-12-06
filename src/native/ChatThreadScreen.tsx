@@ -7,7 +7,7 @@ import {
     ChatReportTarget,
 } from '@iveri/contracts/chat';
 import type { ChatAttachment, ChatMessage } from '@iveri/contracts/chat';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
@@ -57,6 +57,19 @@ import { ChatText } from './ChatText.js';
 import { ForwardSheet } from './ForwardSheet.js';
 import { MessageBubble } from './MessageBubble.js';
 import { useChatNative } from './native-context.js';
+import { ThreadSearchBar } from './ThreadSearchBar.js';
+
+/** How long a message somebody jumped to stays tinted. */
+const HIGHLIGHT_MS = 1_800;
+/** How many older pages a jump loads looking for its message before giving up. */
+const MAX_JUMP_PAGES = 12;
+
+function nextFrame(): Promise<void> {
+    return new Promise((resolve) => {
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+        else setTimeout(resolve, 16);
+    });
+}
 
 export interface ChatThreadScreenProps {
     conversationId: UUID;
@@ -109,6 +122,10 @@ export function ChatThreadScreen({
     const [mode, setMode] = useState<Nullable<NativeComposerMode>>(null);
     const [sheet, setSheet] = useState<Nullable<Sheet>>(null);
     const [opened, setOpened] = useState<Nullable<{ id: UUID; seq: number }>>(null);
+    const [searchingIn, setSearchingIn] = useState<Nullable<UUID>>(null);
+    const isSearching = searchingIn === conversationId;
+    const [highlightedSeq, setHighlightedSeq] = useState<Nullable<number>>(null);
+    const highlightTimer = useRef<Nullable<ReturnType<typeof setTimeout>>>(null);
     const data = conversation.data;
     const calls = useChatCallController();
 
@@ -161,6 +178,50 @@ export function ChatThreadScreen({
         previousNewestKey.current = newestKey;
     }, [rows]);
 
+    // What a jump reads after each await, since the rows and the window it started with go stale as pages load.
+    const rowsRef = useRef(rows);
+    const messagesRef = useRef(messages);
+    useEffect(() => {
+        rowsRef.current = rows;
+        messagesRef.current = messages;
+    });
+    useEffect(
+        () => (): void => {
+            if (highlightTimer.current !== null) clearTimeout(highlightTimer.current);
+        },
+        [],
+    );
+
+    /**
+     * Brings a message on screen and tints it for a moment: a search match, a reply's quote, a pinned message.
+     * Older pages are loaded until the message is held, then the inverted list scrolls to its row.
+     */
+    const jumpTo = useCallback(async (seq: number): Promise<void> => {
+        for (let page = 0; page <= MAX_JUMP_PAGES; page += 1) {
+            // Two frames: one for the new page's render, one for the effect that hands its rows to this loop.
+            await nextFrame();
+            await nextFrame();
+            const index = rowsRef.current.findIndex(
+                (row) => row.type === 'message' && row.item.type === 'message' && row.item.message.seq === seq,
+            );
+            if (index >= 0) {
+                atNewest.current = false;
+                list.current?.scrollToIndex({ index, viewPosition: 0.5, animated: true });
+                setHighlightedSeq(seq);
+                if (highlightTimer.current !== null) clearTimeout(highlightTimer.current);
+                highlightTimer.current = setTimeout(() => {
+                    setHighlightedSeq(null);
+                }, HIGHLIGHT_MS);
+
+                return;
+            }
+            const held = messagesRef.current;
+            const oldest = held.window.messages.at(0)?.seq;
+            if (!held.hasOlder || (oldest !== undefined && oldest < seq)) return;
+            await held.loadOlder();
+        }
+    }, []);
+
     if (data === undefined) {
         return (
             <View style={[styles.screen, styles.center, { backgroundColor: c.canvas }]}>
@@ -188,6 +249,16 @@ export function ChatThreadScreen({
         .filter((name) => name.length > 0);
     const typingLine = typingText(typingNames, translate);
     const newestSeq = messages.window.messages.at(-1)?.seq ?? 0;
+
+    const shownPinIndex = Math.min(pinIndex, data.pinnedMessages.length - 1);
+    const shownPin = data.pinnedMessages.at(shownPinIndex) ?? null;
+    const pinExcerpt =
+        shownPin === null ? '' : replyExcerpt({ ...shownPin, senderIsErased: false, isDeleted: false }, translate);
+    // Goes to the pinned message shown and moves the bar on to the next, as on the web.
+    const pressPinned = (seq: number): void => {
+        void jumpTo(seq);
+        setPinIndex((index) => (index + 1) % data.pinnedMessages.length);
+    };
 
     const renderRow = ({ item: row }: { item: ChatThreadRow }): React.JSX.Element => {
         if (row.type === 'day') {
@@ -237,8 +308,10 @@ export function ChatThreadScreen({
                 ? personName(row.item.message.sender, translate)
                 : null;
 
+        const isHighlighted = row.item.type === 'message' && row.item.message.seq === highlightedSeq;
+
         return (
-            <View style={styles.messageRow}>
+            <View style={[styles.messageRow, isHighlighted && { backgroundColor: c.accentSoft }]}>
                 <MessageBubble
                     item={row.item}
                     conversation={data}
@@ -250,7 +323,9 @@ export function ChatThreadScreen({
                     onReact={(messageId, emoji) => {
                         reaction.mutate({ messageId, emoji });
                     }}
-                    onJumpTo={() => undefined}
+                    onJumpTo={(seq) => {
+                        void jumpTo(seq);
+                    }}
                     onOpenPhoto={(photo) => {
                         setSheet({ type: 'photo', photo });
                     }}
@@ -323,6 +398,17 @@ export function ChatThreadScreen({
                             </ChatText>
                         )}
                     </Pressable>
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('chat.thread.search.open')}
+                        onPress={() => {
+                            setSearchingIn(conversationId);
+                        }}
+                        hitSlop={8}
+                        style={styles.searchButton}
+                    >
+                        <SearchGlyph color={c.ink} />
+                    </Pressable>
                     {showsCalls && (
                         <View style={styles.callButtons}>
                             {[ChatCallKind.VOICE, ChatCallKind.VIDEO].map((kind) => (
@@ -348,48 +434,53 @@ export function ChatThreadScreen({
                     )}
                 </View>
             )}
+            {showHeader && isSearching && (
+                <ThreadSearchBar
+                    conversationId={data.id}
+                    onJumpTo={(seq) => {
+                        void jumpTo(seq);
+                    }}
+                    onClose={() => {
+                        setSearchingIn(null);
+                    }}
+                />
+            )}
             {data.isGroup && <CallBanner conversationId={data.id} />}
-            {data.pinnedMessages.length > 0 &&
-                ((): React.JSX.Element => {
-                    const shown = data.pinnedMessages[Math.min(pinIndex, data.pinnedMessages.length - 1)];
-                    const excerpt = replyExcerpt({ ...shown, senderIsErased: false, isDeleted: false }, translate);
-
-                    return (
-                        <View style={[styles.pinned, { backgroundColor: c.surface, borderBottomColor: c.line }]}>
-                            <Pressable
-                                accessibilityRole="button"
-                                onPress={() => {
-                                    setPinIndex((index) => (index + 1) % data.pinnedMessages.length);
-                                }}
-                                style={styles.pinnedText}
-                            >
-                                <ChatText style={[styles.caption, { color: c.accent, fontWeight: '600' }]}>
-                                    {data.pinnedMessages.length > 1
-                                        ? t('chat.pin.bar-many', {
-                                              index: Math.min(pinIndex, data.pinnedMessages.length - 1) + 1,
-                                              count: data.pinnedMessages.length,
-                                          })
-                                        : t('chat.pin.bar')}
-                                </ChatText>
-                                <ChatText style={{ color: c.inkSoft, fontSize: 14 }} numberOfLines={1}>
-                                    {shown.senderName === null ? excerpt : `${shown.senderName}: ${excerpt}`}
-                                </ChatText>
-                            </Pressable>
-                            {data.canPinMessages && (
-                                <Pressable
-                                    accessibilityRole="button"
-                                    accessibilityLabel={t('chat.action.unpin-message')}
-                                    hitSlop={8}
-                                    onPress={() => {
-                                        pin.mutate({ messageId: shown.id, pinned: false });
-                                    }}
-                                >
-                                    <ChatText style={{ fontSize: 18, color: c.muted }}>×</ChatText>
-                                </Pressable>
-                            )}
-                        </View>
-                    );
-                })()}
+            {shownPin !== null && (
+                <View style={[styles.pinned, { backgroundColor: c.surface, borderBottomColor: c.line }]}>
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                            pressPinned(shownPin.seq);
+                        }}
+                        style={styles.pinnedText}
+                    >
+                        <ChatText style={[styles.caption, { color: c.accent, fontWeight: '600' }]}>
+                            {data.pinnedMessages.length > 1
+                                ? t('chat.pin.bar-many', {
+                                      index: shownPinIndex + 1,
+                                      count: data.pinnedMessages.length,
+                                  })
+                                : t('chat.pin.bar')}
+                        </ChatText>
+                        <ChatText style={{ color: c.inkSoft, fontSize: 14 }} numberOfLines={1}>
+                            {shownPin.senderName === null ? pinExcerpt : `${shownPin.senderName}: ${pinExcerpt}`}
+                        </ChatText>
+                    </Pressable>
+                    {data.canPinMessages && (
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t('chat.action.unpin-message')}
+                            hitSlop={8}
+                            onPress={() => {
+                                pin.mutate({ messageId: shownPin.id, pinned: false });
+                            }}
+                        >
+                            <ChatText style={{ fontSize: 18, color: c.muted }}>×</ChatText>
+                        </Pressable>
+                    )}
+                </View>
+            )}
             <FlatList
                 ref={list}
                 inverted
@@ -397,6 +488,14 @@ export function ChatThreadScreen({
                 data={rows}
                 keyExtractor={(row) => row.key}
                 renderItem={renderRow}
+                extraData={highlightedSeq}
+                onScrollToIndexFailed={(info) => {
+                    // A row far from the screen has no measured height yet: land near it, then aim again.
+                    list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+                    setTimeout(() => {
+                        list.current?.scrollToIndex({ index: info.index, viewPosition: 0.5, animated: true });
+                    }, 120);
+                }}
                 accessibilityLabel={t('chat.thread.messages')}
                 contentContainerStyle={styles.list}
                 onEndReached={() => {
@@ -587,7 +686,29 @@ export function ChatThreadScreen({
     );
 }
 
+/** A magnifier drawn with views, since React Native's core has no SVG and a text glyph is not in every face. */
+function SearchGlyph({ color }: Readonly<{ color: string }>): React.JSX.Element {
+    return (
+        <View style={styles.glyphBox}>
+            <View style={[styles.glyphRing, { borderColor: color }]} />
+            <View style={[styles.glyphHandle, { backgroundColor: color }]} />
+        </View>
+    );
+}
+
 const styles = StyleSheet.create({
+    searchButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+    glyphBox: { width: 18, height: 18 },
+    glyphRing: { position: 'absolute', left: 1, top: 1, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },
+    glyphHandle: {
+        position: 'absolute',
+        left: 11.5,
+        top: 11,
+        width: 2,
+        height: 6,
+        borderRadius: 1,
+        transform: [{ rotate: '-45deg' }],
+    },
     screen: { flex: 1 },
     center: { alignItems: 'center', justifyContent: 'center' },
     header: {

@@ -370,3 +370,44 @@ describe('ChatText on a phone', () => {
         expect(run.textContent).toBe('Giorgi Bakradze: Опрос');
     });
 });
+
+describe('search in a conversation on a phone', () => {
+    it('asks for this conversation only, says where the match is, and steps to an earlier one', async () => {
+        const harness = createHarness();
+        const messages = [1, 2, 3, 4].map((seq) =>
+            message({ seq, body: seq % 2 === 0 ? `the map, ${seq}` : `nothing ${seq}` }),
+        );
+        harness.stub.on('GET', `/conversations/${CONVERSATION}`, () => ({ body: conversation() }));
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: { hasOlder: false, lastSeq: 4, messages },
+        }));
+        harness.stub.on('GET', '/search/messages', () => ({
+            body: [4, 2].map((seq) => ({
+                conversationId: CONVERSATION,
+                conversationTitle: 'Nino',
+                messageId: messages[seq - 1].id,
+                seq,
+                senderName: 'Nino',
+                excerpt: `the map, ${seq}`,
+                sentAt: messages[seq - 1].sentAt,
+            })),
+        }));
+
+        render(<ChatThreadScreen conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+        await screen.findByText('the map, 4');
+
+        fireEvent.click(screen.getByRole('button', { name: 'chat.thread.search.open' }));
+        fireEvent.change(screen.getByRole('textbox', { name: 'chat.thread.search.open' }), {
+            target: { value: 'map' },
+        });
+
+        expect(await screen.findByText('chat.thread.search.position {"index":1,"count":2}')).toBeInTheDocument();
+        expect(
+            harness.stub.requests.find((request) => request.path === '/search/messages')?.query.get('conversationId'),
+        ).toBe(CONVERSATION);
+
+        fireEvent.click(screen.getByRole('button', { name: 'chat.thread.search.older' }));
+
+        expect(await screen.findByText('chat.thread.search.position {"index":2,"count":2}')).toBeInTheDocument();
+    });
+});

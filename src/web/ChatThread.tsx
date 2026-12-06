@@ -25,6 +25,7 @@ import { PinnedBar } from './PinnedBar.js';
 import { ReportDialog, type ReportTarget } from './ReportDialog.js';
 import { cn, QUIET_BUTTON } from './style.js';
 import { ThreadHeader } from './ThreadHeader.js';
+import { ThreadSearchBar } from './ThreadSearchBar.js';
 import { TypingLine } from './TypingLine.js';
 
 export interface ChatThreadProps {
@@ -105,9 +106,11 @@ function ChatThreadView({
     }
     // A different conversation starts without the previous one's reply or edit.
     const [modeFor, setModeFor] = useState(conversationId);
+    const [isSearching, setSearching] = useState(false);
     if (modeFor !== conversationId) {
         setModeFor(conversationId);
         setMode(null);
+        setSearching(false);
     }
 
     useEffect(
@@ -205,6 +208,21 @@ function ChatThreadView({
                     backLabel={backLabel}
                     onOpenDetails={onOpenDetails}
                     onGone={onGone}
+                    onSearch={() => {
+                        setSearching(true);
+                    }}
+                />
+            )}
+
+            {showHeader && isSearching && (
+                <ThreadSearchBar
+                    conversationId={data.id}
+                    onJumpTo={(seq) => {
+                        void jumpTo(seq);
+                    }}
+                    onClose={() => {
+                        setSearching(false);
+                    }}
                 />
             )}
 

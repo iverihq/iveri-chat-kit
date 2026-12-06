@@ -257,3 +257,22 @@ Georgian product with a Russian interface this is every second notice, not a rar
   `Text` per piece only when more than one face is left. A run in one script draws exactly as before.
 - Only plain text is cut; a run holding elements is set whole, because each element is a `ChatText` of its own.
 - The web components need none of this: a browser falls back glyph by glyph through the CSS stack.
+
+## Search in a conversation, and a jump on the phone (2026-12-06)
+
+`chat-api` #29 narrows `GET /search/messages` to one conversation (`conversationId`, newest first, 404 for one the
+reader cannot read). The kit draws it on both platforms.
+
+- **A search control in the thread header** opens a bar under it: the match on screen as "1 of 5" counted from the
+  newest, steps up the thread (earlier) and down it (later), and a close. Enter (the phone's return key) goes to the
+  earlier match; Shift+Enter to the later one on the web; Escape closes from the field. It needs the header, so a ride
+  screen that draws its own (`showHeader={false}`) has none.
+- **The rule is headless** (`conversationSearchPosition`, `stepConversationSearch`): a new query starts at the newest
+  match, where the reader already is, and stepping stops at either end rather than wrapping, because jumping from the
+  oldest match back to the newest moves the whole thread under the reader without saying so.
+- **The phone thread can jump to a message now.** `ChatThreadScreen` had `onJumpTo={() => undefined}`, so a reply's
+  quote went nowhere on a phone. `jumpTo` loads older pages until the message is held (at most 12), scrolls the
+  inverted list to its row with `scrollToIndex` (a row never measured lands near it first, through
+  `onScrollToIndexFailed`) and tints it for 1.8 s, as the web thread does. A reply's quote and the pinned bar use it.
+- Strings `chat.thread.search.*` (`chat-kit@v13`). **Not seen on a phone**; the web thread and the phone screen are
+  proven in specs, and in the browser once a release is taken.

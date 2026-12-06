@@ -10,7 +10,7 @@ import { ChatAvatar } from './ChatAvatar.js';
 import type { ChatMenuItem } from './ChatMenu.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { ConversationMenu } from './ConversationMenu.js';
-import { BackIcon, BlockIcon, FlagIcon, PhoneIcon, VideoIcon } from './icons.js';
+import { BackIcon, BlockIcon, FlagIcon, PhoneIcon, SearchIcon, VideoIcon } from './icons.js';
 import { ReportDialog } from './ReportDialog.js';
 import { cn, FOCUS_RING, ICON_BUTTON } from './style.js';
 
@@ -21,6 +21,8 @@ export interface ThreadHeaderProps {
     backLabel?: string;
     onOpenDetails?: () => void;
     onGone?: () => void;
+    /** Opens "search in this conversation" under the header. No control without it. */
+    onSearch?: () => void;
 }
 
 /**
@@ -36,6 +38,7 @@ export function ThreadHeader({
     onBack,
     backLabel,
     onOpenDetails,
+    onSearch,
     onGone,
 }: Readonly<ThreadHeaderProps>): React.JSX.Element {
     const t = useChatText();
@@ -136,6 +139,16 @@ export function ThreadHeader({
                     )}
                 >
                     {identity}
+                </button>
+            )}
+            {onSearch !== undefined && (
+                <button
+                    type="button"
+                    aria-label={t('chat.thread.search.open')}
+                    onClick={onSearch}
+                    className={ICON_BUTTON}
+                >
+                    <SearchIcon />
                 </button>
             )}
             {showsCalls && (
