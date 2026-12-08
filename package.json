@@ -87,7 +87,7 @@
     }
   },
   "devDependencies": {
-    "@iveri/contracts": "^0.164.0",
+    "@iveri/contracts": "^0.167.0",
     "@iveri/eslint-config": "^0.2.3",
     "@iveri/prettier-config": "^0.1.0",
     "@iveri/react-kit": "^0.13.1",

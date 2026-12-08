@@ -293,3 +293,15 @@ would be taken away at once), never on a request. A phone row opens a sheet on a
 and archive. "Mark as read" reports the newest `seq`, which takes the count and the mark away together.
 `useClearUnreadMarkOnOpen`, in both thread screens, takes a mark with nothing unread behind it away once per opening
 by reporting the position already read; with unread messages behind it, reading them does it.
+
+## Drafts (2026-12-08)
+
+Needs `@iveri/contracts` 0.167.0 (`draft`) and a `chat-api` that keeps it. `useConversationDraft`, in both composers,
+starts the field with the kept text when the composer opens (never later: a refetch must not overwrite somebody typing),
+saves `DRAFT_SAVE_DELAY_MS` after typing pauses and once more when the composer closes, and on sending text forgets what
+it had pending, since `chat-api` uses the draft up in the send's own transaction. **An older `chat-api` sends no `draft`
+field, and then nothing is saved**, because it would refuse the field with a 400. An edit of a sent message is never
+saved as a draft, and ending the edit puts back what was being written before it. A failed save is not shown: the text
+is still in the field, and the next change sends it again. `inboxDraftText` names a draft on an inbox row, on one line,
+in place of the last message ("Draft:" in the critical colour), except on a request and on the row open beside the
+inbox.

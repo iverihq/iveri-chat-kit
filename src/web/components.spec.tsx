@@ -718,6 +718,93 @@ describe('Marking a conversation unread', () => {
     });
 });
 
+describe('A draft', () => {
+    const KEPT = { text: 'Half a thought', updatedAt: '2026-12-08T09:00:00.000Z' };
+
+    const draftHarness = (): ReturnType<typeof createHarness> => {
+        const harness = threadHarness({ draft: KEPT });
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: {
+                hasOlder: false,
+                lastSeq: 1,
+                messages: [ownMessage({ seq: 1, body: 'Sent before', sentAt: new Date().toISOString() })],
+            },
+        }));
+        harness.stub.on('POST', `/conversations/${CONVERSATION}/messages`, (request) => ({
+            status: 201,
+            body: ownMessage({ seq: 2, body: (request.body as { body: string }).body }),
+        }));
+        harness.stub.on('POST', `/conversations/${CONVERSATION}/typing`, () => ({ body: { accepted: true } }));
+        harness.stub.on('PATCH', `/conversations/${CONVERSATION}/me`, () => ({ body: conversation() }));
+
+        return harness;
+    };
+    const drafts = (harness: ReturnType<typeof createHarness>): unknown[] =>
+        harness.stub.requests
+            .filter((request) => request.method === 'PATCH' && request.path.endsWith('/me'))
+            .map((request) => request.body);
+
+    it('starts the field with what was kept, keeps what I type once I pause, and nothing more once it is sent', async () => {
+        const harness = draftHarness();
+
+        render(<ChatThread conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+        const field = await screen.findByRole('textbox', { name: 'chat.composer.label' });
+        await waitFor(() => {
+            expect(field).toHaveValue('Half a thought');
+        });
+
+        await userEvent.type(field, ' and more');
+        await waitFor(
+            () => {
+                expect(drafts(harness)).toEqual([{ draft: 'Half a thought and more' }]);
+            },
+            { timeout: 2500 },
+        );
+
+        await userEvent.type(field, '!{Enter}');
+        await waitFor(() => {
+            expect(field).toHaveValue('');
+        });
+        await new Promise((resolve) => setTimeout(resolve, 1300));
+        expect(drafts(harness)).toEqual([{ draft: 'Half a thought and more' }]);
+    });
+
+    it('gives back what I was writing when an edit of a sent message ends, and does not keep the edit as a draft', async () => {
+        const harness = draftHarness();
+
+        render(<ChatThread conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+        const field = await screen.findByRole('textbox', { name: 'chat.composer.label' });
+        await waitFor(() => {
+            expect(field).toHaveValue('Half a thought');
+        });
+
+        await userEvent.click(screen.getByRole('button', { name: 'chat.action.more' }));
+        await userEvent.click(screen.getByRole('menuitem', { name: 'chat.action.edit' }));
+        expect(field).toHaveValue('Sent before');
+        await userEvent.type(field, ' (edited)');
+        await userEvent.keyboard('{Escape}');
+
+        await waitFor(() => {
+            expect(field).toHaveValue('Half a thought');
+        });
+        await new Promise((resolve) => setTimeout(resolve, 1300));
+        expect(drafts(harness)).toEqual([]);
+    });
+
+    it('names a kept draft on its inbox row in place of the last message', async () => {
+        const harness = createHarness();
+        harness.stub.on('GET', '/conversations', () => ({
+            body: { nextCursor: null, conversations: [conversation({ draft: KEPT })] },
+        }));
+        harness.stub.on('GET', '/search/messages', () => ({ body: [] }));
+
+        render(<ChatInbox onSelectConversation={() => undefined} />, { wrapper: harness.wrapper });
+        const row = await screen.findByRole('button', { name: /^Nino Beridze/u });
+
+        expect(row).toHaveTextContent('chat.inbox.draft Half a thought');
+    });
+});
+
 describe('an inbox row menu', () => {
     it('lifts its row above the rows below while the menu is open, so they cannot cover it', async () => {
         const harness = createHarness();

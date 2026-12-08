@@ -176,6 +176,7 @@ const INTERFACE_KEYS = [
     'chat.inbox.muted',
     'chat.inbox.pinned',
     'chat.inbox.marked-unread',
+    'chat.inbox.draft',
     'chat.inbox.request',
     'chat.inbox.options',
 

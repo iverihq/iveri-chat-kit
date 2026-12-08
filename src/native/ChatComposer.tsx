@@ -14,6 +14,7 @@ import { useChatContext, useChatText } from '../provider/index.js';
 import {
     attachmentKindFor,
     useComposerAttachments,
+    useConversationDraft,
     useConversationSettings,
     useEditMessage,
     useSendMessage,
@@ -70,7 +71,10 @@ export function ChatComposer({
     const typing = useTyping(conversation.id);
     const drafts = useComposerAttachments();
     const settings = useConversationSettings(conversation.id);
-    const [text, setText] = useState('');
+    const draft = useConversationDraft(conversation);
+    const [text, setText] = useState(draft.initialText);
+    // What was being written when an edit began, put back when the edit ends.
+    const [textBeforeEdit, setTextBeforeEdit] = useState('');
     const [caret, setCaret] = useState(0);
     // The people picked with `@` so far; only those whose name is still in the text go with the message.
     const [picked, setPicked] = useState<ChatMention[]>([]);
@@ -83,10 +87,11 @@ export function ChatComposer({
     if (seenMode !== mode) {
         setSeenMode(mode);
         if (mode?.type === 'edit') {
+            if (seenMode?.type !== 'edit') setTextBeforeEdit(text);
             setText(mode.message.body ?? '');
             setPicked(mode.message.mentions);
         } else if (seenMode?.type === 'edit') {
-            setText('');
+            setText(textBeforeEdit);
             setPicked([]);
         }
     }
@@ -210,6 +215,7 @@ export function ChatComposer({
         const attachments = drafts.ready;
         const replyTo = mode?.type === 'reply' ? toReplyPreview(mode.message) : null;
         const mentions = picked;
+        if (trimmed.length > 0) draft.sent();
         setText('');
         setPicked([]);
         typing.stop();
@@ -303,6 +309,7 @@ export function ChatComposer({
                                 const mention: ChatMention = { userId: person.userId, displayName: person.displayName };
                                 const next = insertMention(text, mentionQuery, Math.min(caret, text.length), mention);
                                 setText(next.text);
+                                if (!isEditing) draft.change(next.text);
                                 setCaret(next.caret);
                                 setPicked((current) => [
                                     ...current.filter((entry) => entry.userId !== person.userId),
@@ -454,6 +461,7 @@ export function ChatComposer({
                         // The caret is told after the text; until then it is where the typing happened, the end.
                         setCaret(value.length);
                         if (isEditing) return;
+                        draft.change(value);
                         if (value.trim().length > 0) typing.start();
                         else typing.stop();
                     }}

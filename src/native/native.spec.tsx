@@ -451,3 +451,43 @@ describe('marking a conversation unread on a phone', () => {
         });
     });
 });
+
+describe('a draft on a phone', () => {
+    it('names a kept draft on its inbox row', async () => {
+        const harness = createHarness();
+        const kept = conversation({ draft: { text: 'Half\na thought', updatedAt: '2026-12-08T09:00:00.000Z' } });
+        harness.stub.on('GET', '/conversations', () => ({ body: { nextCursor: null, conversations: [kept] } }));
+
+        render(<ChatInboxScreen onSelectConversation={() => undefined} />, { wrapper: harness.wrapper });
+        const row = await screen.findByRole('button', { name: /chat\.inbox\.draft Half a thought/u });
+        expect(row).toHaveTextContent('chat.inbox.draft Half a thought');
+    });
+
+    it('starts the field with it and keeps what I type once I pause', async () => {
+        const harness = createHarness();
+        const kept = conversation({ draft: { text: 'Half', updatedAt: '2026-12-08T09:00:00.000Z' } });
+        harness.stub.on('GET', `/conversations/${CONVERSATION}`, () => ({ body: kept }));
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: { hasOlder: false, lastSeq: 1, messages: [message({ seq: 1 })] },
+        }));
+        harness.stub.on('POST', `/conversations/${CONVERSATION}/typing`, () => ({ body: { accepted: true } }));
+        harness.stub.on('PATCH', `/conversations/${CONVERSATION}/me`, () => ({ body: kept }));
+
+        render(<ChatThreadScreen conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+        await screen.findByText('Message 1');
+        const field = screen.getByLabelText('chat.composer.label');
+        expect(field).toHaveValue('Half');
+
+        fireEvent.change(field, { target: { value: 'Half a thought' } });
+        await waitFor(
+            () => {
+                expect(
+                    harness.stub.requests
+                        .filter((request) => request.method === 'PATCH')
+                        .map((request) => request.body),
+                ).toEqual([{ draft: 'Half a thought' }]);
+            },
+            { timeout: 2500 },
+        );
+    });
+});

@@ -21,5 +21,6 @@ export * from './script-runs.js';
 export * from './thread-item.js';
 export * from './thread-rows.js';
 export * from './time-label.js';
+export * from './draft.js';
 export * from './unread.js';
 export * from './waveform.js';

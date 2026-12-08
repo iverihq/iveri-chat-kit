@@ -12,6 +12,7 @@ import {
     initialsOf,
     isConversationUnread,
     isOnlyMarkedUnread,
+    inboxDraftText,
     lastMessageExcerpt,
 } from '../util/index.js';
 
@@ -46,6 +47,7 @@ function Row({
     const isMarked = isOnlyMarkedUnread(conversation);
     const muted = isMuted(conversation.mutedUntil, now);
     const badge = formatUnreadBadge(conversation.unreadCount, locale);
+    const draftText = inboxDraftText(conversation);
     const excerpt = lastMessageExcerpt(conversation.lastMessage, translate, {
         // A sender's name only helps where more than two people talk: in a ride's chat it is the title already.
         isGroup: conversation.isGroup || conversation.memberCount > 2,
@@ -57,7 +59,7 @@ function Row({
             accessibilityRole="button"
             accessibilityLabel={[
                 heading.title,
-                excerpt,
+                draftText === null ? excerpt : `${t('chat.inbox.draft')} ${draftText}`,
                 badge.length > 0 ? t('chat.inbox.unread', { count: conversation.unreadCount }) : '',
                 isMarked ? t('chat.inbox.marked-unread') : '',
             ]
@@ -106,7 +108,16 @@ function Row({
                         ]}
                         numberOfLines={1}
                     >
-                        {excerpt}
+                        {draftText === null ? (
+                            excerpt
+                        ) : (
+                            <>
+                                <ChatText style={{ color: c.critical, fontWeight: '500' }}>
+                                    {t('chat.inbox.draft')}
+                                </ChatText>{' '}
+                                {draftText}
+                            </>
+                        )}
                     </ChatText>
                     {conversation.isPinned && (
                         <ChatText style={[styles.caption, { color: c.faint }]}>{t('chat.inbox.pinned')}</ChatText>
