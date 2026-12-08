@@ -8,6 +8,7 @@ import {
     formatUnreadBadge,
     isConversationUnread,
     isOnlyMarkedUnread,
+    inboxDraftText,
     lastMessageExcerpt,
 } from '../util/index.js';
 
@@ -51,6 +52,7 @@ export function InboxRow({
         isGroup: conversation.isGroup || conversation.memberCount > 2,
         myUserId: currentUserId,
     });
+    const draftText = inboxDraftText(conversation, { isOpen: isSelected });
     const time =
         conversation.lastMessage === null
             ? ''
@@ -112,7 +114,14 @@ export function InboxRow({
                                 isUnread ? 'font-medium text-chat-ink-soft' : 'text-chat-muted',
                             )}
                         >
-                            {excerpt}
+                            {draftText === null ? (
+                                excerpt
+                            ) : (
+                                <>
+                                    <span className="font-medium text-critical">{t('chat.inbox.draft')}</span>{' '}
+                                    {draftText}
+                                </>
+                            )}
                         </span>
                         <span className="ms-auto flex shrink-0 items-center gap-1.5 text-chat-faint [@media(hover:hover)]:group-focus-within/row:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-0">
                             {muted && (

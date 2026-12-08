@@ -14,6 +14,7 @@ import { useChatContext, useChatText } from '../provider/index.js';
 import {
     attachmentKindFor,
     useComposerAttachments,
+    useConversationDraft,
     useConversationSettings,
     useEditMessage,
     useSendMessage,
@@ -109,8 +110,11 @@ export function ChatComposer({
     const drafts = useComposerAttachments();
     const recorder = useVoiceRecorder();
     const settings = useConversationSettings(conversation.id);
+    const draft = useConversationDraft(conversation);
 
-    const [text, setText] = useState('');
+    const [text, setText] = useState(draft.initialText);
+    // What was being written when an edit began, put back when the edit ends.
+    const [textBeforeEdit, setTextBeforeEdit] = useState('');
     // The people picked with `@` so far; only those whose name is still in the text go with the message.
     const [picked, setPicked] = useState<ChatMention[]>([]);
     const [mentionQuery, setMentionQuery] = useState<Nullable<ChatMentionQuery>>(null);
@@ -137,10 +141,11 @@ export function ChatComposer({
     if (seenModeKey !== modeKey) {
         setSeenModeKey(modeKey);
         if (mode?.type === 'edit') {
+            if (!seenModeKey.startsWith('edit:')) setTextBeforeEdit(text);
             setText(mode.message.body ?? '');
             setPicked(mode.message.mentions);
         } else if (seenModeKey.startsWith('edit:')) {
-            setText('');
+            setText(textBeforeEdit);
             setPicked([]);
         }
     }
@@ -285,6 +290,7 @@ export function ChatComposer({
         // Cleared before the answer: the message is already on screen as "sending", and a failure keeps it
         // there with its retry, so the composer is free for the next one.
         const mentions = picked;
+        if (trimmed.length > 0) draft.sent();
         setText('');
         setPicked([]);
         setMentionQuery(null);
@@ -324,6 +330,7 @@ export function ChatComposer({
         const mention: ChatMention = { userId: person.userId, displayName: person.displayName };
         const next = insertMention(text, mentionQuery, node.selectionStart, mention);
         setText(next.text);
+        if (!isEditing) draft.change(next.text);
         setPicked((current) => [...current.filter((entry) => entry.userId !== person.userId), mention]);
         setMentionQuery(null);
         requestAnimationFrame(() => {
@@ -609,6 +616,7 @@ export function ChatComposer({
                             );
                             setMentionIndex(0);
                             if (isEditing) return;
+                            draft.change(event.target.value);
                             if (event.target.value.trim().length > 0) typing.start();
                             else typing.stop();
                         }}

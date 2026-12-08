@@ -5,6 +5,7 @@ export * from './use-call-history.js';
 export * from './use-call-session.js';
 export * from './use-clear-unread-mark.js';
 export * from './use-calls.js';
+export * from './use-conversation-draft.js';
 export * from './use-conversation-settings.js';
 export * from './use-debounced-value.js';
 export * from './use-group.js';

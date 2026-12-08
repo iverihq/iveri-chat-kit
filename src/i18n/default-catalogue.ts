@@ -5,7 +5,7 @@ import type { ChatCatalogue } from './catalogue.type.js';
 
 export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
     namespace: 'chat-kit',
-    version: 14,
+    version: 15,
     sourceLocale: 'en',
     messages: {
         en: {
@@ -193,6 +193,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.group.role.member': 'Member',
             'chat.group.role.owner': 'Owner',
             'chat.group.title': 'Group details',
+            'chat.inbox.draft': 'Draft:',
             'chat.inbox.empty.archived': 'Nothing archived',
             'chat.inbox.empty.archived-hint': 'Archive a conversation to keep it out of the way.',
             'chat.inbox.empty.inbox': 'No conversations yet',
@@ -642,6 +643,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.group.role.member': 'წევრი',
             'chat.group.role.owner': 'მფლობელი',
             'chat.group.title': 'ჯგუფის დეტალები',
+            'chat.inbox.draft': 'მონახაზი:',
             'chat.inbox.empty.archived': 'არქივი ცარიელია',
             'chat.inbox.empty.archived-hint': 'დაარქივე საუბარი, რომ ხელი არ შეგიშალოს.',
             'chat.inbox.empty.inbox': 'საუბრები ჯერ არ არის',
@@ -1092,6 +1094,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.group.role.member': 'Участник',
             'chat.group.role.owner': 'Владелец',
             'chat.group.title': 'О группе',
+            'chat.inbox.draft': 'Черновик:',
             'chat.inbox.empty.archived': 'В архиве пусто',
             'chat.inbox.empty.archived-hint': 'Отправьте разговор в архив, чтобы он не мешал.',
             'chat.inbox.empty.inbox': 'Разговоров пока нет',
