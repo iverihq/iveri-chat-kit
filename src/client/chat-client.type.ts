@@ -43,13 +43,25 @@ import type {
     VoteChatPollRequest,
 } from '@iveri/contracts/chat';
 
-export interface ChatClientOptions {
+interface ChatClientCommonOptions {
     /**
      * `chat-api`'s base address **including** `/api/v1`, e.g. `http://localhost:3060/api/v1`. Taken
      * whole rather than built from an origin, so an app that reaches the API through a gateway with
-     * another prefix needs no option for it.
+     * another prefix needs no option for it. In cookie mode, the BFF's address for the same routes,
+     * e.g. `http://localhost:3080/api/v1/chat`.
      */
     baseUrl: string;
+
+    /** Defaults to the global `fetch`. A spec passes a stub here instead of patching the global. */
+    fetch?: typeof fetch;
+
+    /** Defaults to `new XMLHttpRequest()`. Uploads use XHR because `fetch` reports no upload progress. */
+    createXhr?: () => XMLHttpRequest;
+}
+
+/** The default: the app holds the person's token and the kit presents it as `Authorization: Bearer`. */
+export interface ChatBearerClientOptions extends ChatClientCommonOptions {
+    transport?: 'bearer';
 
     /**
      * The person's current token, whoever issued it: an Iveri identity access token in Iveri's own
@@ -67,13 +79,23 @@ export interface ChatClientOptions {
      * `@iveri/react-kit` does this). Return `false` to say the session is gone and skip the retry.
      */
     onUnauthorized?: () => unknown;
-
-    /** Defaults to the global `fetch`. A spec passes a stub here instead of patching the global. */
-    fetch?: typeof fetch;
-
-    /** Defaults to `new XMLHttpRequest()`. Uploads use XHR because `fetch` reports no upload progress. */
-    createXhr?: () => XMLHttpRequest;
 }
+
+/**
+ * A browser behind a cookie BFF (`iveri-infra/docs/bff-plan.md`): the page holds no token at all. Every request
+ * goes to the BFF with `credentials: 'include'` and the CSRF header `X-Iveri-Csrf: 1`, and never an
+ * `Authorization` header. The BFF holds the tokens and refreshes them itself, so the kit never retries a 401: a
+ * 401 from a BFF means the session is gone, and `onSessionEnded` is told. The socket always presents a ticket,
+ * which the BFF obtains from `chat-api` for the signed-in person.
+ */
+export interface ChatCookieClientOptions extends ChatClientCommonOptions {
+    transport: 'cookie';
+
+    /** Called on every 401: the BFF has already tried to refresh, so the app signs the person out. */
+    onSessionEnded?: () => unknown;
+}
+
+export type ChatClientOptions = ChatBearerClientOptions | ChatCookieClientOptions;
 
 /**
  * What `chat-api` answers at `POST /realtime/ticket`: a short credential `chat-realtime` can verify without
@@ -133,8 +155,18 @@ export type ChatDeleteScope = 'everyone' | 'me';
  * panel. Neither has any business in a component a person's browser runs.
  */
 export interface ChatClient {
+    /**
+     * How this client reaches `chat-api`. `cookie` makes the realtime connection present a ticket whatever
+     * `realtimeTicket` says, because the page has no token to present. Optional so a stand-in client needs none.
+     */
+    readonly transport?: 'bearer' | 'cookie';
+    /** The person's token; always `null` in cookie mode, where the page never holds one. */
     getAccessToken(): Promise<Maybe<string>>;
-    /** Runs the app's `onUnauthorized` and reports whether the session survived it. */
+    /**
+     * Runs the app's `onUnauthorized` and reports whether the session survived it. In cookie mode there is nothing to
+     * run here and it answers `true`: the BFF refreshes on the next request, and a session it cannot refresh comes back
+     * as a 401 that ends it.
+     */
     refreshAccessToken(): Promise<boolean>;
     /** Exchanges the current token for a socket ticket. Used by the realtime connection when told to. */
     createRealtimeTicket(): Promise<ChatRealtimeTicket>;

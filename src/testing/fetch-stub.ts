@@ -4,6 +4,10 @@ export interface RecordedRequest {
     query: URLSearchParams;
     body: unknown;
     authorization: string | null;
+    /** The CSRF header a cookie BFF requires; `null` when absent. */
+    csrf: string | null;
+    /** What `fetch` was told to do with cookies; `undefined` when the client did not say. */
+    credentials: RequestCredentials | undefined;
 }
 
 type Handler = (request: RecordedRequest) => { status?: number; body?: unknown } | undefined;
@@ -29,6 +33,8 @@ export function createFetchStub(baseUrl = 'http://chat.test/api/v1'): {
             query: url.searchParams,
             body: typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined,
             authorization: headers.get('Authorization'),
+            csrf: headers.get('X-Iveri-Csrf'),
+            credentials: init?.credentials,
         };
         requests.push(request);
         await Promise.resolve();

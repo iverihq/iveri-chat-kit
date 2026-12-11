@@ -63,6 +63,9 @@ interface GatewayError {
  *   socket reconnected with the new token, a bounded number of times.
  * - **Any other refusal is final.** `UNAUTHENTICATED` (a token the gateway cannot verify) and `FORBIDDEN`
  *   (a service credential) would be refused again, so the connection stops and the poll carries on.
+ *   `SERVICE_UNAVAILABLE` (a ticket the gateway's Redis could not check) is an outage and is retried.
+ * - **A cookie client always presents a ticket**, since its page holds no token: `chat-realtime` admits each
+ *   ticket once and only within a minute of its issue, which a ticket per attempt already satisfies.
  *   A gateway restart closes at the transport instead, and Socket.IO's own reconnection handles that.
  * - **With `useTicket`, a ticket is fetched for every attempt**, the first and each reconnect, Socket.IO's own
  *   included, because Socket.IO calls `auth` each time. A ticket expires with the token it was exchanged
@@ -155,7 +158,10 @@ export class ChatRealtimeConnection {
 
     /** What the next attempt presents. Rejects only when a ticket was asked for and did not come. */
     private async credential(): Promise<Maybe<string>> {
-        if (this.options.useTicket === true) return (await this.options.client.createRealtimeTicket()).ticket;
+        // A cookie client's page holds no token, so a ticket is the only thing it could present.
+        if (this.options.useTicket === true || this.options.client.transport === 'cookie') {
+            return (await this.options.client.createRealtimeTicket()).ticket;
+        }
 
         return this.options.client.getAccessToken().catch(() => null);
     }
@@ -173,6 +179,13 @@ export class ChatRealtimeConnection {
     }
 
     private async recoverFrom(error: GatewayError): Promise<void> {
+        // A ticket the gateway could not check (its Redis is away) is an outage, not a verdict: try again later.
+        if (error.code === ErrorCode.SERVICE_UNAVAILABLE) {
+            this.setStatus('disconnected');
+            this.scheduleReconnect({ untilReleased: true });
+
+            return;
+        }
         if (error.code !== ErrorCode.TOKEN_EXPIRED || !(await this.options.client.refreshAccessToken())) {
             this.setStatus('disconnected');
 

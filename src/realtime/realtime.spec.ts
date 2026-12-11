@@ -307,6 +307,58 @@ describe('ChatRealtimeConnection with a socket ticket', () => {
     });
 });
 
+describe('ChatRealtimeConnection with a cookie client', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+    });
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    it('presents a ticket even without useTicket, because the page holds no token', async () => {
+        const { factory, sockets } = fakeSocketFactory();
+        const createRealtimeTicket = vi.fn(() =>
+            Promise.resolve({ ticket: 'bff-ticket', expiresAt: '2026-12-11T12:00:00.000Z' }),
+        );
+        const client = {
+            ...stubClient([], true, createRealtimeTicket),
+            transport: 'cookie',
+            getAccessToken: () => Promise.resolve(null),
+        } as unknown as ChatClient;
+        const connection = new ChatRealtimeConnection({
+            url: 'http://rt.test',
+            client,
+            socketFactory: factory,
+            onFrame: () => undefined,
+            onReady: () => undefined,
+        });
+
+        connection.acquire();
+
+        await expect(sockets[0].presentedToken()).resolves.toBe('bff-ticket');
+        expect(createRealtimeTicket).toHaveBeenCalledTimes(1);
+    });
+
+    it('comes back after SERVICE_UNAVAILABLE, which is an outage rather than a refusal', async () => {
+        const { factory, sockets } = fakeSocketFactory();
+        const client = { ...stubClient([], true, vi.fn()), transport: 'cookie' } as unknown as ChatClient;
+        const connection = new ChatRealtimeConnection({
+            url: 'http://rt.test',
+            client,
+            socketFactory: factory,
+            onFrame: () => undefined,
+            onReady: () => undefined,
+        });
+        connection.acquire();
+
+        sockets[0].emit(CHAT_SOCKET_EVENT.ERROR, { code: ErrorCode.SERVICE_UNAVAILABLE, message: 'unchecked' });
+        await vi.advanceTimersByTimeAsync(1_000);
+
+        expect(client.refreshAccessToken).not.toHaveBeenCalled();
+        expect(sockets[0].connectCalls).toBe(1);
+    });
+});
+
 describe('poll intervals', () => {
     it('polls fast without a socket and slowly with one', () => {
         expect(conversationPollInterval('off')).toBe(5_000);
