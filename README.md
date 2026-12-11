@@ -56,6 +56,33 @@ Ezo's courtyard colours apply with no Ezo code here.
 `ChatInbox` and `ChatThread` are separate so a desktop page can show both side by side and a phone one at a time
 (`onBack` puts a back button in the thread's header).
 
+## Behind a cookie BFF
+
+A browser app with its own backend-for-frontend (`iveri-infra/docs/bff-plan.md`) holds no token: the BFF keeps the
+session behind an httpOnly cookie and forwards the kit's routes to `chat-api`. Give the client `transport: 'cookie'`
+and the BFF's address for those routes:
+
+```tsx
+const chatClient = createChatClient({
+    transport: 'cookie',
+    baseUrl: `${import.meta.env.VITE_CHAT_WEB_BFF_URL}/api/v1/chat`, // the BFF's forwarding prefix
+    onSessionEnded: () => session.clear(), // the BFF answered 401: it could not refresh, so the session is over
+});
+
+<ChatProvider client={chatClient} realtimeUrl={import.meta.env.VITE_CHAT_REALTIME_URL}>
+    …
+</ChatProvider>;
+```
+
+- **Every request carries `credentials: 'include'` and `X-Iveri-Csrf: 1`, and never `Authorization`.** Uploads too
+  (`withCredentials`).
+- **A 401 is never retried.** The BFF refreshes the access token itself before it answers, so a 401 means the
+  session is gone; `onSessionEnded` is called and the request fails.
+- **The socket always presents a ticket**, whatever `realtimeTicket` says: the kit asks `POST /realtime/ticket` through
+  the BFF before each attempt, and `chat-realtime` admits each ticket once, within a minute of its issue. When the socket
+  is closed for expiry, the next ticket request is what makes the BFF refresh.
+- Bearer mode is unchanged and stays the default.
+
 ## In a customer's app
 
 A company that sells its own product and has its own users mounts the kit exactly as above. Nothing in the kit assumes

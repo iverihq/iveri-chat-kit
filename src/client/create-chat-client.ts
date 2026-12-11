@@ -12,6 +12,13 @@ import type {
 
 type QueryValue = Maybe<string | number>;
 
+/**
+ * The header a cookie BFF requires on every unsafe request (`BFF_CSRF_HEADER` in `@iveri/nest-sdk/bff`). A page on
+ * another origin cannot add it without a CORS preflight the BFF refuses, and a form cannot add it at all. Sent on
+ * every request in cookie mode, safe ones included, so nothing has to decide which is which.
+ */
+export const CHAT_BFF_CSRF_HEADER = 'X-Iveri-Csrf';
+
 interface RequestInit {
     method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
     path: string;
@@ -74,10 +81,12 @@ function fileName(file: ChatUploadFile): string {
 /**
  * The typed HTTP client for every person route in `chat-api`.
  *
- * - **The token is read per request**, so a session refreshed elsewhere in the app is what the next
- *   request presents.
- * - **A 401 is retried exactly once**, after `onUnauthorized` has run. Twice would turn a revoked
- *   session into a loop; never would make every expired token a visible failure.
+ * - **Bearer mode (the default): the token is read per request**, so a session refreshed elsewhere in the
+ *   app is what the next request presents, and **a 401 is retried exactly once**, after `onUnauthorized`
+ *   has run. Twice would turn a revoked session into a loop; never would make every expired token a
+ *   visible failure.
+ * - **Cookie mode sends the BFF's cookie and CSRF header, never a token, and never retries a 401**: the
+ *   BFF refreshed already, so a 401 is the end of the session and `onSessionEnded` is told.
  * - **Success bodies are bare**, as across the fleet; a failure is a `ChatApiError` carrying the
  *   status and `details.reason` read as a `ChatRefusal`.
  */
@@ -87,9 +96,14 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         ((input: RequestInfo | URL, init?: globalThis.RequestInit): Promise<Response> => fetch(input, init));
     const createXhr = options.createXhr ?? ((): XMLHttpRequest => new XMLHttpRequest());
 
-    const getAccessToken = async (): Promise<Maybe<string>> => options.getAccessToken();
+    const isCookie = options.transport === 'cookie';
+
+    const getAccessToken = async (): Promise<Maybe<string>> =>
+        options.transport === 'cookie' ? null : options.getAccessToken();
 
     const refreshAccessToken = async (): Promise<boolean> => {
+        // The BFF refreshes the session itself on its next upstream call; there is nothing to do here.
+        if (options.transport === 'cookie') return true;
         if (!options.onUnauthorized) return false;
         try {
             const outcome = await options.onUnauthorized();
@@ -100,10 +114,26 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         }
     };
 
-    const send = async (init: RequestInit): Promise<Response> => {
+    /** Cookie mode only: the BFF answered 401, so the session is over. Never throws into the caller. */
+    const endSession = (): void => {
+        if (options.transport !== 'cookie') return;
+        try {
+            void options.onSessionEnded?.();
+        } catch {
+            // The app's handler failing must not hide the 401 the caller is about to receive.
+        }
+    };
+
+    /** What every request carries besides its body: a token in bearer mode, the CSRF header in cookie mode. */
+    const credentialHeaders = async (): Promise<Record<string, string>> => {
+        if (isCookie) return { [CHAT_BFF_CSRF_HEADER]: '1' };
         const token = await getAccessToken();
-        const headers: Record<string, string> = { Accept: 'application/json' };
-        if (typeof token === 'string' && token.length > 0) headers.Authorization = `Bearer ${token}`;
+
+        return typeof token === 'string' && token.length > 0 ? { Authorization: `Bearer ${token}` } : {};
+    };
+
+    const send = async (init: RequestInit): Promise<Response> => {
+        const headers: Record<string, string> = { Accept: 'application/json', ...(await credentialHeaders()) };
         if (init.body !== undefined) headers['Content-Type'] = 'application/json';
 
         try {
@@ -112,6 +142,8 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
                 headers,
                 body: init.body === undefined ? undefined : JSON.stringify(init.body),
                 signal: init.signal,
+                // Only in cookie mode: a bearer client must not start sending whatever cookies the API's site holds.
+                ...(isCookie ? { credentials: 'include' as const } : {}),
             });
         } catch (error: unknown) {
             // An abort is the caller's own decision and must stay an `AbortError`, which TanStack
@@ -124,7 +156,9 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     const request = async <T>(init: RequestInit): Promise<T> => {
         let response = await send(init);
 
-        if (response.status === 401 && (await refreshAccessToken())) {
+        if (response.status === 401 && isCookie) {
+            endSession();
+        } else if (response.status === 401 && (await refreshAccessToken())) {
             response = await send(init);
         }
 
@@ -142,7 +176,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         fields: UploadChatAttachmentFields,
         opts: ChatUploadOptions | undefined,
     ): Promise<{ status: number; body: unknown }> => {
-        const token = await getAccessToken();
+        const credentials = await credentialHeaders();
         const form = new FormData();
         form.append('kind', fields.kind);
         if (fields.durationMs !== undefined) form.append('durationMs', String(fields.durationMs));
@@ -159,7 +193,8 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
             const xhr = createXhr();
             xhr.open('POST', joinUrl(options.baseUrl, '/attachments'));
             xhr.setRequestHeader('Accept', 'application/json');
-            if (typeof token === 'string' && token.length > 0) xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+            for (const [name, value] of Object.entries(credentials)) xhr.setRequestHeader(name, value);
+            if (isCookie) xhr.withCredentials = true;
 
             xhr.upload.onprogress = (event: ProgressEvent): void => {
                 if (event.lengthComputable && event.total > 0) opts?.onProgress?.(event.loaded / event.total);
@@ -187,6 +222,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     };
 
     return {
+        transport: isCookie ? 'cookie' : 'bearer',
         getAccessToken,
         refreshAccessToken,
         createRealtimeTicket: () => request({ method: 'POST', path: '/realtime/ticket' }),
@@ -264,7 +300,9 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
 
         uploadAttachment: async (file, fields, opts): Promise<ChatAttachment> => {
             let outcome = await uploadOnce(file, fields, opts);
-            if (outcome.status === 401 && (await refreshAccessToken())) {
+            if (outcome.status === 401 && isCookie) {
+                endSession();
+            } else if (outcome.status === 401 && (await refreshAccessToken())) {
                 outcome = await uploadOnce(file, fields, opts);
             }
             if (outcome.status < 200 || outcome.status >= 300) {

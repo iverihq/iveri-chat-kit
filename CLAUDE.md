@@ -305,3 +305,21 @@ saved as a draft, and ending the edit puts back what was being written before it
 is still in the field, and the next change sends it again. `inboxDraftText` names a draft on an inbox row, on one line,
 in place of the last message ("Draft:" in the critical colour), except on a request and on the row open beside the
 inbox.
+
+## Cookie mode, for a browser behind its BFF (2026-12-11)
+
+`createChatClient({ transport: 'cookie', baseUrl, onSessionEnded })`, for chat-web behind `chat-web-bff` and every web
+BFF after it. The options are a union (`ChatBearerClientOptions | ChatCookieClientOptions`); bearer stays the default,
+so the other apps needed no change, and a spec pins that bearer requests are byte for byte what they were.
+
+- **No token, the BFF's cookie and `X-Iveri-Csrf: 1` on every request** (`CHAT_BFF_CSRF_HEADER`, the value
+  `@iveri/nest-sdk/bff` requires). `credentials: 'include'` is set only in cookie mode: a bearer client must not start
+  sending whatever cookies `chat-api`'s site holds.
+- **A 401 is the end of the session, never retried.** The BFF refreshes before it answers, so retrying would only ask it
+  twice. `refreshAccessToken()` answers `true` in cookie mode: the realtime connection calls it on `TOKEN_EXPIRED`, and
+  the next ticket request through the BFF is what refreshes.
+- **The socket presents a ticket whenever `client.transport === 'cookie'`** (`ChatClient.transport`, optional so a
+  stand-in client needs none). `chat-realtime` admits each ticket once and within a minute (chat-api #32,
+  chat-realtime #3), which a ticket per attempt already satisfies.
+- **`SERVICE_UNAVAILABLE` on the socket is retried** like a ticket that did not arrive: it is the gateway's Redis being
+  away, not a verdict on the person.
