@@ -1,6 +1,6 @@
 import type { Maybe, Nullable, UUID } from '@iveri/contracts';
 import { ChatMessageKind } from '@iveri/contracts/chat';
-import type { ChatLastMessagePreview, ChatMessage, ChatReplyPreview } from '@iveri/contracts/chat';
+import type { ChatLastMessagePreview, ChatMessage, ChatReplyPreview, ChatStarredMessage } from '@iveri/contracts/chat';
 
 import type { ChatTranslate } from '../i18n/index.js';
 
@@ -164,4 +164,20 @@ export function toReplyPreview(message: ChatMessage): ChatReplyPreview {
         excerpt: message.body,
         isDeleted: message.isDeleted,
     };
+}
+
+/**
+ * The line under a starred message in the starred list: who said it and what, since the list mixes every
+ * conversation. A photo, file or voice note sent with no text says what it is.
+ */
+export function starredExcerpt(entry: ChatStarredMessage, t: ChatTranslate): string {
+    const text =
+        entry.excerpt !== null && entry.excerpt.length > 0
+            ? withKind(entry.kind, entry.excerpt, t)
+            : (kindLabel(entry.kind, t) ?? '');
+
+    if (entry.isOwn) return t('chat.preview.own', { text });
+    const senderName = senderNameOf(entry, t);
+
+    return senderName === null ? text : t('chat.preview.sender', { name: senderName, text });
 }

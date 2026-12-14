@@ -39,4 +39,6 @@ export const chatQueryKeys = {
     incomingCalls: () => [ROOT, 'call', 'incoming'] as const,
     callHistory: (missedOnly: boolean) => [ROOT, 'call', 'history', missedOnly] as const,
     pollVoters: (messageId: UUID) => [ROOT, 'poll-voters', messageId] as const,
+    reactors: (messageId: UUID) => [ROOT, 'reactors', messageId] as const,
+    starred: () => [ROOT, 'starred'] as const,
 };

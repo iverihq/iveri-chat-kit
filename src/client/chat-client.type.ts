@@ -18,10 +18,13 @@ import type {
     ChatInvitationPreview,
     ChatMessage,
     ChatMessagePage,
+    ChatMessageReactors,
     ChatMessageSearchHit,
     ChatPersonCard,
     ChatPollVoters,
     ChatProfile,
+    ChatStarredMessagePage,
+    ChatStarredMessagesQuery,
     ChatTypingResponse,
     CreateChatProfileRequest,
     CreateChatReportRequest,
@@ -220,6 +223,13 @@ export interface ChatClient {
     deleteMessage(messageId: UUID, scope: ChatDeleteScope): Promise<void>;
     react(messageId: UUID, body: ReactToChatMessageRequest): Promise<ChatMessage>;
     unreact(messageId: UUID): Promise<ChatMessage>;
+    /** Who reacted to a message with what, each emoji with the people behind its count. */
+    messageReactors(messageId: UUID, options?: ChatRequestOptions): Promise<ChatMessageReactors>;
+    /** Stars a message for me alone; starring twice is starring once. */
+    starMessage(messageId: UUID): Promise<ChatMessage>;
+    unstarMessage(messageId: UUID): Promise<ChatMessage>;
+    /** The messages I starred, most recently starred first. */
+    listStarredMessages(query: ChatStarredMessagesQuery, options?: ChatRequestOptions): Promise<ChatStarredMessagePage>;
     /** Pins a message at the top of its conversation: a group's owners and admins, anybody who may send elsewhere. */
     pinMessage(messageId: UUID): Promise<ChatMessage>;
     unpinMessage(messageId: UUID): Promise<ChatMessage>;

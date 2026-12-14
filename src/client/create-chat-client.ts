@@ -287,6 +287,10 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
             request({ method: 'DELETE', path: `/messages/${encode(messageId)}`, query: { for: scope } }),
         react: (messageId, body) => request({ method: 'PUT', path: `/messages/${encode(messageId)}/reactions`, body }),
         unreact: (messageId) => request({ method: 'DELETE', path: `/messages/${encode(messageId)}/reactions` }),
+        messageReactors: (messageId, opts) => get(`/messages/${encode(messageId)}/reactions`, {}, opts),
+        starMessage: (messageId) => request({ method: 'PUT', path: `/messages/${encode(messageId)}/star` }),
+        unstarMessage: (messageId) => request({ method: 'DELETE', path: `/messages/${encode(messageId)}/star` }),
+        listStarredMessages: (query, opts) => get('/me/starred', { cursor: query.cursor, limit: query.limit }, opts),
         pinMessage: (messageId) => request({ method: 'PUT', path: `/messages/${encode(messageId)}/pin` }),
         unpinMessage: (messageId) => request({ method: 'DELETE', path: `/messages/${encode(messageId)}/pin` }),
         forwardMessage: (messageId, body) =>

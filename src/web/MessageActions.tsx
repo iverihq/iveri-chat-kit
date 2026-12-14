@@ -4,13 +4,25 @@ import type { ChatMessage } from '@iveri/contracts/chat';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import type { ChatDeleteScope } from '../client/index.js';
-import { useChatText } from '../provider/index.js';
+import { useChatContext, useChatText } from '../provider/index.js';
+import { useStarMessage } from '../query/index.js';
 import { myReaction, type ChatMessagePermissions } from '../util/index.js';
 
 import { ChatMenu, type ChatMenuItem } from './ChatMenu.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { ForwardDialog } from './ForwardDialog.js';
-import { CopyIcon, EditIcon, FlagIcon, ForwardMessageIcon, PinIcon, ReactIcon, ReplyIcon, TrashIcon } from './icons.js';
+import {
+    CopyIcon,
+    EditIcon,
+    FlagIcon,
+    ForwardMessageIcon,
+    PeopleIcon,
+    PinIcon,
+    ReactIcon,
+    ReplyIcon,
+    StarIcon,
+    TrashIcon,
+} from './icons.js';
 import { fitPopover, type PopoverFit } from './popover-fit.js';
 import { cn, FOCUS_RING, ICON_BUTTON } from './style.js';
 
@@ -24,6 +36,8 @@ export interface MessageActionsProps {
     onReport: () => void;
     /** Pins the message, or unpins it when it is pinned. Drawn only where `permissions.canPin`. */
     onPin?: (pinned: boolean) => void;
+    /** Opens who reacted. Offered only where the provider's `showWhoReacted` is on and the message has reactions. */
+    onShowReactors?: () => void;
     /** Opened from outside: a right click or a long press on the bubble. */
     isMenuOpen?: boolean;
     onMenuOpenChange?: (isOpen: boolean) => void;
@@ -44,11 +58,14 @@ export function MessageActions({
     onDelete,
     onReport,
     onPin,
+    onShowReactors,
     isMenuOpen,
     onMenuOpenChange,
     className,
 }: Readonly<MessageActionsProps>): React.JSX.Element {
     const t = useChatText();
+    const { allowStars, showWhoReacted } = useChatContext();
+    const star = useStarMessage(message.conversationId);
     const [isPicking, setIsPicking] = useState(false);
     // The picker and the menu grow toward the bubble, which is where there is room beside a toolbar at its side.
     const preferredPicker: PopoverFit = { vertical: 'above', align: message.isOwn ? 'start' : 'end' };
@@ -161,6 +178,21 @@ export function MessageActions({
                       },
                   },
               ]
+            : []),
+        ...(allowStars && permissions.canStar
+            ? [
+                  {
+                      key: 'star',
+                      label: t(message.isStarred === true ? 'chat.action.unstar' : 'chat.action.star'),
+                      icon: <StarIcon />,
+                      onSelect: (): void => {
+                          star.mutate({ messageId: message.id, starred: message.isStarred !== true });
+                      },
+                  },
+              ]
+            : []),
+        ...(showWhoReacted && onShowReactors !== undefined && message.reactions.length > 0 && !message.isDeleted
+            ? [{ key: 'reactors', label: t('chat.reaction.see-who'), icon: <PeopleIcon />, onSelect: onShowReactors }]
             : []),
         ...(permissions.canReport
             ? [{ key: 'report', label: t('chat.action.report'), icon: <FlagIcon />, onSelect: onReport }]

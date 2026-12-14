@@ -3,6 +3,7 @@ import type { ChatReactionSummary } from '@iveri/contracts/chat';
 
 import { useChatContext, useChatText } from '../provider/index.js';
 
+import { PeopleIcon } from './icons.js';
 import { cn, FOCUS_RING } from './style.js';
 
 export interface ReactionBarProps {
@@ -10,6 +11,8 @@ export interface ReactionBarProps {
     isOwn: boolean;
     disabled?: boolean;
     onReact: (emoji: Nullable<string>) => void;
+    /** Draws a last chip that opens who reacted. */
+    onShowReactors?: () => void;
 }
 
 /**
@@ -22,6 +25,7 @@ export function ReactionBar({
     isOwn,
     disabled = false,
     onReact,
+    onShowReactors,
 }: Readonly<ReactionBarProps>): React.JSX.Element | null {
     const t = useChatText();
     const { locale } = useChatContext();
@@ -58,6 +62,20 @@ export function ReactionBar({
                     {reaction.count > 1 && <span className="tabular-nums">{format.format(reaction.count)}</span>}
                 </button>
             ))}
+            {onShowReactors !== undefined && (
+                <button
+                    type="button"
+                    aria-label={t('chat.reaction.see-who')}
+                    title={t('chat.reaction.see-who')}
+                    onClick={onShowReactors}
+                    className={cn(
+                        'inline-flex h-6 items-center rounded-full border border-chat-line bg-chat-surface px-1.5 text-chat-muted shadow-sm transition-colors duration-fast hover:border-chat-line-strong hover:text-chat-ink',
+                        FOCUS_RING,
+                    )}
+                >
+                    <PeopleIcon className="h-3.5 w-3.5" />
+                </button>
+            )}
         </div>
     );
 }

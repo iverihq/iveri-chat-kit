@@ -8,8 +8,9 @@ import { useInbox, useMessageSearch } from '../query/index.js';
 import { conversationHeading, formatInboxTime, productText } from '../util/index.js';
 
 import { ChatThemeScope } from './ChatThemeScope.js';
-import { ArchiveIcon, ChatBubblesIcon, CloseIcon, PlusIcon, SearchIcon } from './icons.js';
+import { ArchiveIcon, BackIcon, ChatBubblesIcon, CloseIcon, PlusIcon, SearchIcon, StarIcon } from './icons.js';
 import { InboxRow } from './InboxRow.js';
+import { StarredList } from './StarredList.js';
 import { cn, FOCUS_RING, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from './style.js';
 
 const FOLDERS: readonly ChatInboxFolder[] = ['inbox', 'requests', 'archived'];
@@ -101,9 +102,11 @@ function ChatInboxView({
     className,
 }: Readonly<ChatInboxProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone } = useChatContext();
+    const { translate, locale, timeZone, allowStars } = useChatContext();
     const now = useNow();
     useChatRealtime();
+    const [isShowingStarred, setIsShowingStarred] = useState(false);
+    const showsStarred = allowStars && isShowingStarred;
 
     const [ownFolder, setOwnFolder] = useState<ChatInboxFolder>('inbox');
     const folder = controlledFolder ?? ownFolder;
@@ -279,39 +282,72 @@ function ChatInboxView({
                         )}
                     </div>
                 )}
-                {showSearch && (
-                    <div className="relative">
-                        <SearchIcon className="pointer-events-none absolute start-3 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-chat-faint" />
-                        <input
-                            type="search"
-                            value={search}
-                            onChange={(event) => {
-                                setSearch(event.target.value);
+                {showsStarred && (
+                    <div className="flex min-h-10 items-center gap-2">
+                        <button
+                            type="button"
+                            aria-label={t('chat.starred.back')}
+                            onClick={() => {
+                                setIsShowingStarred(false);
                             }}
-                            aria-label={t('chat.inbox.search.label')}
-                            placeholder={t('chat.inbox.search.placeholder')}
-                            className={cn(
-                                'block w-full rounded-chat-control border border-transparent bg-chat-sunken py-2 ps-9 pe-9 text-body text-chat-ink placeholder:text-chat-faint',
-                                'transition-colors duration-fast hover:border-chat-line focus:border-chat-accent focus:bg-chat-surface',
-                                '[&::-webkit-search-cancel-button]:hidden',
-                                FOCUS_RING,
+                            className={cn(ICON_BUTTON, 'h-9 w-9')}
+                        >
+                            <BackIcon className="h-5 w-5" />
+                        </button>
+                        <h2 className="min-w-0 font-chat-display text-h3 font-semibold break-words text-chat-ink">
+                            {t('chat.starred.title')}
+                        </h2>
+                    </div>
+                )}
+                {showSearch && !showsStarred && (
+                    <div className="flex items-center gap-1.5">
+                        <div className="relative min-w-0 flex-1">
+                            <SearchIcon className="pointer-events-none absolute start-3 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-chat-faint" />
+                            <input
+                                type="search"
+                                value={search}
+                                onChange={(event) => {
+                                    setSearch(event.target.value);
+                                }}
+                                aria-label={t('chat.inbox.search.label')}
+                                placeholder={t('chat.inbox.search.placeholder')}
+                                className={cn(
+                                    'block w-full rounded-chat-control border border-transparent bg-chat-sunken py-2 ps-9 pe-9 text-body text-chat-ink placeholder:text-chat-faint',
+                                    'transition-colors duration-fast hover:border-chat-line focus:border-chat-accent focus:bg-chat-surface',
+                                    '[&::-webkit-search-cancel-button]:hidden',
+                                    FOCUS_RING,
+                                )}
+                            />
+                            {search.length > 0 && (
+                                <button
+                                    type="button"
+                                    aria-label={t('chat.inbox.search.clear')}
+                                    onClick={() => {
+                                        setSearch('');
+                                    }}
+                                    className={cn(ICON_BUTTON, 'absolute end-0.5 top-1/2 h-8 w-8 -translate-y-1/2')}
+                                >
+                                    <CloseIcon className="h-4 w-4" />
+                                </button>
                             )}
-                        />
-                        {search.length > 0 && (
+                        </div>
+                        {allowStars && (
                             <button
                                 type="button"
-                                aria-label={t('chat.inbox.search.clear')}
+                                aria-label={t('chat.starred.title')}
+                                title={t('chat.starred.title')}
                                 onClick={() => {
                                     setSearch('');
+                                    setIsShowingStarred(true);
                                 }}
-                                className={cn(ICON_BUTTON, 'absolute end-0.5 top-1/2 h-8 w-8 -translate-y-1/2')}
+                                className={cn(ICON_BUTTON, 'h-9 w-9 shrink-0')}
                             >
-                                <CloseIcon className="h-4 w-4" />
+                                <StarIcon className="h-5 w-5" />
                             </button>
                         )}
                     </div>
                 )}
-                {showFolders && !isSearching && (
+                {showFolders && !isSearching && !showsStarred && (
                     <div
                         role="tablist"
                         aria-label={t('chat.inbox.tabs')}
@@ -355,11 +391,19 @@ function ChatInboxView({
             </header>
             <div
                 id={`${tabsId}-panel`}
-                role={showFolders && !isSearching ? 'tabpanel' : undefined}
-                aria-labelledby={showFolders && !isSearching ? `${tabsId}-${folder}` : undefined}
+                role={showFolders && !isSearching && !showsStarred ? 'tabpanel' : undefined}
+                aria-labelledby={showFolders && !isSearching && !showsStarred ? `${tabsId}-${folder}` : undefined}
                 className="min-h-0 flex-1 overflow-y-auto"
             >
-                {renderBody()}
+                {showsStarred ? (
+                    <StarredList
+                        onOpen={(entry) => {
+                            onSelectConversation(entry.conversationId, { seq: entry.seq });
+                        }}
+                    />
+                ) : (
+                    renderBody()
+                )}
             </div>
         </section>
     );

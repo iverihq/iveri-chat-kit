@@ -59,6 +59,17 @@ export interface ChatProviderProps {
      * app's own tokens, on React Native they replace the matching colours. Left out, today's look.
      */
     theme?: Partial<ChatTheme>;
+    /**
+     * Offers "Star" in a message's menu, a star on starred messages and the starred list in the inbox
+     * (`chat-api`'s `PUT`/`DELETE /messages/:id/star` and `GET /me/starred`). Off by default: an app behind a BFF
+     * turns it on once the BFF relays those routes.
+     */
+    allowStars?: boolean;
+    /**
+     * Offers "See who reacted" on a message with reactions (`GET /messages/:id/reactions`). Off by default, for the
+     * same reason as `allowStars`.
+     */
+    showWhoReacted?: boolean;
     /** For specs and the gallery: stands in for `socket.io-client`. */
     socketFactory?: ChatSocketFactory;
     children?: ReactNode;
@@ -81,6 +92,8 @@ export function ChatProvider({
     messages,
     currentUserId: givenUserId,
     theme: givenTheme,
+    allowStars = false,
+    showWhoReacted = false,
     socketFactory,
     children,
 }: Readonly<ChatProviderProps>): React.JSX.Element {
@@ -146,8 +159,34 @@ export function ChatProvider({
     const theme = useMemo<Partial<ChatTheme>>(() => JSON.parse(themeKey) as Partial<ChatTheme>, [themeKey]);
 
     const value = useMemo<ChatContextValue>(
-        () => ({ client, locale, timeZone, translate, currentUserId, realtime, typing, pending, readMarks, theme }),
-        [client, locale, timeZone, translate, currentUserId, realtime, typing, pending, readMarks, theme],
+        () => ({
+            client,
+            locale,
+            timeZone,
+            translate,
+            currentUserId,
+            realtime,
+            typing,
+            pending,
+            readMarks,
+            theme,
+            allowStars,
+            showWhoReacted,
+        }),
+        [
+            client,
+            locale,
+            timeZone,
+            translate,
+            currentUserId,
+            realtime,
+            typing,
+            pending,
+            readMarks,
+            theme,
+            allowStars,
+            showWhoReacted,
+        ],
     );
 
     return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

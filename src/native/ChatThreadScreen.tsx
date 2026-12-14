@@ -28,6 +28,7 @@ import {
     useMarkRead,
     useMessages,
     usePinMessage,
+    useStarMessage,
     useReaction,
     useReport,
     useSendMessage,
@@ -58,6 +59,7 @@ import { ChatText } from './ChatText.js';
 import { ForwardSheet } from './ForwardSheet.js';
 import { MessageBubble } from './MessageBubble.js';
 import { useChatNative } from './native-context.js';
+import { ReactorsSheet } from './ReactorsSheet.js';
 import { ThreadSearchBar } from './ThreadSearchBar.js';
 
 /** How long a message somebody jumped to stays tinted. */
@@ -83,12 +85,15 @@ export interface ChatThreadScreenProps {
     onOpenDetails?: () => void;
     /** Whether a group's composer offers a poll. Off by default: `chat-api` takes polls only in Baasi's groups. */
     allowPolls?: boolean;
+    /** A message to open the conversation at: a starred message, a search hit. */
+    focusSeq?: number;
 }
 
 type Sheet =
     | { type: 'actions'; message: ChatMessage }
     | { type: 'report'; message: ChatMessage }
     | { type: 'forward'; message: ChatMessage }
+    | { type: 'reactors'; message: ChatMessage }
     | { type: 'photo'; photo: ChatAttachment };
 
 /**
@@ -103,9 +108,10 @@ export function ChatThreadScreen({
     showHeader = true,
     onOpenDetails,
     allowPolls = false,
+    focusSeq,
 }: Readonly<ChatThreadScreenProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowStars, showWhoReacted } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const c = theme.color;
     const now = useNow();
@@ -117,6 +123,7 @@ export function ChatThreadScreen({
     const reaction = useReaction(conversationId);
     const deletion = useDeleteMessage(conversationId);
     const pin = usePinMessage(conversationId);
+    const star = useStarMessage(conversationId);
     const [pinIndex, setPinIndex] = useState(0);
     const sender = useSendMessage(conversationId);
     const report = useReport();
@@ -224,6 +231,11 @@ export function ChatThreadScreen({
         }
     }, []);
 
+    const isReadyToJump = data !== undefined && !messages.isLoading;
+    useEffect(() => {
+        if (focusSeq !== undefined && isReadyToJump) void jumpTo(focusSeq);
+    }, [focusSeq, conversationId, isReadyToJump, jumpTo]);
+
     if (data === undefined) {
         return (
             <View style={[styles.screen, styles.center, { backgroundColor: c.canvas }]}>
@@ -321,6 +333,9 @@ export function ChatThreadScreen({
                     senderName={senderName}
                     onLongPress={(message) => {
                         setSheet({ type: 'actions', message });
+                    }}
+                    onShowReactors={(message) => {
+                        setSheet({ type: 'reactors', message });
                     }}
                     onReact={(messageId, emoji) => {
                         reaction.mutate({ messageId, emoji });
@@ -639,6 +654,24 @@ export function ChatThreadScreen({
                                                 pinned: sheetMessage.pinnedAt === null,
                                             }),
                                     )}
+                                {allowStars &&
+                                    permissions.canStar &&
+                                    act(
+                                        t(sheetMessage.isStarred === true ? 'chat.action.unstar' : 'chat.action.star'),
+                                        () =>
+                                            star.mutate({
+                                                messageId: sheetMessage.id,
+                                                starred: sheetMessage.isStarred !== true,
+                                            }),
+                                    )}
+                                {showWhoReacted &&
+                                    sheetMessage.reactions.length > 0 &&
+                                    !sheetMessage.isDeleted &&
+                                    act(t('chat.reaction.see-who'), () => {
+                                        setTimeout(() => {
+                                            setSheet({ type: 'reactors', message: sheetMessage });
+                                        }, 0);
+                                    })}
                                 {permissions.canReport &&
                                     act(t('chat.action.report'), () =>
                                         setSheet({ type: 'report', message: sheetMessage }),
@@ -681,6 +714,7 @@ export function ChatThreadScreen({
                             </>
                         )}
                         {sheet?.type === 'forward' && <ForwardSheet message={sheet.message} onClose={closeSheet} />}
+                        {sheet?.type === 'reactors' && <ReactorsSheet message={sheet.message} />}
                         {sheet?.type !== 'forward' && act(t('chat.common.cancel'), () => undefined)}
                     </View>
                 )}

@@ -323,3 +323,19 @@ so the other apps needed no change, and a spec pins that bearer requests are byt
   chat-realtime #3), which a ticket per attempt already satisfies.
 - **`SERVICE_UNAVAILABLE` on the socket is retried** like a ticket that did not arrive: it is the gateway's Redis being
   away, not a verdict on the person.
+
+## Stars and who reacted (2026-12-14)
+
+`@iveri/contracts` 0.183.0 (peer floor raised to it) and chat-api #33. The rules are chat-api's; the kit draws them.
+
+- **Both are `ChatProvider` options, off by default** (`allowStars`, `showWhoReacted`), rather than props on each
+  component like `allowPolls`: the inbox and the thread both read stars, and a product app taking a newer kit must not
+  offer a control its BFF answers with 404. chat-web and chat-app turn both on.
+- **A star is optimistic** (`useStarMessage`), put back on a refusal, and the starred list is fetched again either way.
+  `canStar` is anything somebody wrote that is not deleted, whatever the conversation lets me send: a star is mine.
+- **The starred list replaces the inbox's body** behind a star beside the search on the web and a link above the
+  folders on a phone, not a fourth folder tab: four tabs do not fit a Georgian phone at 375. Each row says who wrote it
+  (`starredExcerpt`), since the list mixes conversations, and carries its own unstar.
+- **Who reacted is fetched only when asked** (`useMessageReactors`), and a reaction of mine invalidates it. The list
+  names me "You" and a deleted account in its own words.
+- `ChatThreadScreen` gained `focusSeq`, as `ChatThread` has, so a starred message opens its conversation at it.

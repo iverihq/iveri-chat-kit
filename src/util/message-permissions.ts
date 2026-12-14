@@ -37,6 +37,8 @@ export interface ChatMessagePermissions {
      * product's conversation is the product's. `chat-api` refuses the rest with `not-in-this-conversation`.
      */
     canForward: boolean;
+    /** Anything somebody wrote that is not deleted: a star is mine alone and needs no right to send. */
+    canStar: boolean;
 }
 
 /** The kinds a forward carries. A poll's votes belong to its group, so it never travels. */
@@ -82,5 +84,6 @@ export function messagePermissions(
         canReport: isLive && !message.isOwn,
         canPin: isLive && conversation.canPinMessages === true,
         canForward: isLive && FORWARDABLE_KINDS.has(message.kind) && isForwardable(conversation),
+        canStar: isLive,
     };
 }

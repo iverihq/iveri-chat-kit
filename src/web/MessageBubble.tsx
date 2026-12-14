@@ -24,12 +24,13 @@ import {
     type ChatThreadItem,
 } from '../util/index.js';
 
-import { BlockIcon, ForwardMessageIcon } from './icons.js';
+import { BlockIcon, ForwardMessageIcon, StarFilledIcon } from './icons.js';
 import { MessageActions } from './MessageActions.js';
 import { MessageAttachments } from './MessageAttachments.js';
 import { PollCard } from './PollCard.js';
 import { clippingBox, roomBeside } from './popover-fit.js';
 import { ReactionBar } from './ReactionBar.js';
+import { ReactorsDialog } from './ReactorsDialog.js';
 import { ReadMark } from './ReadMark.js';
 import { cn, FOCUS_RING } from './style.js';
 
@@ -177,8 +178,9 @@ export function MessageBubble({
     onMediaLoad,
 }: Readonly<MessageBubbleProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowStars, showWhoReacted } = useChatContext();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [isShowingReactors, setIsShowingReactors] = useState(false);
     const [toolbarSide, setToolbarSide] = useState<ToolbarSide>('beside');
     const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const bubble = useRef<HTMLDivElement>(null);
@@ -245,6 +247,11 @@ export function MessageBubble({
         >
             {message?.editedAt !== null && message?.editedAt !== undefined && !isDeleted && (
                 <span>{t('chat.message.edited')}</span>
+            )}
+            {allowStars && message?.isStarred === true && !isDeleted && (
+                <span role="img" aria-label={t('chat.message.starred')} title={t('chat.message.starred')}>
+                    <StarFilledIcon className="h-3 w-3" />
+                </span>
             )}
             <time dateTime={sentAt}>{formatMessageTime(sentAt, { locale, timeZone })}</time>
             {readState !== null && <ReadMark state={readState} />}
@@ -365,6 +372,9 @@ export function MessageBubble({
                             onReport={() => {
                                 onReport(message);
                             }}
+                            onShowReactors={() => {
+                                setIsShowingReactors(true);
+                            }}
                             onPin={
                                 onPin === undefined
                                     ? undefined
@@ -384,6 +394,21 @@ export function MessageBubble({
                     disabled={permissions?.canReact !== true}
                     onReact={(emoji) => {
                         onReact(message.id, emoji);
+                    }}
+                    onShowReactors={
+                        showWhoReacted && !isDeleted
+                            ? (): void => {
+                                  setIsShowingReactors(true);
+                              }
+                            : undefined
+                    }
+                />
+            )}
+            {isShowingReactors && message !== null && (
+                <ReactorsDialog
+                    message={message}
+                    onClose={() => {
+                        setIsShowingReactors(false);
                     }}
                 />
             )}

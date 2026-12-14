@@ -18,11 +18,13 @@ import {
 
 import { ChatText } from './ChatText.js';
 import { useChatNative } from './native-context.js';
+import { StarredListScreen } from './StarredListScreen.js';
 
 const FOLDERS: readonly ChatInboxFolder[] = ['inbox', 'requests', 'archived'];
 
 export interface ChatInboxScreenProps {
-    onSelectConversation: (conversationId: UUID) => void;
+    /** `seq` is a message to open the conversation at: one chosen from the starred list. */
+    onSelectConversation: (conversationId: UUID, options?: { seq?: number }) => void;
     product?: Maybe<string>;
     showFolders?: boolean;
 }
@@ -200,9 +202,12 @@ export function ChatInboxScreen({
 }: Readonly<ChatInboxScreenProps>): React.JSX.Element {
     const t = useChatText();
     const { theme } = useChatNative();
+    const { allowStars } = useChatContext();
     const c = theme.color;
     const now = useNow();
     useChatRealtime();
+    const [isShowingStarred, setIsShowingStarred] = useState(false);
+    const showsStarred = allowStars && isShowingStarred;
     const [folder, setFolder] = useState<ChatInboxFolder>('inbox');
     const inbox = useInbox(folder, { product });
     const [actionsFor, setActionsFor] = useState<Maybe<UUID>>(null);
@@ -214,7 +219,27 @@ export function ChatInboxScreen({
 
     return (
         <View style={[styles.screen, { backgroundColor: c.surface }]}>
-            {showFolders && (
+            {allowStars && (
+                <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                        setIsShowingStarred(!isShowingStarred);
+                    }}
+                    style={({ pressed }) => [styles.starredLink, pressed && { backgroundColor: c.raised }]}
+                >
+                    <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
+                        {showsStarred ? `‹ ${t('chat.starred.back')}` : `★ ${t('chat.starred.title')}`}
+                    </ChatText>
+                </Pressable>
+            )}
+            {showsStarred && (
+                <StarredListScreen
+                    onOpen={(entry) => {
+                        onSelectConversation(entry.conversationId, { seq: entry.seq });
+                    }}
+                />
+            )}
+            {!showsStarred && showFolders && (
                 <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: c.sunken }]}>
                     {FOLDERS.map((entry) => {
                         const isSelected = entry === folder;
@@ -243,7 +268,7 @@ export function ChatInboxScreen({
                     })}
                 </View>
             )}
-            {inbox.isLoading ? (
+            {showsStarred ? null : inbox.isLoading ? (
                 <ActivityIndicator
                     accessibilityLabel={t('chat.common.loading')}
                     color={c.accent}
@@ -302,6 +327,7 @@ export function ChatInboxScreen({
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
+    starredLink: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2, alignSelf: 'flex-start' },
     tabs: { flexDirection: 'row', margin: 12, padding: 2, borderRadius: 8, gap: 2 },
     tab: { flex: 1, minHeight: 34, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
