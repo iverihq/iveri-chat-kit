@@ -430,3 +430,32 @@ export function DevicesIcon(props: IconProps): React.JSX.Element {
         </Glyph>
     );
 }
+
+const STAR_PATH = 'M10 3.2l2 4.2 4.6.6-3.4 3.2.9 4.6L10 13.6l-4.1 2.2.9-4.6L3.4 8l4.6-.6Z';
+
+export function StarIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <path d={STAR_PATH} />
+        </Glyph>
+    );
+}
+
+/** The star filled in, for a message I starred. */
+export function StarFilledIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <path d={STAR_PATH} fill="currentColor" />
+        </Glyph>
+    );
+}
+
+export function PeopleIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <circle cx="8" cy="7" r="2.6" />
+            <path d="M3.5 15.5c.6-2.4 2.4-3.6 4.5-3.6s3.9 1.2 4.5 3.6" />
+            <path d="M13 4.7a2.4 2.4 0 0 1 0 4.6M14.6 12.2c1 .5 1.7 1.6 2 3.3" />
+        </Glyph>
+    );
+}

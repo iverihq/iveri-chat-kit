@@ -25,6 +25,10 @@ export interface ChatContextValue {
     readMarks: Map<UUID, number>;
     /** The keys of a brand the app named; empty for today's look. Both platforms read it. */
     theme: Partial<ChatTheme>;
+    /** Whether messages can be starred, and the starred list is offered. See `ChatProviderProps.allowStars`. */
+    allowStars: boolean;
+    /** Whether a message's reactions say who chose them. See `ChatProviderProps.showWhoReacted`. */
+    showWhoReacted: boolean;
 }
 
 /**

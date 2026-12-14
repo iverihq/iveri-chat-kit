@@ -34,6 +34,8 @@ export interface MessageBubbleProps {
     senderName: Nullable<string>;
     onLongPress: (message: ChatMessage) => void;
     onReact: (messageId: UUID, emoji: Nullable<string>) => void;
+    /** A long press on a reaction opens who reacted, where the provider's `showWhoReacted` is on. */
+    onShowReactors?: (message: ChatMessage) => void;
     onJumpTo: (seq: number) => void;
     onOpenPhoto: (photo: ChatAttachment) => void;
     onRetry: (clientMessageId: UUID) => void;
@@ -177,6 +179,7 @@ export function MessageBubble({
     senderName,
     onLongPress,
     onReact,
+    onShowReactors,
     onJumpTo,
     onOpenPhoto,
     onRetry,
@@ -184,7 +187,7 @@ export function MessageBubble({
     isHighlighted = false,
 }: Readonly<MessageBubbleProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowStars, showWhoReacted } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const message = item.type === 'message' ? item.message : null;
     const pending = item.type === 'pending' ? item.pending : null;
@@ -374,6 +377,14 @@ export function MessageBubble({
                             {t('chat.message.edited')}
                         </ChatText>
                     )}
+                    {allowStars && message?.isStarred === true && !isDeleted && (
+                        <ChatText
+                            accessibilityLabel={t('chat.message.starred')}
+                            style={[styles.meta, { color: theme.color.accent }]}
+                        >
+                            ★
+                        </ChatText>
+                    )}
                     {sentAt.length > 0 && (
                         <ChatText style={[styles.meta, { color: theme.color.faint }]}>
                             {formatMessageTime(sentAt, { locale, timeZone })}
@@ -396,6 +407,13 @@ export function MessageBubble({
                             onPress={() => {
                                 onReact(message.id, reaction.isMine ? null : reaction.emoji);
                             }}
+                            onLongPress={
+                                showWhoReacted && onShowReactors !== undefined
+                                    ? (): void => {
+                                          onShowReactors(message);
+                                      }
+                                    : undefined
+                            }
                             style={[
                                 styles.chip,
                                 reaction.isMine

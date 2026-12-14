@@ -19,3 +19,4 @@ export * from './use-send-message.js';
 export * from './use-typing.js';
 export * from './use-forward.js';
 export * from './use-polls.js';
+export * from './use-stars.js';

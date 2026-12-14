@@ -266,6 +266,23 @@ translated title leads. `conversationHeading()` is that rule, used by both compo
 `senderIsErased` on a preview or a quote); the kit draws `chat.person.deleted-account` ("Deleted account") wherever
 their name would be. `personName()` and `senderNameOf()` are that rule, for an app drawing a name of its own.
 
+## Stars and who reacted
+
+Both are off until the app turns them on, on `ChatProvider`:
+
+```tsx
+<ChatProvider client={client} locale={locale} allowStars showWhoReacted>
+```
+
+- **`allowStars`** offers Star and Unstar in a message's menu (the sheet on a phone), a star on a message I starred,
+  and a star beside the inbox's search (a link above the folders on a phone) opening the messages I starred. Choosing
+  one calls `onSelectConversation(conversationId, { seq })`; `ChatThread`'s and `ChatThreadScreen`'s `focusSeq` open
+  the conversation at it.
+- **`showWhoReacted`** offers "See who reacted" in the menu and as a last chip after a message's reactions (a long
+  press on a reaction on a phone), listing each emoji with the people who chose it.
+- An app behind a BFF turns them on only once the BFF relays `PUT`/`DELETE /messages/:id/star`, `GET /me/starred`
+  and `GET /messages/:id/reactions`. Needs `@iveri/contracts` 0.183.0.
+
 ## Realtime and the poll
 
 `useChatRealtime()` (called by `ChatInbox` and `ChatThread`) holds one socket per provider to `<realtimeUrl>/chat`,

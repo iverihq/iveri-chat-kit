@@ -31,6 +31,8 @@ export function createHarness(
         currentUserId?: Maybe<UUID> | 'omit';
         realtimeTicket?: boolean;
         theme?: Partial<ChatTheme>;
+        allowStars?: boolean;
+        showWhoReacted?: boolean;
     } = {},
 ): TestHarness {
     const stub = createFetchStub();
@@ -56,6 +58,8 @@ export function createHarness(
                     : { translate: options.translate ?? keyTranslate })}
                 realtimeTicket={options.realtimeTicket}
                 theme={options.theme}
+                allowStars={options.allowStars}
+                showWhoReacted={options.showWhoReacted}
                 {...(options.currentUserId === 'omit' ? {} : { currentUserId: options.currentUserId ?? ME })}
             >
                 {children}

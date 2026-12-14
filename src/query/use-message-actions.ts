@@ -115,6 +115,7 @@ export function useReaction(
         },
         onSuccess: (message) => {
             updateWindow(queryClient, message.conversationId, (window) => upsertMessage(window, message));
+            void queryClient.invalidateQueries({ queryKey: chatQueryKeys.reactors(message.id) });
         },
     });
 }
