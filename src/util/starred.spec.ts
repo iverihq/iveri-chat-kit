@@ -3,6 +3,7 @@ import {
     ChatMessageKind,
     ChatParticipantRole,
     type ChatMessage,
+    type ChatPersonCard,
     type ChatStarredMessage,
 } from '@iveri/contracts/chat';
 import { describe, expect, it } from 'vitest';
@@ -11,6 +12,7 @@ import type { ChatTranslate } from '../i18n/index.js';
 
 import { starredExcerpt } from './excerpt.js';
 import { messagePermissions } from './message-permissions.js';
+import { starredHeading } from './product-text.js';
 
 const keyTranslate: ChatTranslate = (key, values) => (values === undefined ? key : `${key} ${JSON.stringify(values)}`);
 
@@ -46,6 +48,77 @@ describe('a starred message in the starred list', () => {
         expect(starredExcerpt({ ...entry, senderName: '', senderIsErased: true }, keyTranslate)).toBe(
             'chat.preview.sender {"name":"chat.person.deleted-account","text":"Meet at nine"}',
         );
+    });
+});
+
+describe('the name a starred message is listed under', () => {
+    const ana: ChatPersonCard = {
+        userId: '7b2e5e30-4f81-4e77-9c50-4d901a3c1e33',
+        externalId: null,
+        displayName: 'Ana Beridze',
+        handle: null,
+        avatar: null,
+        lastActiveAt: null,
+        isErased: false,
+    };
+
+    it('is the other person of a product conversation between two, with the product title beneath', () => {
+        const heading = starredHeading(
+            {
+                ...entry,
+                conversationTitle: 'chat.title.hr-direct',
+                conversation: {
+                    kind: ChatConversationKind.CONTEXT,
+                    title: 'chat.title.hr-direct',
+                    subtitle: null,
+                    avatar: null,
+                    other: ana,
+                    isGroup: false,
+                    context: { product: 'hr', type: 'direct', id: 'pair-1', link: null },
+                },
+            },
+            keyTranslate,
+        );
+
+        expect(heading.title).toBe('Ana Beridze');
+        expect(heading.subtitle).toBe('chat.title.hr-direct');
+    });
+
+    it('is a group by its own title, a one-to-one by the person, and a deleted account in its own words', () => {
+        const group = { kind: ChatConversationKind.GROUP, title: 'Hike', subtitle: null, avatar: null, other: null };
+        const direct = { ...group, kind: ChatConversationKind.DIRECT, title: 'Ana', other: ana };
+
+        expect(
+            starredHeading({ ...entry, conversation: { ...group, isGroup: true, context: null } }, keyTranslate).title,
+        ).toBe('Hike');
+        expect(
+            starredHeading({ ...entry, conversation: { ...direct, isGroup: false, context: null } }, keyTranslate)
+                .title,
+        ).toBe('Ana Beridze');
+        expect(
+            starredHeading(
+                {
+                    ...entry,
+                    conversation: {
+                        ...direct,
+                        other: { ...ana, displayName: '', isErased: true },
+                        isGroup: false,
+                        context: null,
+                    },
+                },
+                keyTranslate,
+            ).title,
+        ).toBe('chat.person.deleted-account');
+    });
+
+    it('falls back to the title, translated, from a chat-api that sends no naming', () => {
+        expect(starredHeading({ ...entry, conversationTitle: 'chat.title.taxi-ride' }, keyTranslate)).toEqual({
+            title: 'chat.title.taxi-ride',
+            label: null,
+            subtitle: null,
+            avatar: null,
+            lastActiveAt: null,
+        });
     });
 });
 

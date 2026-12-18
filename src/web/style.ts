@@ -44,3 +44,10 @@ export const TEXT_INPUT = cn(
     'transition-colors duration-fast hover:border-chat-line-strong focus:border-chat-accent',
     FOCUS_RING,
 );
+
+/**
+ * A product's label beside a person's name ("Driver", a job title). It gives way before the name does: it shrinks first
+ * and is cut with an ellipsis, never below a few letters and never wider than about half the row, so at 375 a long
+ * Georgian job title beside a name still leaves the name readable. The full label is in its `title`.
+ */
+export const LABEL_BADGE = 'min-w-12 max-w-[45%] shrink-[100] truncate';

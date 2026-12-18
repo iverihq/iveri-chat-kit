@@ -1,6 +1,6 @@
 import type { IsoDateTime, Nullable } from '@iveri/contracts';
 import { ChatConversationKind, ChatParticipantStatus } from '@iveri/contracts/chat';
-import type { ChatConversation, ChatConversationSummary, ChatImage } from '@iveri/contracts/chat';
+import type { ChatConversation, ChatConversationSummary, ChatImage, ChatStarredMessage } from '@iveri/contracts/chat';
 
 import type { ChatTranslate } from '../i18n/index.js';
 
@@ -40,7 +40,12 @@ export interface ChatConversationHeading {
     lastActiveAt: Nullable<IsoDateTime>;
 }
 
-type HeadingSource = ChatConversationSummary & Partial<Pick<ChatConversation, 'participants'>>;
+/** What the heading rule reads: an inbox row, an open conversation, or a starred entry's conversation. */
+export type ChatHeadingSource = Pick<
+    ChatConversationSummary,
+    'kind' | 'title' | 'subtitle' | 'avatar' | 'other' | 'isGroup'
+> &
+    Partial<Pick<ChatConversation, 'participants'>>;
 
 /**
  * The header rule for every kind of conversation.
@@ -52,7 +57,7 @@ type HeadingSource = ChatConversationSummary & Partial<Pick<ChatConversation, 'p
  * opened as a group, such as a team that holds two people today. A direct conversation's title is already the
  * other person's name, and a group's is its own.
  */
-export function conversationHeading(conversation: HeadingSource, t: ChatTranslate): ChatConversationHeading {
+export function conversationHeading(conversation: ChatHeadingSource, t: ChatTranslate): ChatConversationHeading {
     const others = (conversation.participants ?? []).filter(
         (participant) =>
             !participant.isMe &&
@@ -102,5 +107,22 @@ export function conversationHeading(conversation: HeadingSource, t: ChatTranslat
         subtitle: null,
         avatar: isDirect ? (conversation.other?.avatar ?? conversation.avatar) : conversation.avatar,
         lastActiveAt: isDirect ? (conversation.other?.lastActiveAt ?? others[0]?.lastActiveAt ?? null) : null,
+    };
+}
+
+/**
+ * A starred message's conversation, named exactly as its inbox row names it: the other person of a one-to-one or of a
+ * product's two-person conversation, with the product's label and title, a group by its own title. A `chat-api` older
+ * than the naming sends only the title, which is then all there is.
+ */
+export function starredHeading(entry: ChatStarredMessage, t: ChatTranslate): ChatConversationHeading {
+    if (entry.conversation !== undefined) return conversationHeading(entry.conversation, t);
+
+    return {
+        title: productText(entry.conversationTitle, t),
+        label: null,
+        subtitle: null,
+        avatar: null,
+        lastActiveAt: null,
     };
 }

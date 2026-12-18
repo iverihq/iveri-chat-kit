@@ -15,7 +15,7 @@ import {
 import { ChatAvatar } from './ChatAvatar.js';
 import { ConversationMenu } from './ConversationMenu.js';
 import { MuteIcon, PinIcon } from './icons.js';
-import { cn, FOCUS_RING } from './style.js';
+import { cn, FOCUS_RING, LABEL_BADGE } from './style.js';
 
 export interface InboxRowProps {
     conversation: ChatConversationSummary;
@@ -86,7 +86,7 @@ export function InboxRow({
                             {heading.title}
                         </span>
                         {heading.label !== null && (
-                            <span className="shrink-0 truncate text-caption text-chat-muted">{heading.label}</span>
+                            <span className={cn(LABEL_BADGE, 'text-caption text-chat-muted')}>{heading.label}</span>
                         )}
                         <span
                             className={cn(

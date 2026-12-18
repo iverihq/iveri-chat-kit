@@ -2,7 +2,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { MoreIcon } from './icons.js';
-import { fitPopover, type PopoverFit } from './popover-fit.js';
+import { placePopover, type PopoverFit, type PopoverPlacement } from './popover-fit.js';
 import { cn, FOCUS_RING, ICON_BUTTON } from './style.js';
 
 export type ChatMenuItem =
@@ -56,17 +56,25 @@ export function ChatMenu({
     const trigger = useRef<HTMLButtonElement>(null);
     const list = useRef<HTMLDivElement>(null);
     const preferred: PopoverFit = { vertical: placement === 'above' ? 'above' : 'below', align };
-    const [fit, setFit] = useState<PopoverFit>(preferred);
+    const [fit, setFit] = useState<PopoverPlacement>({ ...preferred, maxHeight: null, shiftX: 0 });
 
-    // Measured before the first paint of an open menu, so it never shows cut off and then jumps.
+    // Measured before the first paint of an open menu, so it never shows cut off and then jumps. The whole height is
+    // read from `scrollHeight`, since a menu held to a height by an earlier opening is measured again on this one.
     useLayoutEffect(() => {
         if (!isOpen || list.current === null || trigger.current === null) return;
-        const next = fitPopover(
+        const next = placePopover(
             trigger.current,
-            { width: list.current.offsetWidth, height: list.current.offsetHeight },
+            { width: list.current.offsetWidth, height: Math.max(list.current.offsetHeight, list.current.scrollHeight) },
             { vertical: placement === 'above' ? 'above' : 'below', align },
         );
-        setFit((current) => (current.vertical === next.vertical && current.align === next.align ? current : next));
+        setFit((current) =>
+            current.vertical === next.vertical &&
+            current.align === next.align &&
+            current.maxHeight === next.maxHeight &&
+            current.shiftX === next.shiftX
+                ? current
+                : next,
+        );
     }, [isOpen, placement, align]);
 
     const setOpen = (next: boolean): void => {
@@ -141,8 +149,13 @@ export function ChatMenu({
                     role="menu"
                     aria-label={label}
                     onKeyDown={onListKeyDown}
+                    // `translate`, not `transform`, which the opening animation owns.
+                    style={{
+                        maxHeight: fit.maxHeight ?? undefined,
+                        translate: fit.shiftX === 0 ? undefined : `${String(fit.shiftX)}px 0`,
+                    }}
                     className={cn(
-                        'absolute z-40 min-w-56 animate-scale-in rounded-chat-card border border-chat-line bg-chat-surface p-1.5 shadow-lg',
+                        'absolute z-40 min-w-56 animate-scale-in overflow-y-auto overscroll-contain rounded-chat-card border border-chat-line bg-chat-surface p-1.5 shadow-lg',
                         fit.align === 'end' ? 'end-0' : 'start-0',
                         fit.vertical === 'below' ? 'top-full mt-1.5 origin-top' : 'bottom-full mb-1.5 origin-bottom',
                     )}

@@ -16,7 +16,9 @@ import {
     Modal,
     Platform,
     Pressable,
+    ScrollView,
     StyleSheet,
+    useWindowDimensions,
     View,
 } from 'react-native';
 
@@ -130,6 +132,7 @@ export function ChatThreadScreen({
     const typing = useTypingPeople(conversationId);
     const [mode, setMode] = useState<Nullable<NativeComposerMode>>(null);
     const [sheet, setSheet] = useState<Nullable<Sheet>>(null);
+    const screenSize = useWindowDimensions();
     const [opened, setOpened] = useState<Nullable<{ id: UUID; seq: number }>>(null);
     const [searchingIn, setSearchingIn] = useState<Nullable<UUID>>(null);
     const isSearching = searchingIn === conversationId;
@@ -405,7 +408,10 @@ export function ChatThreadScreen({
                                 {heading.title}
                             </ChatText>
                             {heading.label !== null && (
-                                <ChatText style={[styles.label, { backgroundColor: c.raised, color: c.inkSoft }]}>
+                                <ChatText
+                                    numberOfLines={1}
+                                    style={[styles.label, { backgroundColor: c.raised, color: c.inkSoft }]}
+                                >
                                     {heading.label}
                                 </ChatText>
                             )}
@@ -558,161 +564,176 @@ export function ChatThreadScreen({
                         style={[
                             styles.sheet,
                             {
+                                // A message with every action, on a short phone, would run off the top of the screen.
+                                maxHeight: Math.round(screenSize.height * 0.85),
                                 backgroundColor: c.surface,
                                 borderTopLeftRadius: theme.radius.panel,
                                 borderTopRightRadius: theme.radius.panel,
                             },
                         ]}
                     >
-                        {sheet?.type === 'actions' && permissions !== null && sheetMessage !== null && (
-                            <>
-                                {((): React.JSX.Element | null => {
-                                    const read = readStateOf(
-                                        { type: 'message', key: sheetMessage.id, message: sheetMessage },
-                                        data,
-                                    );
-                                    if (read?.state !== 'read-by') return null;
+                        <ScrollView style={styles.sheetScroll} bounces={false} keyboardShouldPersistTaps="handled">
+                            {sheet?.type === 'actions' && permissions !== null && sheetMessage !== null && (
+                                <>
+                                    {((): React.JSX.Element | null => {
+                                        const read = readStateOf(
+                                            { type: 'message', key: sheetMessage.id, message: sheetMessage },
+                                            data,
+                                        );
+                                        if (read?.state !== 'read-by') return null;
 
-                                    return (
-                                        <View style={styles.readers}>
-                                            <ChatText style={[styles.caption, { color: c.ink, fontWeight: '600' }]}>
-                                                {t('chat.message.read-by-heading')}
-                                            </ChatText>
-                                            <ChatText style={[styles.caption, { color: c.inkSoft }]}>
-                                                {read.readers.join(', ')}
-                                            </ChatText>
-                                            {read.waiting.length > 0 && (
-                                                <>
-                                                    <ChatText
-                                                        style={[styles.caption, { color: c.muted, fontWeight: '600' }]}
+                                        return (
+                                            <View style={styles.readers}>
+                                                <ChatText style={[styles.caption, { color: c.ink, fontWeight: '600' }]}>
+                                                    {t('chat.message.read-by-heading')}
+                                                </ChatText>
+                                                <ChatText style={[styles.caption, { color: c.inkSoft }]}>
+                                                    {read.readers.join(', ')}
+                                                </ChatText>
+                                                {read.waiting.length > 0 && (
+                                                    <>
+                                                        <ChatText
+                                                            style={[
+                                                                styles.caption,
+                                                                { color: c.muted, fontWeight: '600' },
+                                                            ]}
+                                                        >
+                                                            {t('chat.message.not-read-heading')}
+                                                        </ChatText>
+                                                        <ChatText style={[styles.caption, { color: c.muted }]}>
+                                                            {read.waiting.join(', ')}
+                                                        </ChatText>
+                                                    </>
+                                                )}
+                                            </View>
+                                        );
+                                    })()}
+                                    {permissions.canReact && (
+                                        <View accessibilityLabel={t('chat.reaction.quick')} style={styles.quick}>
+                                            {CHAT_QUICK_REACTIONS.map((emoji) => {
+                                                const mine = myReaction(sheetMessage.reactions) === emoji;
+
+                                                return (
+                                                    <Pressable
+                                                        key={emoji}
+                                                        accessibilityRole="button"
+                                                        accessibilityLabel={t('chat.reaction.react-with', { emoji })}
+                                                        accessibilityState={{ selected: mine }}
+                                                        onPress={() => {
+                                                            closeSheet();
+                                                            reaction.mutate({
+                                                                messageId: sheetMessage.id,
+                                                                emoji: mine ? null : emoji,
+                                                            });
+                                                        }}
+                                                        style={[
+                                                            styles.quickButton,
+                                                            mine && { backgroundColor: c.accentSoft },
+                                                        ]}
                                                     >
-                                                        {t('chat.message.not-read-heading')}
-                                                    </ChatText>
-                                                    <ChatText style={[styles.caption, { color: c.muted }]}>
-                                                        {read.waiting.join(', ')}
-                                                    </ChatText>
-                                                </>
-                                            )}
+                                                        <ChatText style={{ fontSize: 24 }}>{emoji}</ChatText>
+                                                    </Pressable>
+                                                );
+                                            })}
                                         </View>
-                                    );
-                                })()}
-                                {permissions.canReact && (
-                                    <View accessibilityLabel={t('chat.reaction.quick')} style={styles.quick}>
-                                        {CHAT_QUICK_REACTIONS.map((emoji) => {
-                                            const mine = myReaction(sheetMessage.reactions) === emoji;
-
-                                            return (
-                                                <Pressable
-                                                    key={emoji}
-                                                    accessibilityRole="button"
-                                                    accessibilityLabel={t('chat.reaction.react-with', { emoji })}
-                                                    accessibilityState={{ selected: mine }}
-                                                    onPress={() => {
-                                                        closeSheet();
-                                                        reaction.mutate({
-                                                            messageId: sheetMessage.id,
-                                                            emoji: mine ? null : emoji,
-                                                        });
-                                                    }}
-                                                    style={[
-                                                        styles.quickButton,
-                                                        mine && { backgroundColor: c.accentSoft },
-                                                    ]}
-                                                >
-                                                    <ChatText style={{ fontSize: 24 }}>{emoji}</ChatText>
-                                                </Pressable>
-                                            );
+                                    )}
+                                    {permissions.canReply &&
+                                        act(t('chat.action.reply'), () =>
+                                            setMode({ type: 'reply', message: sheetMessage }),
+                                        )}
+                                    {permissions.canCopy &&
+                                        capabilities.copyText !== undefined &&
+                                        act(t('chat.action.copy'), () =>
+                                            capabilities.copyText?.(sheetMessage.body ?? ''),
+                                        )}
+                                    {permissions.canForward &&
+                                        act(t('chat.action.forward'), () => {
+                                            // The sheet closes first, then opens again on the conversations to choose.
+                                            setTimeout(() => {
+                                                setSheet({ type: 'forward', message: sheetMessage });
+                                            }, 0);
                                         })}
-                                    </View>
-                                )}
-                                {permissions.canReply &&
-                                    act(t('chat.action.reply'), () =>
-                                        setMode({ type: 'reply', message: sheetMessage }),
-                                    )}
-                                {permissions.canCopy &&
-                                    capabilities.copyText !== undefined &&
-                                    act(t('chat.action.copy'), () => capabilities.copyText?.(sheetMessage.body ?? ''))}
-                                {permissions.canForward &&
-                                    act(t('chat.action.forward'), () => {
-                                        // The sheet closes first, then opens again on the conversations to choose.
-                                        setTimeout(() => {
-                                            setSheet({ type: 'forward', message: sheetMessage });
-                                        }, 0);
-                                    })}
-                                {permissions.canEdit &&
-                                    act(t('chat.action.edit'), () => setMode({ type: 'edit', message: sheetMessage }))}
-                                {permissions.canPin &&
-                                    act(
-                                        t(
-                                            sheetMessage.pinnedAt === null
-                                                ? 'chat.action.pin-message'
-                                                : 'chat.action.unpin-message',
+                                    {permissions.canEdit &&
+                                        act(t('chat.action.edit'), () =>
+                                            setMode({ type: 'edit', message: sheetMessage }),
+                                        )}
+                                    {permissions.canPin &&
+                                        act(
+                                            t(
+                                                sheetMessage.pinnedAt === null
+                                                    ? 'chat.action.pin-message'
+                                                    : 'chat.action.unpin-message',
+                                            ),
+                                            () =>
+                                                pin.mutate({
+                                                    messageId: sheetMessage.id,
+                                                    pinned: sheetMessage.pinnedAt === null,
+                                                }),
+                                        )}
+                                    {allowStars &&
+                                        permissions.canStar &&
+                                        act(
+                                            t(
+                                                sheetMessage.isStarred === true
+                                                    ? 'chat.action.unstar'
+                                                    : 'chat.action.star',
+                                            ),
+                                            () =>
+                                                star.mutate({
+                                                    messageId: sheetMessage.id,
+                                                    starred: sheetMessage.isStarred !== true,
+                                                }),
+                                        )}
+                                    {showWhoReacted &&
+                                        sheetMessage.reactions.length > 0 &&
+                                        !sheetMessage.isDeleted &&
+                                        act(t('chat.reaction.see-who'), () => {
+                                            setTimeout(() => {
+                                                setSheet({ type: 'reactors', message: sheetMessage });
+                                            }, 0);
+                                        })}
+                                    {permissions.canReport &&
+                                        act(t('chat.action.report'), () =>
+                                            setSheet({ type: 'report', message: sheetMessage }),
+                                        )}
+                                    {permissions.canDeleteForEveryone &&
+                                        act(
+                                            t('chat.action.delete-for-everyone'),
+                                            () => deletion.mutate({ messageId: sheetMessage.id, scope: 'everyone' }),
+                                            'danger',
+                                        )}
+                                    {permissions.canDeleteForMe &&
+                                        act(
+                                            t('chat.action.delete-for-me'),
+                                            () => deletion.mutate({ messageId: sheetMessage.id, scope: 'me' }),
+                                            'danger',
+                                        )}
+                                </>
+                            )}
+                            {sheet?.type === 'report' && sheetMessage !== null && (
+                                <>
+                                    <ChatText style={styles.sheetTitle}>{t('chat.report.title-message')}</ChatText>
+                                    <ChatText
+                                        style={[
+                                            styles.caption,
+                                            { color: c.muted, paddingHorizontal: 20, paddingBottom: 8 },
+                                        ]}
+                                    >
+                                        {t('chat.report.disclosure')}
+                                    </ChatText>
+                                    {Object.values(ChatReportReason).map((reason) =>
+                                        act(t(`chat.report.reason.${reason}`), () =>
+                                            report.mutate({
+                                                target: ChatReportTarget.MESSAGE,
+                                                messageId: sheetMessage.id,
+                                                reason,
+                                                note: null,
+                                            }),
                                         ),
-                                        () =>
-                                            pin.mutate({
-                                                messageId: sheetMessage.id,
-                                                pinned: sheetMessage.pinnedAt === null,
-                                            }),
                                     )}
-                                {allowStars &&
-                                    permissions.canStar &&
-                                    act(
-                                        t(sheetMessage.isStarred === true ? 'chat.action.unstar' : 'chat.action.star'),
-                                        () =>
-                                            star.mutate({
-                                                messageId: sheetMessage.id,
-                                                starred: sheetMessage.isStarred !== true,
-                                            }),
-                                    )}
-                                {showWhoReacted &&
-                                    sheetMessage.reactions.length > 0 &&
-                                    !sheetMessage.isDeleted &&
-                                    act(t('chat.reaction.see-who'), () => {
-                                        setTimeout(() => {
-                                            setSheet({ type: 'reactors', message: sheetMessage });
-                                        }, 0);
-                                    })}
-                                {permissions.canReport &&
-                                    act(t('chat.action.report'), () =>
-                                        setSheet({ type: 'report', message: sheetMessage }),
-                                    )}
-                                {permissions.canDeleteForEveryone &&
-                                    act(
-                                        t('chat.action.delete-for-everyone'),
-                                        () => deletion.mutate({ messageId: sheetMessage.id, scope: 'everyone' }),
-                                        'danger',
-                                    )}
-                                {permissions.canDeleteForMe &&
-                                    act(
-                                        t('chat.action.delete-for-me'),
-                                        () => deletion.mutate({ messageId: sheetMessage.id, scope: 'me' }),
-                                        'danger',
-                                    )}
-                            </>
-                        )}
-                        {sheet?.type === 'report' && sheetMessage !== null && (
-                            <>
-                                <ChatText style={styles.sheetTitle}>{t('chat.report.title-message')}</ChatText>
-                                <ChatText
-                                    style={[
-                                        styles.caption,
-                                        { color: c.muted, paddingHorizontal: 20, paddingBottom: 8 },
-                                    ]}
-                                >
-                                    {t('chat.report.disclosure')}
-                                </ChatText>
-                                {Object.values(ChatReportReason).map((reason) =>
-                                    act(t(`chat.report.reason.${reason}`), () =>
-                                        report.mutate({
-                                            target: ChatReportTarget.MESSAGE,
-                                            messageId: sheetMessage.id,
-                                            reason,
-                                            note: null,
-                                        }),
-                                    ),
-                                )}
-                            </>
-                        )}
+                                </>
+                            )}
+                        </ScrollView>
                         {sheet?.type === 'forward' && <ForwardSheet message={sheet.message} onClose={closeSheet} />}
                         {sheet?.type === 'reactors' && <ReactorsSheet message={sheet.message} />}
                         {sheet?.type !== 'forward' && act(t('chat.common.cancel'), () => undefined)}
@@ -763,7 +784,12 @@ const styles = StyleSheet.create({
     callButtonText: { fontSize: 13, fontWeight: '600' },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     headerTitle: { flexShrink: 1, fontSize: 18, fontWeight: '600' },
+    // A product's label gives way before the name does: it shrinks first and is cut, never below a few letters, and
+    // never wider than about half the row, so a long job title beside a short name still leaves the name readable.
     label: {
+        flexShrink: 100,
+        minWidth: 48,
+        maxWidth: '45%',
         fontSize: 12,
         fontWeight: '500',
         paddingHorizontal: 8,
@@ -812,6 +838,8 @@ const styles = StyleSheet.create({
     empty: { alignItems: 'center', gap: 6, paddingVertical: 64 },
     scrim: { flex: 1, backgroundColor: 'rgba(17, 23, 41, 0.4)' },
     sheet: { paddingTop: 12, paddingBottom: 28 },
+    // Takes only what its actions need, and scrolls once the sheet's height is reached; Cancel stays in view below it.
+    sheetScroll: { flexGrow: 0, flexShrink: 1 },
     sheetTitle: { fontSize: 18, fontWeight: '600', paddingHorizontal: 20, paddingBottom: 4 },
     sheetItem: { paddingHorizontal: 20, paddingVertical: 14 },
     quick: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 12, paddingBottom: 8 },

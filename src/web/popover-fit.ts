@@ -78,3 +78,43 @@ export function roomBeside(anchor: Element, side: 'start' | 'end'): number {
 
     return towardsRight ? box.right - rect.right : rect.left - box.left;
 }
+
+/** Where a popover goes, and what keeps it inside the clipping box when neither side has room for all of it. */
+export interface PopoverPlacement extends PopoverFit {
+    /** The tallest it may be on the side it opens on, so it scrolls inside itself; null when it fits whole. */
+    maxHeight: number | null;
+    /** Pixels to move it sideways (positive is rightwards), so no edge passes the clipping box. */
+    shiftX: number;
+}
+
+/** Kept between a popover and the edge of what clips it, so its shadow and border are not cut either. */
+const EDGE_PX = 8;
+
+/**
+ * {@link fitPopover}'s side and alignment, then whatever still sticks out is taken in: a menu taller than the room on
+ * its side scrolls inside itself, and one wider than the room beside its anchor moves sideways. On a phone a message's
+ * menu has room on neither side for all its entries, and the thread clips whatever crosses its edge.
+ */
+export function placePopover(
+    anchor: Element,
+    size: { width: number; height: number },
+    preferred: PopoverFit,
+): PopoverPlacement {
+    const fit = fitPopover(anchor, size, preferred);
+    const box = clippingBox(anchor);
+    const rect = anchor.getBoundingClientRect();
+    const isRtl = getComputedStyle(anchor).direction === 'rtl';
+
+    const room = (fit.vertical === 'above' ? rect.top - box.top : box.bottom - rect.bottom) - GAP_PX - EDGE_PX;
+    const maxHeight = size.height > room ? Math.max(Math.floor(room), 0) : null;
+
+    const growsLeft = (fit.align === 'end') !== isRtl;
+    const left = growsLeft ? rect.right - size.width : rect.left;
+    const right = left + size.width;
+    const minLeft = box.left + EDGE_PX;
+    const maxRight = box.right - EDGE_PX;
+    // The start of a line is what is read first, so when it cannot fit whole the left edge stays in view.
+    const shiftX = left < minLeft ? minLeft - left : right > maxRight ? Math.max(maxRight - right, minLeft - left) : 0;
+
+    return { ...fit, maxHeight, shiftX: Math.round(shiftX) };
+}
