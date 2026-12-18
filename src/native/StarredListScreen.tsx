@@ -1,9 +1,10 @@
+import type { Maybe } from '@iveri/contracts';
 import type { ChatStarredMessage } from '@iveri/contracts/chat';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { useChatContext, useChatText, useNow } from '../provider/index.js';
 import { useStarMessage, useStarredMessages } from '../query/index.js';
-import { formatInboxTime, productText, starredExcerpt } from '../util/index.js';
+import { formatInboxTime, starredExcerpt, starredHeading } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
 import { useChatNative } from './native-context.js';
@@ -18,7 +19,8 @@ function StarredRow({
     const c = theme.color;
     const now = useNow();
     const unstar = useStarMessage(entry.conversationId);
-    const title = productText(entry.conversationTitle, translate);
+    const heading = starredHeading(entry, translate);
+    const title = heading.title;
     const line = starredExcerpt(entry, translate);
 
     return (
@@ -35,10 +37,20 @@ function StarredRow({
                     <ChatText numberOfLines={1} style={[styles.title, { color: c.ink }]}>
                         {title}
                     </ChatText>
-                    <ChatText style={[styles.caption, { color: c.faint }]}>
+                    {heading.label !== null && (
+                        <ChatText numberOfLines={1} style={[styles.caption, styles.label, { color: c.muted }]}>
+                            {heading.label}
+                        </ChatText>
+                    )}
+                    <ChatText style={[styles.caption, styles.time, { color: c.faint }]}>
                         {formatInboxTime(entry.sentAt, translate, { locale, timeZone, now })}
                     </ChatText>
                 </View>
+                {heading.subtitle !== null && (
+                    <ChatText numberOfLines={1} style={[styles.caption, { color: c.muted }]}>
+                        {heading.subtitle}
+                    </ChatText>
+                )}
                 <ChatText numberOfLines={2} style={[styles.excerpt, { color: c.muted }]}>
                     {line}
                 </ChatText>
@@ -64,14 +76,18 @@ function StarredRow({
     );
 }
 
-/** The messages I starred, on a phone: pressing one opens its conversation at it, the star takes it off. */
+/**
+ * The messages I starred, on a phone, from the product the inbox shows (every conversation when it names none), each
+ * named as its inbox row is: pressing one opens its conversation at it, the star takes it off.
+ */
 export function StarredListScreen({
     onOpen,
-}: Readonly<{ onOpen: (entry: ChatStarredMessage) => void }>): React.JSX.Element {
+    product,
+}: Readonly<{ onOpen: (entry: ChatStarredMessage) => void; product?: Maybe<string> }>): React.JSX.Element {
     const t = useChatText();
     const { theme } = useChatNative();
     const c = theme.color;
-    const starred = useStarredMessages();
+    const starred = useStarredMessages({ product });
 
     if (starred.isLoading) {
         return (
@@ -108,7 +124,10 @@ const styles = StyleSheet.create({
     body: { flex: 1, paddingHorizontal: 16, paddingVertical: 10, gap: 2 },
     line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     title: { flexShrink: 1, fontSize: 16, fontWeight: '600' },
-    caption: { fontSize: 12, marginLeft: 'auto' },
+    caption: { fontSize: 12 },
+    time: { marginLeft: 'auto' },
+    // Gives way before the name, as the inbox row's label does.
+    label: { flexShrink: 100, minWidth: 0, maxWidth: '45%' },
     excerpt: { fontSize: 14 },
     star: { paddingHorizontal: 14, paddingVertical: 12 },
     center: { marginTop: 48 },

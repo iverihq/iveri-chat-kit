@@ -397,6 +397,7 @@ function ChatInboxView({
             >
                 {showsStarred ? (
                     <StarredList
+                        product={product}
                         onOpen={(entry) => {
                             onSelectConversation(entry.conversationId, { seq: entry.seq });
                         }}

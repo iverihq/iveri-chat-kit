@@ -73,7 +73,7 @@ export function useStarMessage(
             updateWindow(queryClient, message.conversationId, (window) => upsertMessage(window, message));
         },
         onSettled: () => {
-            void queryClient.invalidateQueries({ queryKey: chatQueryKeys.starred() });
+            void queryClient.invalidateQueries({ queryKey: chatQueryKeys.starredAll() });
         },
     });
 }
@@ -89,12 +89,24 @@ export interface ChatStarredMessagesState {
     refetch: () => void;
 }
 
-/** The messages I starred, most recently starred first, a page at a time. Fetched only while `enabled`. */
-export function useStarredMessages(enabled = true): ChatStarredMessagesState {
+export interface UseStarredMessagesOptions {
+    /** Fetched only while true. */
+    enabled?: boolean;
+    /**
+     * Only the stars in this product's conversations, as the inbox is narrowed with the same name, so somebody who is
+     * staff in two products sees each product's stars in its own app. Absent lists every conversation.
+     */
+    product?: Maybe<string>;
+}
+
+/** The messages I starred, most recently starred first, a page at a time. */
+export function useStarredMessages(options: UseStarredMessagesOptions = {}): ChatStarredMessagesState {
+    const { enabled = true, product } = options;
     const { client, currentUserId } = useChatContext();
     const query = useInfiniteQuery({
-        queryKey: chatQueryKeys.starred(),
-        queryFn: ({ pageParam, signal }) => client.listStarredMessages({ cursor: pageParam ?? undefined }, { signal }),
+        queryKey: chatQueryKeys.starred(product),
+        queryFn: ({ pageParam, signal }) =>
+            client.listStarredMessages({ product: product ?? undefined, cursor: pageParam ?? undefined }, { signal }),
         initialPageParam: null as Maybe<string>,
         getNextPageParam: (page) => page.nextCursor ?? undefined,
         enabled: enabled && currentUserId !== null,

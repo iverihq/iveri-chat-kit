@@ -1,4 +1,4 @@
-import { ChatMessageKind, type ChatStarredMessage } from '@iveri/contracts/chat';
+import { ChatConversationKind, ChatMessageKind, type ChatStarredMessage } from '@iveri/contracts/chat';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -97,6 +97,59 @@ describe('the starred list', () => {
                 ),
             ).toBe(true);
         });
+    });
+
+    it('asks only for the stars of the product the inbox is narrowed to, and for every star when it is not', async () => {
+        const harness = inboxHarness({ allowStars: true });
+
+        render(<ChatInbox product="hr" onSelectConversation={() => undefined} />, { wrapper: harness.wrapper });
+        await userEvent.click(await screen.findByRole('button', { name: 'chat.starred.title' }));
+        await screen.findByRole('button', { name: /Hike/u });
+
+        const asked = harness.stub.requests.filter((request) => request.path === '/me/starred');
+        expect(asked.map((request) => request.query.get('product'))).toEqual(['hr']);
+    });
+
+    it('names a product conversation between two people by the other person, as the inbox row does', async () => {
+        const harness = createHarness({ allowStars: true });
+        harness.stub.on('GET', '/conversations', () => ({ body: { nextCursor: null, conversations: [] } }));
+        harness.stub.on('GET', '/me/starred', () => ({
+            body: {
+                nextCursor: null,
+                messages: [
+                    {
+                        ...STARRED,
+                        conversationTitle: 'chat.title.hr-direct',
+                        conversation: {
+                            kind: ChatConversationKind.CONTEXT,
+                            title: 'chat.title.hr-direct',
+                            subtitle: null,
+                            avatar: null,
+                            other: {
+                                userId: NINO,
+                                externalId: null,
+                                displayName: 'Ana Beridze',
+                                handle: null,
+                                avatar: null,
+                                lastActiveAt: null,
+                                isErased: false,
+                            },
+                            isGroup: false,
+                            context: { product: 'hr', type: 'direct', id: 'pair-1', link: null },
+                        },
+                    },
+                ],
+            },
+        }));
+
+        render(<ChatInbox onSelectConversation={() => undefined} />, { wrapper: harness.wrapper });
+        await userEvent.click(await screen.findByRole('button', { name: 'chat.starred.title' }));
+
+        const entry = await screen.findByRole('button', { name: /Ana Beridze/u });
+        // The person first, and the product's title beneath, as the inbox draws a ride or an HR chat.
+        expect(entry.textContent?.indexOf('Ana Beridze')).toBeLessThan(
+            entry.textContent?.indexOf('chat.title.hr-direct') ?? -1,
+        );
     });
 
     it('is not offered unless the app turned stars on', async () => {

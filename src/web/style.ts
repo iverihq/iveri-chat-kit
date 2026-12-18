@@ -44,3 +44,16 @@ export const TEXT_INPUT = cn(
     'transition-colors duration-fast hover:border-chat-line-strong focus:border-chat-accent',
     FOCUS_RING,
 );
+
+/**
+ * A product's label beside a person's name ("Driver", a job title). It gives way before the name does: it shrinks first,
+ * is cut with an ellipsis, never takes more than about half the row, and goes altogether where the name needs the whole
+ * row (the row it sits in clips it). The full label is in its `title`.
+ */
+export const LABEL_BADGE = 'min-w-0 max-w-[45%] shrink-[100] truncate';
+
+/**
+ * The name beside a {@link LABEL_BADGE}: never narrower than the whole row or 7.5rem, whichever is less. A thread header
+ * at 375 has about 95px for it beside its buttons, and a long Georgian job title used to leave the name no width at all.
+ */
+export const NAME_BESIDE_LABEL = 'min-w-[min(100%,7.5rem)]';

@@ -87,7 +87,7 @@ function Row({
                         {heading.title}
                     </ChatText>
                     {heading.label !== null && (
-                        <ChatText style={[styles.caption, { color: c.muted }]} numberOfLines={1}>
+                        <ChatText style={[styles.caption, styles.label, { color: c.muted }]} numberOfLines={1}>
                             {heading.label}
                         </ChatText>
                     )}
@@ -234,6 +234,7 @@ export function ChatInboxScreen({
             )}
             {showsStarred && (
                 <StarredListScreen
+                    product={product}
                     onOpen={(entry) => {
                         onSelectConversation(entry.conversationId, { seq: entry.seq });
                     }}
@@ -335,6 +336,8 @@ const styles = StyleSheet.create({
     rowBody: { flex: 1, gap: 2 },
     line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     title: { flexShrink: 1, fontSize: 16 },
+    // Gives way before the name, as the thread header's label does.
+    label: { flexShrink: 100, minWidth: 0, maxWidth: '45%' },
     time: { marginLeft: 'auto' },
     caption: { fontSize: 12 },
     excerpt: { flex: 1, fontSize: 14 },

@@ -23,7 +23,7 @@ import {
     StarIcon,
     TrashIcon,
 } from './icons.js';
-import { fitPopover, type PopoverFit } from './popover-fit.js';
+import { placePopover, type PopoverFit, type PopoverPlacement } from './popover-fit.js';
 import { cn, FOCUS_RING, ICON_BUTTON } from './style.js';
 
 export interface MessageActionsProps {
@@ -69,7 +69,7 @@ export function MessageActions({
     const [isPicking, setIsPicking] = useState(false);
     // The picker and the menu grow toward the bubble, which is where there is room beside a toolbar at its side.
     const preferredPicker: PopoverFit = { vertical: 'above', align: message.isOwn ? 'start' : 'end' };
-    const [pickerFit, setPickerFit] = useState<PopoverFit>(preferredPicker);
+    const [pickerFit, setPickerFit] = useState<PopoverPlacement>({ ...preferredPicker, maxHeight: null, shiftX: 0 });
     const reactButton = useRef<HTMLButtonElement>(null);
     const picker = useRef<HTMLDivElement>(null);
     const pickerArea = useRef<HTMLDivElement>(null);
@@ -121,13 +121,15 @@ export function MessageActions({
 
     useLayoutEffect(() => {
         if (!isPicking || picker.current === null || reactButton.current === null) return;
-        const next = fitPopover(
+        const next = placePopover(
             reactButton.current,
             { width: picker.current.offsetWidth, height: picker.current.offsetHeight },
             { vertical: 'above', align: message.isOwn ? 'start' : 'end' },
         );
         setPickerFit((current) =>
-            current.vertical === next.vertical && current.align === next.align ? current : next,
+            current.vertical === next.vertical && current.align === next.align && current.shiftX === next.shiftX
+                ? current
+                : next,
         );
     }, [isPicking, message.isOwn]);
 
@@ -253,7 +255,11 @@ export function MessageActions({
                             ref={picker}
                             role="group"
                             aria-label={t('chat.reaction.quick')}
-                            // Measured on opening, so it is never cut off by the thread's edges.
+                            // Measured on opening, so it is never cut off by the thread's edges. One row of emoji
+                            // only ever moves sideways; it is never held to a height.
+                            style={{
+                                translate: pickerFit.shiftX === 0 ? undefined : `${String(pickerFit.shiftX)}px 0`,
+                            }}
                             className={cn(
                                 'absolute z-40 flex animate-scale-in gap-0.5 rounded-full border border-chat-line bg-chat-surface p-1 shadow-lg',
                                 pickerFit.vertical === 'above' ? 'bottom-full mb-2' : 'top-full mt-2',

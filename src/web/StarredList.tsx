@@ -1,15 +1,18 @@
+import type { Maybe } from '@iveri/contracts';
 import type { ChatStarredMessage } from '@iveri/contracts/chat';
 import { useState } from 'react';
 
 import { useChatContext, useChatText, useNow } from '../provider/index.js';
 import { useStarMessage, useStarredMessages } from '../query/index.js';
-import { formatInboxTime, productText, starredExcerpt } from '../util/index.js';
+import { formatInboxTime, starredExcerpt, starredHeading } from '../util/index.js';
 
 import { StarFilledIcon } from './icons.js';
-import { cn, FOCUS_RING, ICON_BUTTON, QUIET_BUTTON } from './style.js';
+import { cn, FOCUS_RING, ICON_BUTTON, LABEL_BADGE, NAME_BESIDE_LABEL, QUIET_BUTTON } from './style.js';
 
 export interface StarredListProps {
     onOpen: (entry: ChatStarredMessage) => void;
+    /** Only this product's stars, the name the inbox it sits in was narrowed with. Absent: every conversation. */
+    product?: Maybe<string>;
 }
 
 function StarredRow({
@@ -21,6 +24,7 @@ function StarredRow({
     const now = useNow();
     const unstar = useStarMessage(entry.conversationId);
     const [failed, setFailed] = useState(false);
+    const heading = starredHeading(entry, translate);
 
     return (
         <li className="flex items-start gap-1 rounded-chat-card hover:bg-chat-raised">
@@ -34,14 +38,20 @@ function StarredRow({
                     FOCUS_RING,
                 )}
             >
-                <span className="flex items-baseline gap-2">
-                    <span className="truncate text-label font-semibold text-chat-ink">
-                        {productText(entry.conversationTitle, translate)}
+                <span className="flex min-w-0 items-baseline gap-2 overflow-hidden">
+                    <span className={cn('truncate text-label font-semibold text-chat-ink', NAME_BESIDE_LABEL)}>
+                        {heading.title}
                     </span>
+                    {heading.label !== null && (
+                        <span className={cn(LABEL_BADGE, 'text-caption text-chat-muted')}>{heading.label}</span>
+                    )}
                     <span className="ms-auto shrink-0 text-caption text-chat-faint tabular-nums">
                         {formatInboxTime(entry.sentAt, translate, { locale, timeZone, now })}
                     </span>
                 </span>
+                {heading.subtitle !== null && (
+                    <span className="truncate text-caption text-chat-muted">{heading.subtitle}</span>
+                )}
                 <span className="line-clamp-2 text-small break-words text-chat-muted">
                     {starredExcerpt(entry, translate)}
                 </span>
@@ -76,12 +86,13 @@ function StarredRow({
 }
 
 /**
- * The messages I starred, most recently starred first, from every conversation. Pressing one opens its conversation
- * at it; the star beside it takes it off the list.
+ * The messages I starred, most recently starred first, from every conversation of the product the inbox shows (or
+ * every conversation). Each is named as its inbox row is. Pressing one opens its conversation at it; the star beside
+ * it takes it off the list.
  */
-export function StarredList({ onOpen }: Readonly<StarredListProps>): React.JSX.Element {
+export function StarredList({ onOpen, product }: Readonly<StarredListProps>): React.JSX.Element {
     const t = useChatText();
-    const starred = useStarredMessages();
+    const starred = useStarredMessages({ product });
 
     if (starred.isLoading) {
         return <p className="px-6 py-10 text-center text-small text-chat-muted">{t('chat.common.loading')}</p>;
