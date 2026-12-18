@@ -782,13 +782,13 @@ const styles = StyleSheet.create({
     callButtons: { flexDirection: 'row', gap: 6 },
     callButton: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
     callButtonText: { fontSize: 13, fontWeight: '600' },
-    titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
     headerTitle: { flexShrink: 1, fontSize: 18, fontWeight: '600' },
-    // A product's label gives way before the name does: it shrinks first and is cut, never below a few letters, and
-    // never wider than about half the row, so a long job title beside a short name still leaves the name readable.
+    // A product's label gives way before the name does: it shrinks first and is cut, never wider than about half the
+    // row, and goes altogether where the name needs the whole row.
     label: {
         flexShrink: 100,
-        minWidth: 48,
+        minWidth: 0,
         maxWidth: '45%',
         fontSize: 12,
         fontWeight: '500',

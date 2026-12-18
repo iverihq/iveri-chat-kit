@@ -358,7 +358,13 @@ contracts, or an older chat-api, draws exactly what it drew before.
   with the `translate` property because the opening animation owns `transform`), keeping its start in view when it is
   wider than the thread. The message menu and the reaction picker use it. On a phone the message sheet is at most 85%
   of the screen and its actions scroll above Cancel.
-- **A product's label gives way before the name** (`LABEL_BADGE`): it shrinks a hundred times faster, is cut with an
-  ellipsis, never below a few letters nor wider than about half the row, and carries the whole label in `title`. The
-  thread header, the inbox row and the starred row use it on the web; the phone's header, inbox row and starred row
-  give their label the same flex rule. A long Georgian job title used to leave hr-web's header at 375 with no name.
+- **A product's label gives way before the name** (`LABEL_BADGE`, `NAME_BESIDE_LABEL`): the name keeps the whole row or
+  7.5rem, whichever is less; the label shrinks a hundred times faster, is cut with an ellipsis, never takes more than
+  about half the row, and the row clips whatever is left of it, so where the name needs the whole row the label goes.
+  It keeps the whole label in `title`, and the details panel shows it. The thread header, the inbox row and the starred
+  row use it on the web; the phone's header, inbox row and starred row give their label the same flex rule. Measured in
+  chat-web at 375: the header's row is about 95px beside the search, call and menu buttons, and a long Georgian job
+  title left the name 0px wide (hr-web's report); the name now takes the 95px.
+- **An open menu closes when the window changes size, and when the thread scrolls its trigger out of sight**; any other
+  scroll places it again. Found walking chat-web: shrinking the window left a menu pointing at a message gone behind
+  the composer.

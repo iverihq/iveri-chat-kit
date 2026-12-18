@@ -2,7 +2,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { MoreIcon } from './icons.js';
-import { placePopover, type PopoverFit, type PopoverPlacement } from './popover-fit.js';
+import { clippingBox, placePopover, type PopoverFit, type PopoverPlacement } from './popover-fit.js';
 import { cn, FOCUS_RING, ICON_BUTTON } from './style.js';
 
 export type ChatMenuItem =
@@ -58,24 +58,53 @@ export function ChatMenu({
     const preferred: PopoverFit = { vertical: placement === 'above' ? 'above' : 'below', align };
     const [fit, setFit] = useState<PopoverPlacement>({ ...preferred, maxHeight: null, shiftX: 0 });
 
-    // Measured before the first paint of an open menu, so it never shows cut off and then jumps. The whole height is
-    // read from `scrollHeight`, since a menu held to a height by an earlier opening is measured again on this one.
+    // Measured before the first paint of an open menu, so it never shows cut off and then jumps, and again whenever the
+    // thread scrolls, since its trigger moves with it. The whole height is read from `scrollHeight`, since a menu held to
+    // a height is measured again. A menu whose trigger has scrolled out of the thread, or whose window changed size,
+    // closes: it would point at nothing, and a resize moves everything at once.
     useLayoutEffect(() => {
-        if (!isOpen || list.current === null || trigger.current === null) return;
-        const next = placePopover(
-            trigger.current,
-            { width: list.current.offsetWidth, height: Math.max(list.current.offsetHeight, list.current.scrollHeight) },
-            { vertical: placement === 'above' ? 'above' : 'below', align },
-        );
-        setFit((current) =>
-            current.vertical === next.vertical &&
-            current.align === next.align &&
-            current.maxHeight === next.maxHeight &&
-            current.shiftX === next.shiftX
-                ? current
-                : next,
-        );
-    }, [isOpen, placement, align]);
+        if (!isOpen) return undefined;
+        const close = (): void => {
+            setUncontrolledOpen(false);
+            onOpenChange?.(false);
+        };
+        const place = (): void => {
+            if (list.current === null || trigger.current === null) return;
+            const next = placePopover(
+                trigger.current,
+                {
+                    width: list.current.offsetWidth,
+                    height: Math.max(list.current.offsetHeight, list.current.scrollHeight),
+                },
+                { vertical: placement === 'above' ? 'above' : 'below', align },
+            );
+            setFit((current) =>
+                current.vertical === next.vertical &&
+                current.align === next.align &&
+                current.maxHeight === next.maxHeight &&
+                current.shiftX === next.shiftX
+                    ? current
+                    : next,
+            );
+        };
+        const onScroll = (event: Event): void => {
+            // Scrolling inside the menu itself moves nothing it is measured against.
+            if (list.current !== null && event.target instanceof Node && list.current.contains(event.target)) return;
+            if (trigger.current === null) return;
+            const box = clippingBox(trigger.current);
+            const rect = trigger.current.getBoundingClientRect();
+            if (rect.bottom <= box.top || rect.top >= box.bottom) close();
+            else place();
+        };
+        place();
+        window.addEventListener('resize', close);
+        document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+
+        return (): void => {
+            window.removeEventListener('resize', close);
+            document.removeEventListener('scroll', onScroll, { capture: true });
+        };
+    }, [isOpen, placement, align, onOpenChange]);
 
     const setOpen = (next: boolean): void => {
         setUncontrolledOpen(next);

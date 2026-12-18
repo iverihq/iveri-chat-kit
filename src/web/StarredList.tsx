@@ -7,7 +7,7 @@ import { useStarMessage, useStarredMessages } from '../query/index.js';
 import { formatInboxTime, starredExcerpt, starredHeading } from '../util/index.js';
 
 import { StarFilledIcon } from './icons.js';
-import { cn, FOCUS_RING, ICON_BUTTON, LABEL_BADGE, QUIET_BUTTON } from './style.js';
+import { cn, FOCUS_RING, ICON_BUTTON, LABEL_BADGE, NAME_BESIDE_LABEL, QUIET_BUTTON } from './style.js';
 
 export interface StarredListProps {
     onOpen: (entry: ChatStarredMessage) => void;
@@ -38,8 +38,10 @@ function StarredRow({
                     FOCUS_RING,
                 )}
             >
-                <span className="flex min-w-0 items-baseline gap-2">
-                    <span className="min-w-0 truncate text-label font-semibold text-chat-ink">{heading.title}</span>
+                <span className="flex min-w-0 items-baseline gap-2 overflow-hidden">
+                    <span className={cn('truncate text-label font-semibold text-chat-ink', NAME_BESIDE_LABEL)}>
+                        {heading.title}
+                    </span>
                     {heading.label !== null && (
                         <span className={cn(LABEL_BADGE, 'text-caption text-chat-muted')}>{heading.label}</span>
                     )}

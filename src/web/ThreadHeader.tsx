@@ -12,7 +12,7 @@ import { ConfirmDialog } from './ConfirmDialog.js';
 import { ConversationMenu } from './ConversationMenu.js';
 import { BackIcon, BlockIcon, FlagIcon, PhoneIcon, SearchIcon, VideoIcon } from './icons.js';
 import { ReportDialog } from './ReportDialog.js';
-import { cn, FOCUS_RING, ICON_BUTTON, LABEL_BADGE } from './style.js';
+import { cn, FOCUS_RING, ICON_BUTTON, LABEL_BADGE, NAME_BESIDE_LABEL } from './style.js';
 
 export interface ThreadHeaderProps {
     conversation: ChatConversation;
@@ -92,10 +92,13 @@ export function ThreadHeader({
         <>
             <ChatAvatar name={heading.title} image={heading.avatar} size="sm" className="h-10 w-10" />
             <span className="flex min-w-0 flex-1 flex-col">
-                <span className="flex min-w-0 items-center gap-2">
+                <span className="flex min-w-0 items-center gap-2 overflow-hidden">
                     <span
                         title={heading.title}
-                        className="line-clamp-2 min-w-0 [overflow-wrap:break-word] hyphens-auto leading-tight font-chat-display text-h3 font-semibold text-chat-ink"
+                        className={cn(
+                            'line-clamp-2 [overflow-wrap:break-word] hyphens-auto leading-tight font-chat-display text-h3 font-semibold text-chat-ink',
+                            NAME_BESIDE_LABEL,
+                        )}
                     >
                         {heading.title}
                     </span>

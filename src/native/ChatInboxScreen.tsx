@@ -337,7 +337,7 @@ const styles = StyleSheet.create({
     line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     title: { flexShrink: 1, fontSize: 16 },
     // Gives way before the name, as the thread header's label does.
-    label: { flexShrink: 100, minWidth: 40, maxWidth: '45%' },
+    label: { flexShrink: 100, minWidth: 0, maxWidth: '45%' },
     time: { marginLeft: 'auto' },
     caption: { fontSize: 12 },
     excerpt: { flex: 1, fontSize: 14 },

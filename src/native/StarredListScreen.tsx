@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     caption: { fontSize: 12 },
     time: { marginLeft: 'auto' },
     // Gives way before the name, as the inbox row's label does.
-    label: { flexShrink: 100, minWidth: 40, maxWidth: '45%' },
+    label: { flexShrink: 100, minWidth: 0, maxWidth: '45%' },
     excerpt: { fontSize: 14 },
     star: { paddingHorizontal: 14, paddingVertical: 12 },
     center: { marginTop: 48 },

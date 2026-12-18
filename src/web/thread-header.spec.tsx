@@ -33,12 +33,12 @@ describe('a thread header beside a product label', () => {
         const name = await screen.findByText('Ana Beridze');
         const badge = screen.getByText(JOB_TITLE);
 
-        // The name may shrink only after the badge has: the badge shrinks a hundred times faster, is cut with an
-        // ellipsis and never takes more than about half the row.
-        expect(name).toHaveClass('min-w-0');
-        expect(name).not.toHaveClass('shrink-0');
-        expect(badge).toHaveClass('shrink-[100]', 'truncate', 'max-w-[45%]', 'min-w-12');
+        // The name keeps the whole row or 7.5rem, whichever is less; the badge shrinks a hundred times faster, is cut
+        // with an ellipsis, never takes more than about half the row, and the row clips whatever is left of it.
+        expect(name).toHaveClass('min-w-[min(100%,7.5rem)]');
+        expect(badge).toHaveClass('shrink-[100]', 'truncate', 'max-w-[45%]', 'min-w-0');
         expect(badge).not.toHaveClass('shrink-0');
+        expect(badge.parentElement).toHaveClass('overflow-hidden');
         expect(badge).toHaveAttribute('title', JOB_TITLE);
     });
 });
