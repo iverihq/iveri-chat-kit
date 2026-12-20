@@ -46,11 +46,20 @@ export const TEXT_INPUT = cn(
 );
 
 /**
- * A product's label beside a person's name ("Driver", a job title). It gives way before the name does: it shrinks first,
- * is cut with an ellipsis, never takes more than about half the row, and goes altogether where the name needs the whole
- * row (the row it sits in clips it). The full label is in its `title`.
+ * The row holding a name and its {@link LABEL_BADGE}, and nothing else: it is the container the badge measures itself
+ * against. A row that also holds a time or a button wraps the name and the badge in this and keeps the rest outside.
  */
-export const LABEL_BADGE = 'min-w-0 max-w-[45%] shrink-[100] truncate';
+export const LABEL_ROW = '@container flex min-w-0 gap-2 overflow-hidden';
+
+/**
+ * A product's label beside a person's name ("Driver", a job title). It gives way before the name does: it shrinks first
+ * and is cut with an ellipsis, never takes more than about half the row, and never below 3.5rem, a few readable letters.
+ * Where the {@link LABEL_ROW} cannot hold the name's 7.5rem beside those 3.5rem (11.5rem with the gap) the label is not
+ * drawn at all: shrunk further, a pill was its own padding, a 16px coloured sliver (round 15, the restaurant panel at
+ * 375). The full label is in its `title`, and the details panel shows it. `LABEL_ROW_MIN_PX` is the same rule on a
+ * phone.
+ */
+export const LABEL_BADGE = 'min-w-[3.5rem] max-w-[45%] shrink-[100] truncate @max-[11.5rem]:hidden';
 
 /**
  * The name beside a {@link LABEL_BADGE}: never narrower than the whole row or 7.5rem, whichever is less. A thread header

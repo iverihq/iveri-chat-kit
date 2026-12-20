@@ -60,6 +60,7 @@ import { ChatComposer, type NativeComposerMode } from './ChatComposer.js';
 import { ChatText } from './ChatText.js';
 import { ForwardSheet } from './ForwardSheet.js';
 import { MessageBubble } from './MessageBubble.js';
+import { NameWithLabel } from './NameWithLabel.js';
 import { useChatNative } from './native-context.js';
 import { ReactorsSheet } from './ReactorsSheet.js';
 import { ThreadSearchBar } from './ThreadSearchBar.js';
@@ -403,19 +404,12 @@ export function ChatThreadScreen({
                         onPress={onOpenDetails}
                         style={styles.headerText}
                     >
-                        <View style={styles.titleRow}>
-                            <ChatText style={styles.headerTitle} numberOfLines={1}>
-                                {heading.title}
-                            </ChatText>
-                            {heading.label !== null && (
-                                <ChatText
-                                    numberOfLines={1}
-                                    style={[styles.label, { backgroundColor: c.raised, color: c.inkSoft }]}
-                                >
-                                    {heading.label}
-                                </ChatText>
-                            )}
-                        </View>
+                        <NameWithLabel
+                            name={heading.title}
+                            label={heading.label}
+                            nameStyle={styles.headerTitle}
+                            labelStyle={[styles.label, { backgroundColor: c.raised, color: c.inkSoft }]}
+                        />
                         {subtitle !== null && (
                             <ChatText style={[styles.caption, { color: c.muted }]} numberOfLines={1}>
                                 {subtitle}
@@ -782,14 +776,9 @@ const styles = StyleSheet.create({
     callButtons: { flexDirection: 'row', gap: 6 },
     callButton: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
     callButtonText: { fontSize: 13, fontWeight: '600' },
-    titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, overflow: 'hidden' },
-    headerTitle: { flexShrink: 1, fontSize: 18, fontWeight: '600' },
-    // A product's label gives way before the name does: it shrinks first and is cut, never wider than about half the
-    // row, and goes altogether where the name needs the whole row.
+    headerTitle: { fontSize: 18, fontWeight: '600' },
+    // A product's label, drawn by `NameWithLabel`, which decides how it gives way to the name.
     label: {
-        flexShrink: 100,
-        minWidth: 0,
-        maxWidth: '45%',
         fontSize: 12,
         fontWeight: '500',
         paddingHorizontal: 8,

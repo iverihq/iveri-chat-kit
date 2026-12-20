@@ -15,7 +15,7 @@ import {
 import { ChatAvatar } from './ChatAvatar.js';
 import { ConversationMenu } from './ConversationMenu.js';
 import { MuteIcon, PinIcon } from './icons.js';
-import { cn, FOCUS_RING, LABEL_BADGE, NAME_BESIDE_LABEL } from './style.js';
+import { cn, FOCUS_RING, LABEL_BADGE, LABEL_ROW, NAME_BESIDE_LABEL } from './style.js';
 
 export interface InboxRowProps {
     conversation: ChatConversationSummary;
@@ -77,18 +77,22 @@ export function InboxRow({
                 <ChatAvatar name={heading.title} image={heading.avatar} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex min-w-0 items-baseline gap-2 overflow-hidden">
-                        <span
-                            className={cn(
-                                'truncate text-body text-chat-ink',
-                                NAME_BESIDE_LABEL,
-                                isUnread ? 'font-semibold' : 'font-medium',
+                        <span className={cn(LABEL_ROW, 'flex-1 items-baseline')}>
+                            <span
+                                className={cn(
+                                    'truncate text-body text-chat-ink',
+                                    NAME_BESIDE_LABEL,
+                                    isUnread ? 'font-semibold' : 'font-medium',
+                                )}
+                            >
+                                {heading.title}
+                            </span>
+                            {heading.label !== null && (
+                                <span title={heading.label} className={cn(LABEL_BADGE, 'text-caption text-chat-muted')}>
+                                    {heading.label}
+                                </span>
                             )}
-                        >
-                            {heading.title}
                         </span>
-                        {heading.label !== null && (
-                            <span className={cn(LABEL_BADGE, 'text-caption text-chat-muted')}>{heading.label}</span>
-                        )}
                         <span
                             className={cn(
                                 // Hidden while the menu button shows in its place, as the badges are, so neither

@@ -8,9 +8,10 @@ import { conversation, keyTranslate, ME, message, NINO, GIORGI, ownMessage, part
 import { calendarDaysBetween } from './calendar.js';
 import { lastMessageExcerpt, systemNoticeText } from './excerpt.js';
 import { formatByteSize, formatUnreadBadge } from './format-number.js';
+import { LABEL_MIN_PX, LABEL_ROW_MIN_PX, labelFitsBeside } from './label-fit.js';
 import { linkify } from './linkify.js';
 import { groupMessages } from './message-groups.js';
-import { messagePermissions } from './message-permissions.js';
+import { isReadOnlyConversation, messagePermissions } from './message-permissions.js';
 import { replaceRange, windowFromPage } from './message-window.js';
 import { firstUnreadKey, initialsOf, personName, senderNameOf, typingText } from './people.js';
 import { conversationHeading, productText } from './product-text.js';
@@ -667,6 +668,54 @@ describe('message permissions', () => {
             canReply: false,
             canReact: false,
         });
+    });
+
+    it.each([ChatRefusal.CLOSED, ChatRefusal.NOT_WRITABLE, ChatRefusal.NOT_A_PARTICIPANT, ChatRefusal.SUSPENDED])(
+        'offers only what leaves the record as it was in a conversation read-only because %s',
+        (refusal) => {
+            const readOnly = conversation({ canSend: false, refusal, canPinMessages: false });
+
+            expect(isReadOnlyConversation(readOnly)).toBe(true);
+            expect(messagePermissions(ownMessage({ sentAt: '2026-11-11T11:00:00.000Z' }), readOnly, NOW)).toEqual({
+                canReply: false,
+                canReact: false,
+                canCopy: true,
+                canEdit: false,
+                canDeleteForEveryone: false,
+                canDeleteForMe: true,
+                canReport: false,
+                canPin: false,
+                canForward: true,
+                canStar: true,
+            });
+            expect(messagePermissions(message(), readOnly, NOW)).toMatchObject({ canReport: true, canStar: true });
+        },
+    );
+
+    it('keeps a delete for everyone where sending is only paused, but not an edit, as chat-api decides', () => {
+        const fresh = ownMessage({ sentAt: '2026-11-11T11:00:00.000Z' });
+
+        for (const refusal of [ChatRefusal.BLOCKED, ChatRefusal.REQUEST_PENDING, ChatRefusal.ADMINS_ONLY]) {
+            const paused = conversation({ canSend: false, refusal });
+
+            expect(isReadOnlyConversation(paused)).toBe(false);
+            expect(messagePermissions(fresh, paused, NOW)).toMatchObject({
+                canEdit: false,
+                canDeleteForEveryone: true,
+            });
+        }
+        // An older chat-api sends no refusal: nothing is taken away beyond what canSend already decides.
+        expect(isReadOnlyConversation({})).toBe(false);
+    });
+});
+
+describe('a product label beside a name on a phone', () => {
+    it('is drawn only where the name keeps 120px beside a readable label, and never before the row is measured', () => {
+        expect(LABEL_ROW_MIN_PX).toBe(120 + 8 + LABEL_MIN_PX);
+        expect(labelFitsBeside(null)).toBe(false);
+        expect(labelFitsBeside(95)).toBe(false);
+        expect(labelFitsBeside(LABEL_ROW_MIN_PX - 1)).toBe(false);
+        expect(labelFitsBeside(LABEL_ROW_MIN_PX)).toBe(true);
     });
 });
 

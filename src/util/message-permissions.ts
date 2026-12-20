@@ -23,9 +23,12 @@ export interface ChatMessagePermissions {
     canReply: boolean;
     canReact: boolean;
     canCopy: boolean;
-    /** Author only, text only, within `CHAT_EDIT_WINDOW_HOURS`. */
+    /** Author only, text only, within `CHAT_EDIT_WINDOW_HOURS`, and only where I may send now (`chat-api` asks the same). */
     canEdit: boolean;
-    /** The author within `CHAT_DELETE_WINDOW_HOURS`, or a group's owner or admin at any time. */
+    /**
+     * The author within `CHAT_DELETE_WINDOW_HOURS`, or a group's owner or admin at any time, never in a read-only
+     * conversation (`isReadOnlyConversation`): what was said there stays as it was for everybody.
+     */
     canDeleteForEveryone: boolean;
     canDeleteForMe: boolean;
     /** Never one's own message, never a notice. */
@@ -49,6 +52,27 @@ const FORWARDABLE_KINDS: ReadonlySet<ChatMessageKind> = new Set([
     ChatMessageKind.VOICE,
 ]);
 
+/**
+ * The refusals that make a conversation read-only to me: its product closed it, its writing window passed, I left it,
+ * or my account is suspended. A block, a request still waiting or a group only its admins write in only pause sending,
+ * and leave my own words mine to take back. The same set as `chat-api`'s `isReadOnlyRefusal`.
+ */
+const READ_ONLY_REFUSALS: ReadonlySet<ChatRefusal> = new Set([
+    ChatRefusal.SUSPENDED,
+    ChatRefusal.NOT_A_PARTICIPANT,
+    ChatRefusal.CLOSED,
+    ChatRefusal.NOT_WRITABLE,
+]);
+
+/** Whether nothing I wrote here may change for everybody any more. A `chat-api` that sends no `refusal` reads as not. */
+export function isReadOnlyConversation(conversation: Partial<Pick<ChatConversation, 'refusal'>>): boolean {
+    return (
+        conversation.refusal !== undefined &&
+        conversation.refusal !== null &&
+        READ_ONLY_REFUSALS.has(conversation.refusal)
+    );
+}
+
 /** Whether a conversation is one a message may be forwarded from or into. */
 export function isForwardable(conversation: Pick<ChatConversation, 'kind'>): boolean {
     return conversation.kind === ChatConversationKind.DIRECT || conversation.kind === ChatConversationKind.GROUP;
@@ -62,6 +86,7 @@ export function messagePermissions(
 ): ChatMessagePermissions {
     const isSystem = message.systemKey !== null;
     const isLive = !message.isDeleted && !isSystem;
+    const isReadOnly = isReadOnlyConversation(conversation);
     const hasText = message.body !== null && message.body.length > 0;
     const moderatesGroup =
         conversation.kind === ChatConversationKind.GROUP &&
@@ -77,9 +102,12 @@ export function messagePermissions(
             message.isOwn &&
             hasText &&
             message.kind === ChatMessageKind.TEXT &&
+            conversation.canSend &&
             within(message, CHAT_EDIT_WINDOW_HOURS, now),
         canDeleteForEveryone:
-            isLive && ((message.isOwn && within(message, CHAT_DELETE_WINDOW_HOURS, now)) || moderatesGroup),
+            isLive &&
+            !isReadOnly &&
+            ((message.isOwn && within(message, CHAT_DELETE_WINDOW_HOURS, now)) || moderatesGroup),
         canDeleteForMe: !isSystem,
         canReport: isLive && !message.isOwn,
         canPin: isLive && conversation.canPinMessages === true,

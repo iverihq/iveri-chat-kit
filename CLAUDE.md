@@ -368,3 +368,28 @@ contracts, or an older chat-api, draws exactly what it drew before.
 - **An open menu closes when the window changes size, and when the thread scrolls its trigger out of sight**; any other
   scroll places it again. Found walking chat-web: shrinking the window left a menu pointing at a message gone behind
   the composer.
+
+## Read-only conversations, a tap on a phone, and labels that fit (2026-12-20)
+
+Three defects seen in rounds 14 and 15; chat-api #35 alongside.
+
+- **A read-only conversation offers nothing that changes the record** (`isReadOnlyConversation`): once its product
+  closed it, its window passed, I left it or my account is suspended (`refusal` `closed`, `not-writable`,
+  `not-a-participant`, `suspended`), my own message has no Edit and no "Delete for everyone", on the web menu and the
+  phone sheet alike. Copy, Star, Forward (where the conversation is forwardable), Report and Delete for me stay. A block,
+  a request still waiting or an admins-only group only pause sending: Delete for everyone stays there, as chat-api
+  allows. **Edit now also needs `canSend`**, because chat-api's edit asks exactly that; before, a blocked or admins-only
+  member was offered an Edit the server refused. A `chat-api` that sends no `refusal` reads as not read-only.
+- **A tap shows a message's toolbar where nothing can hover** (`MessageBubble`): a press from a finger or a pen, or any
+  pointer where `(hover: none)` matches (never the user agent), that neither moved past 4px nor became the long press
+  toggles the toolbar; a press anywhere outside the message hides it, so only the message last tapped shows one. A tap
+  on a link, a photo, a vote, a quote or the toolbar itself does what it does. A mouse still hovers, and focus still
+  shows it, unchanged. The browser pane's touch emulation sends `mouse` pointer events with `(hover: none)`, which is
+  why the media query is part of the rule.
+- **A label is drawn readable or not at all.** `LABEL_ROW` (`@container`) holds the name and the badge only; the badge
+  (`LABEL_BADGE`) never shrinks below 3.5rem and is hidden by a container query where the row is under 11.5rem (the
+  name's 7.5rem, the gap and the 3.5rem). Shrunk to nothing, a pill was its own padding, a 16px coloured sliver
+  (measured in chat-web's header at 375: the row is 175px, so the badge is now not drawn and the name keeps its
+  width). Inbox and starred rows wrap the name and badge in `LABEL_ROW` and keep the time outside it, or the
+  container would count the time. The phone screens draw the pair through `NameWithLabel`, which measures its row
+  (`labelFitsBeside`, the same numbers in px) and draws no label until the row is measured.
