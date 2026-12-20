@@ -7,7 +7,7 @@ import { useStarMessage, useStarredMessages } from '../query/index.js';
 import { formatInboxTime, starredExcerpt, starredHeading } from '../util/index.js';
 
 import { StarFilledIcon } from './icons.js';
-import { cn, FOCUS_RING, ICON_BUTTON, LABEL_BADGE, NAME_BESIDE_LABEL, QUIET_BUTTON } from './style.js';
+import { cn, FOCUS_RING, ICON_BUTTON, LABEL_BADGE, LABEL_ROW, NAME_BESIDE_LABEL, QUIET_BUTTON } from './style.js';
 
 export interface StarredListProps {
     onOpen: (entry: ChatStarredMessage) => void;
@@ -39,12 +39,16 @@ function StarredRow({
                 )}
             >
                 <span className="flex min-w-0 items-baseline gap-2 overflow-hidden">
-                    <span className={cn('truncate text-label font-semibold text-chat-ink', NAME_BESIDE_LABEL)}>
-                        {heading.title}
+                    <span className={cn(LABEL_ROW, 'flex-1 items-baseline')}>
+                        <span className={cn('truncate text-label font-semibold text-chat-ink', NAME_BESIDE_LABEL)}>
+                            {heading.title}
+                        </span>
+                        {heading.label !== null && (
+                            <span title={heading.label} className={cn(LABEL_BADGE, 'text-caption text-chat-muted')}>
+                                {heading.label}
+                            </span>
+                        )}
                     </span>
-                    {heading.label !== null && (
-                        <span className={cn(LABEL_BADGE, 'text-caption text-chat-muted')}>{heading.label}</span>
-                    )}
                     <span className="ms-auto shrink-0 text-caption text-chat-faint tabular-nums">
                         {formatInboxTime(entry.sentAt, translate, { locale, timeZone, now })}
                     </span>

@@ -8,7 +8,7 @@ import type {
     ChatReplyPreview,
 } from '@iveri/contracts/chat';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { ChatDeleteScope } from '../client/index.js';
 import { useChatContext, useChatText } from '../provider/index.js';
@@ -52,6 +52,22 @@ const OTHER_CORNERS: Record<BubblePosition, string> = {
 };
 
 const LONG_PRESS_MS = 450;
+
+/** A press that moves further than this is a scroll, not a tap or a long press. */
+const PRESS_SLOP_PX = 4;
+
+/** What a tap on a message leaves alone: it already does something of its own (a link, a photo, a vote, a quote). */
+const OWN_TAP_TARGETS = 'a, button, input, textarea, select, audio, video, [role="button"], [contenteditable="true"]';
+
+/**
+ * Whether a press comes from a pointer that cannot hover, which is what a tap stands in for: a finger or a pen, or any
+ * pointer on a screen that has no hover at all. A mouse keeps hovering, as it always did.
+ */
+function pressCannotHover(pointerType: string): boolean {
+    if (pointerType === 'touch' || pointerType === 'pen') return true;
+
+    return typeof window.matchMedia === 'function' && window.matchMedia('(hover: none)').matches;
+}
 
 /** Where the actions toolbar sits: beside the bubble when there is room, else above it, else below it. */
 type ToolbarSide = 'beside' | 'above' | 'below';
@@ -182,7 +198,11 @@ export function MessageBubble({
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isShowingReactors, setIsShowingReactors] = useState(false);
     const [toolbarSide, setToolbarSide] = useState<ToolbarSide>('beside');
+    // Where a finger cannot hover, a tap shows the toolbar and a tap anywhere else hides it again.
+    const [isRevealed, setIsRevealed] = useState(false);
     const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const isTapping = useRef(false);
+    const root = useRef<HTMLDivElement>(null);
     const bubble = useRef<HTMLDivElement>(null);
     const toolbar = useRef<HTMLDivElement>(null);
 
@@ -221,20 +241,47 @@ export function MessageBubble({
     };
 
     const openMenu = (): void => {
+        isTapping.current = false;
         placeToolbar();
         setIsMenuOpen(true);
     };
 
     const cancelPress = (): void => {
+        isTapping.current = false;
         if (pressTimer.current !== null) clearTimeout(pressTimer.current);
         pressTimer.current = null;
     };
 
     const onPointerDown = (event: ReactPointerEvent): void => {
-        if (event.pointerType !== 'touch' || permissions === null) return;
+        if (permissions === null || !pressCannotHover(event.pointerType)) return;
         cancelPress();
-        pressTimer.current = setTimeout(openMenu, LONG_PRESS_MS);
+        isTapping.current = true;
+        if (event.pointerType === 'touch') pressTimer.current = setTimeout(openMenu, LONG_PRESS_MS);
     };
+
+    const onPointerUp = (event: ReactPointerEvent): void => {
+        const wasTap = isTapping.current;
+        cancelPress();
+        if (!wasTap || isDeleted) return;
+        const target = event.target as Element;
+        // A press on the toolbar is the toolbar's own; a link, a photo or a vote does what it does.
+        if (toolbar.current?.contains(target) === true || target.closest(OWN_TAP_TARGETS) !== null) return;
+        if (!isRevealed) placeToolbar();
+        setIsRevealed(!isRevealed);
+    };
+
+    // A press anywhere outside this message hides its toolbar, so only the message last tapped shows one.
+    useEffect(() => {
+        if (!isRevealed) return undefined;
+        const hide = (event: PointerEvent): void => {
+            if (root.current !== null && !root.current.contains(event.target as Node)) setIsRevealed(false);
+        };
+        document.addEventListener('pointerdown', hide, true);
+
+        return (): void => {
+            document.removeEventListener('pointerdown', hide, true);
+        };
+    }, [isRevealed]);
 
     const meta = (
         <span
@@ -260,7 +307,9 @@ export function MessageBubble({
 
     return (
         <div
+            ref={root}
             data-seq={message?.seq}
+            data-revealed={isRevealed ? 'true' : undefined}
             data-message-id={message?.id}
             className={cn(
                 'group/message relative flex w-fit max-w-full flex-col',
@@ -274,10 +323,14 @@ export function MessageBubble({
             onPointerEnter={placeToolbar}
             onFocus={placeToolbar}
             onPointerDown={onPointerDown}
-            onPointerUp={cancelPress}
+            onPointerUp={onPointerUp}
+            onPointerCancel={cancelPress}
             onPointerLeave={cancelPress}
             onPointerMove={(event) => {
-                if (event.pointerType === 'touch' && (Math.abs(event.movementX) > 4 || Math.abs(event.movementY) > 4)) {
+                if (
+                    event.pointerType !== 'mouse' &&
+                    (Math.abs(event.movementX) > PRESS_SLOP_PX || Math.abs(event.movementY) > PRESS_SLOP_PX)
+                ) {
                     cancelPress();
                 }
             }}
@@ -349,7 +402,7 @@ export function MessageBubble({
                                 cn('top-1/2 -translate-y-1/2', isOwn ? 'end-full pe-2' : 'start-full ps-2'),
                             toolbarSide === 'above' && cn('bottom-full pb-1', isOwn ? 'end-0' : 'start-0'),
                             toolbarSide === 'below' && cn('top-full pt-1', isOwn ? 'end-0' : 'start-0'),
-                            isMenuOpen
+                            isMenuOpen || isRevealed
                                 ? 'z-30 opacity-100'
                                 : 'pointer-events-none opacity-0 group-focus-within/message:pointer-events-auto group-focus-within/message:opacity-100 [@media(hover:hover)]:group-hover/message:pointer-events-auto [@media(hover:hover)]:group-hover/message:opacity-100',
                         )}

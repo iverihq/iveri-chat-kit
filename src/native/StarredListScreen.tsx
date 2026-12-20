@@ -7,6 +7,7 @@ import { useStarMessage, useStarredMessages } from '../query/index.js';
 import { formatInboxTime, starredExcerpt, starredHeading } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { NameWithLabel } from './NameWithLabel.js';
 import { useChatNative } from './native-context.js';
 
 function StarredRow({
@@ -34,14 +35,13 @@ function StarredRow({
                 style={({ pressed }) => [styles.body, pressed && { backgroundColor: c.raised }]}
             >
                 <View style={styles.line}>
-                    <ChatText numberOfLines={1} style={[styles.title, { color: c.ink }]}>
-                        {title}
-                    </ChatText>
-                    {heading.label !== null && (
-                        <ChatText numberOfLines={1} style={[styles.caption, styles.label, { color: c.muted }]}>
-                            {heading.label}
-                        </ChatText>
-                    )}
+                    <NameWithLabel
+                        name={title}
+                        label={heading.label}
+                        nameStyle={[styles.title, { color: c.ink }]}
+                        labelStyle={[styles.caption, { color: c.muted }]}
+                        style={styles.nameRow}
+                    />
                     <ChatText style={[styles.caption, styles.time, { color: c.faint }]}>
                         {formatInboxTime(entry.sentAt, translate, { locale, timeZone, now })}
                     </ChatText>
@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
     caption: { fontSize: 12 },
     time: { marginLeft: 'auto' },
     // Gives way before the name, as the inbox row's label does.
-    label: { flexShrink: 100, minWidth: 0, maxWidth: '45%' },
+    nameRow: { flex: 1 },
     excerpt: { fontSize: 14 },
     star: { paddingHorizontal: 14, paddingVertical: 12 },
     center: { marginTop: 48 },
