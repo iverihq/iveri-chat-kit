@@ -9,6 +9,7 @@ export * from './ChatThread.js';
 export * from './ConfirmDialog.js';
 export * from './ConversationMenu.js';
 export * from './GroupInfo.js';
+export * from './JoinRequests.js';
 export * from './MessageActions.js';
 export * from './MessageBubble.js';
 export * from './PersonPicker.js';

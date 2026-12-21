@@ -35,6 +35,7 @@ export function createHarness(
         showWhoReacted?: boolean;
         allowSharedMedia?: boolean;
         allowScheduledMessages?: boolean;
+        allowJoinApproval?: boolean;
     } = {},
 ): TestHarness {
     const stub = createFetchStub();
@@ -64,6 +65,7 @@ export function createHarness(
                 showWhoReacted={options.showWhoReacted}
                 allowSharedMedia={options.allowSharedMedia}
                 allowScheduledMessages={options.allowScheduledMessages}
+                allowJoinApproval={options.allowJoinApproval}
                 {...(options.currentUserId === 'omit' ? {} : { currentUserId: options.currentUserId ?? ME })}
             >
                 {children}

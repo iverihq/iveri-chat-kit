@@ -43,7 +43,7 @@ function Row({
     onLongPress: () => void;
 }>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId, allowScheduledMessages } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowScheduledMessages, allowJoinApproval } = useChatContext();
     const { theme } = useChatNative();
     const c = theme.color;
     const heading = conversationHeading(conversation, translate);
@@ -55,9 +55,12 @@ function Row({
     const failedCount = allowScheduledMessages ? scheduledCounts(conversation).failed : 0;
     const failedText = failedCount > 0 ? t('chat.schedule.bar-failed', { count: failedCount }) : null;
     const draftText = inboxDraftText(conversation);
+    const waitingToJoin = allowJoinApproval ? (conversation.joinRequestCount ?? 0) : 0;
+    const waitingText = waitingToJoin > 0 ? t('chat.group.join-waiting', { count: waitingToJoin }) : '';
     const excerpt = lastMessageExcerpt(conversation.lastMessage, translate, {
         // A sender's name only helps where more than two people talk: in a ride's chat it is the title already.
         isGroup: conversation.isGroup || conversation.memberCount > 2,
+        isSelf: conversation.isSelf,
         myUserId: currentUserId,
     });
 
@@ -69,6 +72,7 @@ function Row({
                 failedText ?? (draftText === null ? excerpt : `${t('chat.inbox.draft')} ${draftText}`),
                 badge.length > 0 ? t('chat.inbox.unread', { count: conversation.unreadCount }) : '',
                 isMarked ? t('chat.inbox.marked-unread') : '',
+                waitingText,
             ]
                 .filter((part) => part.length > 0)
                 .join('. ')}
@@ -78,7 +82,9 @@ function Row({
         >
             {heading.avatar === null ? (
                 <View style={[styles.avatar, { backgroundColor: c.accentSoft, borderColor: c.accentLine }]}>
-                    <ChatText style={{ color: c.accent, fontWeight: '600' }}>{initialsOf(heading.title)}</ChatText>
+                    <ChatText style={{ color: c.accent, fontWeight: '600' }}>
+                        {heading.isSelf === true ? '✎' : initialsOf(heading.title)}
+                    </ChatText>
                 </View>
             ) : (
                 <Image
@@ -104,6 +110,11 @@ function Row({
                 {heading.subtitle !== null && (
                     <ChatText style={[styles.caption, { color: c.muted }]} numberOfLines={1}>
                         {heading.subtitle}
+                    </ChatText>
+                )}
+                {waitingText.length > 0 && (
+                    <ChatText style={[styles.caption, { color: c.accent, fontWeight: '600' }]} numberOfLines={1}>
+                        {waitingText}
                     </ChatText>
                 )}
                 <View style={styles.line}>

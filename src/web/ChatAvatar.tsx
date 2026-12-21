@@ -3,6 +3,7 @@ import type { ChatImage } from '@iveri/contracts/chat';
 
 import { initialsOf } from '../util/index.js';
 
+import { NoteIcon } from './icons.js';
 import { cn } from './style.js';
 
 const SIZE_CLASS = {
@@ -18,6 +19,8 @@ export interface ChatAvatarProps {
     image?: Nullable<ChatImage>;
     size?: keyof typeof SIZE_CLASS;
     className?: string;
+    /** My notes to myself: a note stands where a face would. */
+    isSelf?: boolean;
 }
 
 /**
@@ -27,7 +30,13 @@ export interface ChatAvatarProps {
  * **One colour for everybody**, as `@iveri/react-kit`'s `Avatar`: tinting by a hash of the name spends
  * the product's accent on decoration. Recognition comes from the initials and a real photograph.
  */
-export function ChatAvatar({ name, image, size = 'md', className }: Readonly<ChatAvatarProps>): React.JSX.Element {
+export function ChatAvatar({
+    name,
+    image,
+    size = 'md',
+    className,
+    isSelf,
+}: Readonly<ChatAvatarProps>): React.JSX.Element {
     const shell = cn(
         'inline-flex shrink-0 select-none items-center justify-center overflow-hidden rounded-full',
         'ring-1 ring-inset ring-chat-accent-line',
@@ -54,7 +63,7 @@ export function ChatAvatar({ name, image, size = 'md', className }: Readonly<Cha
             title={name}
             className={cn(shell, 'bg-chat-accent-soft font-semibold text-chat-accent')}
         >
-            {initialsOf(name)}
+            {isSelf === true ? <NoteIcon className="h-[45%] w-[45%]" /> : initialsOf(name)}
         </span>
     );
 }

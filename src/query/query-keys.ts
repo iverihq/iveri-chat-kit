@@ -47,5 +47,8 @@ export const chatQueryKeys = {
     sharedMedia: (conversationId: UUID, kind: ChatAttachmentKind) =>
         [ROOT, 'shared-media', conversationId, kind] as const,
     scheduled: (conversationId: UUID) => [ROOT, 'scheduled', conversationId] as const,
+    /** Every group's waiting list, for invalidating them all at once. */
+    joinRequestsAll: () => [ROOT, 'join-requests'] as const,
+    joinRequests: (conversationId: UUID) => [ROOT, 'join-requests', conversationId] as const,
     starred: (product: Maybe<string>) => [ROOT, 'starred', product ?? null] as const,
 };

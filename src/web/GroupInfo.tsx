@@ -40,6 +40,7 @@ import {
     PersonAddIcon,
     PhotoIcon,
 } from './icons.js';
+import { JoinRequestList } from './JoinRequests.js';
 import { PersonPicker } from './PersonPicker.js';
 import { ReportDialog } from './ReportDialog.js';
 import { SharedMediaPanel } from './SharedMediaPanel.js';
@@ -90,7 +91,7 @@ export function GroupInfo({
     onOpenMessage,
 }: Readonly<GroupInfoProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, allowSharedMedia } = useChatContext();
+    const { translate, locale, timeZone, allowSharedMedia, allowJoinApproval } = useChatContext();
     const now = useNow();
     const conversation = useConversation(conversationId);
     const profile = useChatProfile();
@@ -230,7 +231,7 @@ export function GroupInfo({
 
             <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-5">
                 <div className="flex flex-col items-center gap-2 text-center">
-                    <ChatAvatar name={heading.title} image={heading.avatar} size="lg" />
+                    <ChatAvatar name={heading.title} image={heading.avatar} isSelf={heading.isSelf} size="lg" />
                     {renaming === null ? (
                         <div className="flex items-center gap-1">
                             <p className="font-chat-display text-h2 font-bold text-chat-ink">{heading.title}</p>
@@ -276,6 +277,7 @@ export function GroupInfo({
                     )}
                     {heading.label !== null && <p className="text-small text-chat-ink-soft">{heading.label}</p>}
                     {heading.subtitle !== null && <p className="text-small text-chat-muted">{heading.subtitle}</p>}
+                    {heading.isSelf === true && <p className="text-small text-chat-muted">{t('chat.self.subtitle')}</p>}
                     {isDirect && other?.handle !== null && other?.handle !== undefined && (
                         <p className="text-small text-chat-muted">@{other.handle}</p>
                     )}
@@ -368,6 +370,30 @@ export function GroupInfo({
                     </section>
                 )}
 
+                {/* Whoever waits comes first: they are the one thing here that needs an answer. */}
+                {allowJoinApproval && manages && <JoinRequestList conversationId={conversationId} />}
+
+                {allowJoinApproval && manages && data.joinApproval !== undefined && (
+                    <label className="flex cursor-pointer items-start gap-3 rounded-chat-card border border-chat-line bg-chat-canvas p-3">
+                        <input
+                            type="checkbox"
+                            checked={data.joinApproval}
+                            onChange={(event) => {
+                                attempt(
+                                    updateGroup.mutateAsync({ conversationId, joinApproval: event.target.checked }),
+                                );
+                            }}
+                            className={cn('mt-0.5 h-4.5 w-4.5 accent-chat-accent', FOCUS_RING)}
+                        />
+                        <span className="flex flex-col gap-0.5">
+                            <span className="text-label font-semibold text-chat-ink">
+                                {t('chat.group.join-approval')}
+                            </span>
+                            <span className="text-caption text-chat-muted">{t('chat.group.join-approval-hint')}</span>
+                        </span>
+                    </label>
+                )}
+
                 {isGroup && manages && (
                     <label className="flex cursor-pointer items-start gap-3 rounded-chat-card border border-chat-line bg-chat-canvas p-3">
                         <input
@@ -435,7 +461,13 @@ export function GroupInfo({
                             <LinkIcon className="h-4.5 w-4.5 text-chat-muted" />
                             {t('chat.group.invite')}
                         </h3>
-                        <p className="text-caption text-chat-muted">{t('chat.group.invite-hint')}</p>
+                        <p className="text-caption text-chat-muted">
+                            {t(
+                                allowJoinApproval && data.joinApproval === true
+                                    ? 'chat.group.join-approval-hint'
+                                    : 'chat.group.invite-hint',
+                            )}
+                        </p>
                         <code className="truncate rounded-chat-control bg-chat-surface px-2.5 py-1.5 font-mono text-small text-chat-ink-soft">
                             {inviteLink}
                         </code>

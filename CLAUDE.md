@@ -426,3 +426,16 @@ are chat-api's; the kit draws them.
   have been invited to …", what accepting does and how to turn it down, where it had said the group "would like to talk
   to you". The phone thread had no banner at all and now draws the same one.
 - **Not seen on a phone**: the native screens are proven in specs and in an app's browser export only.
+
+## Notes to myself, and approving who joins a group (2026-12-22)
+
+`@iveri/contracts` 0.222.0 (peer floor raised to it: `isSelf`, `joinApproval` and the nullable `conversationId`).
+
+- **`isSelf` decides everything about the notes**, never "a direct conversation with no `other`": an erased person's
+  conversation can look like that too. The heading (`conversationHeading`), the empty thread, a search hit and the inbox
+  line without "You:" all read it, and the words are the kit's (`chat.self.*`), since the server has no name to give.
+  It is not behind an option: nothing makes such a conversation unless the app offers `useOpenNotes`.
+- **`allowJoinApproval` is an option, off by default**, for the reason the stars are. The setting, the waiting list and
+  the bar over the thread are drawn only with it, and the list is only asked for by somebody who `manages` the group.
+- **The waiting list is read again after every answer, a refused one included**: two admins answer the same person, and
+  the slower one must not keep a row that can no longer be answered. A conversation frame refreshes it as well.

@@ -58,11 +58,13 @@ export function ThreadHeader({
 
     const subtitle =
         heading.subtitle ??
-        (conversation.isGroup
-            ? t('chat.thread.members', { count: conversation.memberCount })
-            : heading.lastActiveAt !== null
-              ? formatLastActive(heading.lastActiveAt, translate, { locale, timeZone, now })
-              : null);
+        (heading.isSelf === true
+            ? t('chat.self.subtitle')
+            : conversation.isGroup
+              ? t('chat.thread.members', { count: conversation.memberCount })
+              : heading.lastActiveAt !== null
+                ? formatLastActive(heading.lastActiveAt, translate, { locale, timeZone, now })
+                : null);
 
     const personItems: ChatMenuItem[] =
         isNetworkDirect && other !== null && !other.isErased
@@ -90,7 +92,13 @@ export function ThreadHeader({
 
     const identity = (
         <>
-            <ChatAvatar name={heading.title} image={heading.avatar} size="sm" className="h-10 w-10" />
+            <ChatAvatar
+                name={heading.title}
+                image={heading.avatar}
+                isSelf={heading.isSelf}
+                size="sm"
+                className="h-10 w-10"
+            />
             <span className="flex min-w-0 flex-1 flex-col">
                 <span className={cn(LABEL_ROW, 'items-center')}>
                     <span

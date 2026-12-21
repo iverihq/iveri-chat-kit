@@ -16,6 +16,7 @@ import type {
     ChatInboxFolder,
     ChatInboxPage,
     ChatInvitationPreview,
+    ChatJoinRequest,
     ChatMessage,
     ChatMessagePage,
     ChatMessageReactors,
@@ -196,12 +197,17 @@ export interface ChatClient {
     block(userId: UUID): Promise<void>;
     unblock(userId: UUID): Promise<void>;
     getInvitation(code: string, options?: ChatRequestOptions): Promise<ChatInvitationPreview>;
+    /** `conversationId` is null when the group lets people in one by one and I now wait. */
     acceptInvitation(code: string): Promise<AcceptChatInvitationResponse>;
+    /** Takes back my asking to join a group. */
+    withdrawInvitation(code: string): Promise<void>;
 
     listConversations(params: ListConversationsParams, options?: ChatRequestOptions): Promise<ChatInboxPage>;
     getConversationByContext(context: ChatContextRef, options?: ChatRequestOptions): Promise<ChatConversation>;
     getConversation(conversationId: UUID, options?: ChatRequestOptions): Promise<ChatConversation>;
     startDirect(body: StartDirectChatRequest): Promise<ChatConversation>;
+    /** Opens my notes to myself, making them the first time. Network only. */
+    openNotes(): Promise<ChatConversation>;
     createGroup(body: CreateGroupChatRequest): Promise<ChatConversation>;
     updateGroup(conversationId: UUID, body: UpdateGroupChatRequest): Promise<ChatConversation>;
     addMembers(conversationId: UUID, body: AddChatMembersRequest): Promise<ChatConversation>;
@@ -209,6 +215,10 @@ export interface ChatClient {
     removeMember(conversationId: UUID, userId: UUID): Promise<ChatConversation>;
     leave(conversationId: UUID): Promise<void>;
     resetGroupInvite(conversationId: UUID): Promise<ChatConversation>;
+    /** Who waits to be let into a group, longest first. Owners and admins. */
+    listJoinRequests(conversationId: UUID, options?: ChatRequestOptions): Promise<ChatJoinRequest[]>;
+    approveJoinRequest(conversationId: UUID, userId: UUID): Promise<ChatConversation>;
+    declineJoinRequest(conversationId: UUID, userId: UUID): Promise<ChatConversation>;
     updateMySettings(conversationId: UUID, body: UpdateMyChatSettingsRequest): Promise<ChatConversationSummary>;
     accept(conversationId: UUID): Promise<ChatConversationSummary>;
     markRead(conversationId: UUID, body: MarkChatReadRequest): Promise<void>;

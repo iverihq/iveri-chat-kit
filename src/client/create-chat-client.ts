@@ -244,6 +244,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         unblock: (userId) => request({ method: 'DELETE', path: `/blocks/${encode(userId)}` }),
         getInvitation: (code, opts) => get(`/invitations/${encode(code)}`, undefined, opts),
         acceptInvitation: (code) => request({ method: 'POST', path: `/invitations/${encode(code)}/accept` }),
+        withdrawInvitation: (code) => request({ method: 'DELETE', path: `/invitations/${encode(code)}/accept` }),
 
         listConversations: (params, opts) =>
             get(
@@ -255,6 +256,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
             get('/conversations/by-context', { product: context.product, type: context.type, id: context.id }, opts),
         getConversation: (id, opts) => get(`/conversations/${encode(id)}`, undefined, opts),
         startDirect: (body) => request({ method: 'POST', path: '/conversations/direct', body }),
+        openNotes: () => request({ method: 'POST', path: '/conversations/self' }),
         createGroup: (body) => request({ method: 'POST', path: '/conversations/group', body }),
         updateGroup: (id, body) => request({ method: 'PATCH', path: `/conversations/${encode(id)}`, body }),
         addMembers: (id, body) => request({ method: 'POST', path: `/conversations/${encode(id)}/members`, body }),
@@ -264,6 +266,11 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
             request({ method: 'DELETE', path: `/conversations/${encode(id)}/members/${encode(userId)}` }),
         leave: (id) => request({ method: 'POST', path: `/conversations/${encode(id)}/leave` }),
         resetGroupInvite: (id) => request({ method: 'POST', path: `/conversations/${encode(id)}/invite-code/reset` }),
+        listJoinRequests: (id, opts) => get(`/conversations/${encode(id)}/join-requests`, {}, opts),
+        approveJoinRequest: (id, userId) =>
+            request({ method: 'POST', path: `/conversations/${encode(id)}/join-requests/${encode(userId)}/approve` }),
+        declineJoinRequest: (id, userId) =>
+            request({ method: 'DELETE', path: `/conversations/${encode(id)}/join-requests/${encode(userId)}` }),
         updateMySettings: (id, body) => request({ method: 'PATCH', path: `/conversations/${encode(id)}/me`, body }),
         accept: (id) => request({ method: 'POST', path: `/conversations/${encode(id)}/accept` }),
         markRead: (id, body) => request({ method: 'POST', path: `/conversations/${encode(id)}/read`, body }),

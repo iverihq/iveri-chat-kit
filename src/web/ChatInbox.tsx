@@ -206,7 +206,9 @@ function ChatInboxView({
                                         >
                                             <span className="flex items-baseline gap-2">
                                                 <span className="truncate text-label font-semibold text-chat-ink">
-                                                    {productText(hit.conversationTitle, translate)}
+                                                    {hit.isSelf === true
+                                                        ? t('chat.self.title')
+                                                        : productText(hit.conversationTitle, translate)}
                                                 </span>
                                                 <span className="ms-auto shrink-0 text-caption text-chat-faint tabular-nums">
                                                     {formatInboxTime(hit.sentAt, translate, { locale, timeZone, now })}

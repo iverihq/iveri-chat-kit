@@ -20,6 +20,7 @@ import { conversationHeading, describeError, requestBanner, type ChatMessageWind
 import { CallBanner } from './CallBanner.js';
 import { ChatComposer, type ChatComposerProps, type ComposerMode } from './ChatComposer.js';
 import { ChatThemeScope } from './ChatThemeScope.js';
+import { JoinRequestBar } from './JoinRequests.js';
 import { Lightbox } from './Lightbox.js';
 import { MessageList } from './MessageList.js';
 import { PinnedBar } from './PinnedBar.js';
@@ -237,6 +238,8 @@ function ChatThreadView({
             )}
 
             {data.isGroup && <CallBanner conversationId={data.id} />}
+
+            <JoinRequestBar conversation={data} onOpenDetails={onOpenDetails} />
 
             <PinnedBar
                 pinned={data.pinnedMessages}

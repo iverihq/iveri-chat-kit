@@ -60,6 +60,7 @@ import { CallBanner } from './CallBanner.js';
 import { ChatComposer, type NativeComposerMode } from './ChatComposer.js';
 import { ChatText } from './ChatText.js';
 import { ForwardSheet } from './ForwardSheet.js';
+import { JoinRequestBar } from './JoinRequests.js';
 import { MessageBubble } from './MessageBubble.js';
 import { NameWithLabel } from './NameWithLabel.js';
 import { useChatNative } from './native-context.js';
@@ -263,11 +264,13 @@ export function ChatThreadScreen({
     const banner = data.isRequest ? requestBanner(data, heading.title) : null;
     const subtitle =
         heading.subtitle ??
-        (data.isGroup
-            ? t('chat.thread.members', { count: data.memberCount })
-            : heading.lastActiveAt === null
-              ? null
-              : formatLastActive(heading.lastActiveAt, translate, { locale, timeZone, now }));
+        (heading.isSelf === true
+            ? t('chat.self.subtitle')
+            : data.isGroup
+              ? t('chat.thread.members', { count: data.memberCount })
+              : heading.lastActiveAt === null
+                ? null
+                : formatLastActive(heading.lastActiveAt, translate, { locale, timeZone, now }));
     const typingNames = typing
         .map((userId) => data.participants.find((participant) => participant.userId === userId)?.displayName ?? '')
         .filter((name) => name.length > 0);
@@ -470,6 +473,7 @@ export function ChatThreadScreen({
                 />
             )}
             {data.isGroup && <CallBanner conversationId={data.id} />}
+            <JoinRequestBar conversation={data} onOpenDetails={onOpenDetails} />
             {shownPin !== null && (
                 <View style={[styles.pinned, { backgroundColor: c.surface, borderBottomColor: c.line }]}>
                     <Pressable
@@ -547,8 +551,12 @@ export function ChatThreadScreen({
                 ListEmptyComponent={
                     messages.isLoading ? undefined : (
                         <View style={[styles.empty, { transform: [{ scaleY: -1 }] }]}>
-                            <ChatText style={{ fontSize: 18, fontWeight: '600' }}>{t('chat.thread.empty')}</ChatText>
-                            <ChatText style={{ color: c.muted }}>{t('chat.thread.empty-hint')}</ChatText>
+                            <ChatText style={{ fontSize: 18, fontWeight: '600' }}>
+                                {t(data.isSelf === true ? 'chat.self.title' : 'chat.thread.empty')}
+                            </ChatText>
+                            <ChatText style={{ color: c.muted }}>
+                                {t(data.isSelf === true ? 'chat.self.empty-hint' : 'chat.thread.empty-hint')}
+                            </ChatText>
                         </View>
                     )
                 }

@@ -15,7 +15,7 @@ import {
 
 import { ChatAvatar } from './ChatAvatar.js';
 import { ConversationMenu } from './ConversationMenu.js';
-import { MuteIcon, PinIcon } from './icons.js';
+import { MuteIcon, PersonAddIcon, PinIcon } from './icons.js';
 import { cn, FOCUS_RING, LABEL_BADGE, LABEL_ROW, NAME_BESIDE_LABEL } from './style.js';
 
 export interface InboxRowProps {
@@ -43,7 +43,7 @@ export function InboxRow({
     onGone,
 }: Readonly<InboxRowProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId, allowScheduledMessages } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowScheduledMessages, allowJoinApproval } = useChatContext();
     const heading = conversationHeading(conversation, translate);
     const isUnread = isConversationUnread(conversation);
     const muted = isMuted(conversation.mutedUntil, now);
@@ -51,10 +51,12 @@ export function InboxRow({
     const excerpt = lastMessageExcerpt(conversation.lastMessage, translate, {
         // A sender's name only helps where more than two people talk: in a ride's chat it is the title already.
         isGroup: conversation.isGroup || conversation.memberCount > 2,
+        isSelf: conversation.isSelf,
         myUserId: currentUserId,
     });
     // One of mine that never went out needs something of me, so it comes before a draft and the last message.
     const failedCount = allowScheduledMessages ? scheduledCounts(conversation).failed : 0;
+    const waitingToJoin = allowJoinApproval ? (conversation.joinRequestCount ?? 0) : 0;
     const draftText = inboxDraftText(conversation, { isOpen: isSelected });
     const time =
         conversation.lastMessage === null
@@ -77,7 +79,7 @@ export function InboxRow({
                     FOCUS_RING,
                 )}
             >
-                <ChatAvatar name={heading.title} image={heading.avatar} />
+                <ChatAvatar name={heading.title} image={heading.avatar} isSelf={heading.isSelf} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="flex min-w-0 items-baseline gap-2 overflow-hidden">
                         <span className={cn(LABEL_ROW, 'flex-1 items-baseline')}>
@@ -146,6 +148,14 @@ export function InboxRow({
                                 <span title={t('chat.inbox.pinned')}>
                                     <PinIcon className="h-4 w-4" />
                                     <span className="sr-only">{t('chat.inbox.pinned')}</span>
+                                </span>
+                            )}
+                            {waitingToJoin > 0 && (
+                                <span title={t('chat.group.join-waiting', { count: waitingToJoin })}>
+                                    <PersonAddIcon className="h-4 w-4 text-chat-accent" />
+                                    <span className="sr-only">
+                                        {t('chat.group.join-waiting', { count: waitingToJoin })}
+                                    </span>
                                 </span>
                             )}
                             {conversation.unreadMentionCount > 0 && (

@@ -271,9 +271,11 @@ export function MessageList({
                             <ChatBubblesIcon />
                         </span>
                         <p className="font-chat-display text-h3 font-semibold text-chat-ink">
-                            {t('chat.thread.empty')}
+                            {t(conversation.isSelf === true ? 'chat.self.title' : 'chat.thread.empty')}
                         </p>
-                        <p className="mt-1 text-small text-chat-muted">{t('chat.thread.empty-hint')}</p>
+                        <p className="mt-1 text-small text-chat-muted">
+                            {t(conversation.isSelf === true ? 'chat.self.empty-hint' : 'chat.thread.empty-hint')}
+                        </p>
                     </div>
                 )}
 
