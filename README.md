@@ -283,6 +283,25 @@ Both are off until the app turns them on, on `ChatProvider`:
 - An app behind a BFF turns them on only once the BFF relays `PUT`/`DELETE /messages/:id/star`, `GET /me/starred`
   and `GET /messages/:id/reactions`. Needs `@iveri/contracts` 0.183.0.
 
+## Shared media and scheduled messages
+
+Both are off until the app turns them on, on `ChatProvider`:
+
+```tsx
+<ChatProvider client={client} locale={locale} allowSharedMedia allowScheduledMessages>
+```
+
+- **`allowSharedMedia`** lists the photos, voice notes and files shared in a conversation, in its details (`GroupInfo`,
+  `ChatConversationDetailsScreen`). Those also need **`onOpenMessage(seq)`**, since each one opens the conversation at
+  the message it came in: give `seq` to the thread's `focusSeq`, and something that changes on every choice (a router's
+  location key) to `focusKey`, so choosing the same photograph twice goes to it twice.
+- **`allowScheduledMessages`** puts "Send later" beside Send while the field holds words and nothing else, a bar over the
+  composer saying how many messages wait or could not go out, and the list behind it (send now, change, delete). An
+  inbox row names one that was not sent.
+- An app behind a BFF turns them on only once the BFF relays `GET /conversations/:id/media`,
+  `GET`/`POST /conversations/:id/scheduled-messages`, `PATCH`/`DELETE /scheduled-messages/:id` and
+  `POST /scheduled-messages/:id/send`. Needs `@iveri/contracts` 0.219.0 and a `chat-api` with both.
+
 ## Realtime and the poll
 
 `useChatRealtime()` (called by `ChatInbox` and `ChatThread`) holds one socket per provider to `<realtimeUrl>/chat`,

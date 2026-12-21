@@ -1,5 +1,5 @@
 import type { Maybe, UUID } from '@iveri/contracts';
-import type { ChatInboxFolder } from '@iveri/contracts/chat';
+import type { ChatAttachmentKind, ChatInboxFolder } from '@iveri/contracts/chat';
 
 import type { ChatContextRef } from '../client/index.js';
 
@@ -42,5 +42,10 @@ export const chatQueryKeys = {
     reactors: (messageId: UUID) => [ROOT, 'reactors', messageId] as const,
     /** Every product's starred list, for invalidating them all at once. */
     starredAll: () => [ROOT, 'starred'] as const,
+    /** Every kind shared in one conversation, for invalidating them all at once. */
+    sharedMediaAll: (conversationId: UUID) => [ROOT, 'shared-media', conversationId] as const,
+    sharedMedia: (conversationId: UUID, kind: ChatAttachmentKind) =>
+        [ROOT, 'shared-media', conversationId, kind] as const,
+    scheduled: (conversationId: UUID) => [ROOT, 'scheduled', conversationId] as const,
     starred: (product: Maybe<string>) => [ROOT, 'starred', product ?? null] as const,
 };

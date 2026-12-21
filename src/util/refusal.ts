@@ -1,5 +1,5 @@
 import type { Nullable } from '@iveri/contracts';
-import { CHAT_PIN_LIMIT, ChatRefusal } from '@iveri/contracts/chat';
+import { CHAT_PIN_LIMIT, ChatConversationKind, ChatRefusal } from '@iveri/contracts/chat';
 
 import { isChatApiError } from '../client/index.js';
 import type { ChatKitMessageKey, ChatTranslate, ChatTranslationValues } from '../i18n/index.js';
@@ -57,8 +57,16 @@ export function describeRefusal(refusal: Nullable<ChatRefusal>, t: ChatTranslate
     return t(text.key, text.values);
 }
 
-/** Why the composer is closed: the conversation's own refusal, or a plain read-only sentence without one. */
-export function cannotSendText(refusal: Nullable<ChatRefusal>): ChatMessageText {
+/**
+ * Why the composer is closed: the conversation's own refusal, or a plain read-only sentence without one. Being added
+ * to a group is an invitation rather than somebody's request to talk, and is worded so.
+ */
+export function cannotSendText(
+    refusal: Nullable<ChatRefusal>,
+    { isGroup = false }: { isGroup?: boolean } = {},
+): ChatMessageText {
+    if (isGroup && refusal === ChatRefusal.REQUEST_PENDING) return { key: 'chat.thread.request.group-accept-hint' };
+
     return refusal === null ? { key: 'chat.thread.read-only' } : refusalText(refusal);
 }
 
@@ -76,4 +84,20 @@ export function canAcceptRequest(conversation: {
     if (conversation.refusal === ChatRefusal.CLOSED || conversation.refusal === ChatRefusal.NOT_WRITABLE) return false;
 
     return conversation.isRequest || conversation.refusal === ChatRefusal.REQUEST_PENDING;
+}
+
+/** What stands over a conversation I have not accepted: a person who wrote, or a group I was added to. */
+export function requestBanner(
+    conversation: { kind: ChatConversationKind },
+    title: string,
+): { title: ChatMessageText; body: ChatMessageText } {
+    return conversation.kind === ChatConversationKind.GROUP
+        ? {
+              title: { key: 'chat.thread.request.group-title', values: { title } },
+              body: { key: 'chat.thread.request.group-body' },
+          }
+        : {
+              title: { key: 'chat.thread.request.title', values: { name: title } },
+              body: { key: 'chat.thread.request.body' },
+          };
 }

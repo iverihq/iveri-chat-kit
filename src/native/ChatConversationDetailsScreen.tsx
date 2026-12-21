@@ -38,6 +38,7 @@ import { conversationHeading, describeError, personName } from '../util/index.js
 
 import { ChatText } from './ChatText.js';
 import { useChatNative } from './native-context.js';
+import { SharedMediaScreen } from './SharedMediaScreen.js';
 
 export interface ChatConversationDetailsScreenProps {
     conversationId: UUID;
@@ -48,6 +49,11 @@ export interface ChatConversationDetailsScreenProps {
     inviteLinkFor?: (code: string) => string;
     /** Shares a text with the platform's share sheet. Absent, the link is only copied. */
     share?: (text: string) => void;
+    /**
+     * Opens the conversation at a message, for what was shared in it. Without it, and without `allowSharedMedia` on the
+     * provider, the shared photos and files are not offered.
+     */
+    onOpenMessage?: (seq: number) => void;
 }
 
 const MUTE_DURATIONS: readonly ChatMuteDuration[] = ['8h', 'week', 'always'];
@@ -67,9 +73,10 @@ export function ChatConversationDetailsScreen({
     onGone,
     inviteLinkFor,
     share,
+    onOpenMessage,
 }: Readonly<ChatConversationDetailsScreenProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate } = useChatContext();
+    const { translate, allowSharedMedia } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const c = theme.color;
     const now = useNow();
@@ -87,6 +94,7 @@ export function ChatConversationDetailsScreen({
     const [query, setQuery] = useState('');
     const [problem, setProblem] = useState<Nullable<string>>(null);
     const [copied, setCopied] = useState(false);
+    const [isShowingMedia, setIsShowingMedia] = useState(false);
     const search = usePeopleSearch(isAdding ? query : '');
 
     const data = conversation.data;
@@ -99,6 +107,18 @@ export function ChatConversationDetailsScreen({
                     <ActivityIndicator accessibilityLabel={t('chat.common.loading')} color={c.accent} />
                 )}
             </View>
+        );
+    }
+
+    if (isShowingMedia && onOpenMessage !== undefined) {
+        return (
+            <SharedMediaScreen
+                conversationId={conversationId}
+                onBack={() => {
+                    setIsShowingMedia(false);
+                }}
+                onOpenMessage={onOpenMessage}
+            />
         );
     }
 
@@ -233,6 +253,14 @@ export function ChatConversationDetailsScreen({
                     <ChatText accessibilityRole="alert" style={[styles.problem, { color: c.critical }]}>
                         {problem}
                     </ChatText>
+                )}
+
+                {allowSharedMedia && onOpenMessage !== undefined && (
+                    <View style={[styles.section, { backgroundColor: c.surface, borderColor: c.line }]}>
+                        {row(t('chat.media.title'), () => {
+                            setIsShowingMedia(true);
+                        })}
+                    </View>
                 )}
 
                 {isGroup &&

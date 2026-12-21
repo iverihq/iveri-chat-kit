@@ -12,11 +12,13 @@ export interface FrameHandlerContext {
     typing: ChatTypingStore;
 }
 
-/** Refetches everything that shows one conversation: its messages, its detail, a by-context lookup of it. */
+/** Refetches everything that shows one conversation: its messages, its detail, what is shared or scheduled in it. */
 async function invalidateConversation(queryClient: QueryClient, conversationId: UUID): Promise<void> {
     await Promise.all([
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.messages(conversationId) }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversation(conversationId) }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.scheduled(conversationId) }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.sharedMediaAll(conversationId) }),
         queryClient.invalidateQueries({
             queryKey: [chatQueryKeys.all[0], 'conversation-by-context'],
             predicate: (query) => (query.state.data as Maybe<ChatConversation>)?.id === conversationId,
@@ -35,7 +37,7 @@ async function invalidateConversation(queryClient: QueryClient, conversationId: 
  *   `seq` it holds and re-reads its tail, which is where an edit or a reaction lands), its detail
  *   (another participant's read state moves the ticks), and every inbox.
  * - `inbox.updated` → every inbox, and the conversation's detail when one is named (my read state,
- *   moved by another of my devices).
+ *   moved by another of my devices; a scheduled message of mine added, changed or refused at its time).
  * - `call.updated` → every call query: the call, a conversation's current call, what is ringing for me.
  * - `conversation.typing` → the typing line: a start adds the person, a stop (`isTyping: false`) drops them. My own devices' frames are stored too and filtered where
  *   the line is read (`useTypingPeople`), which is the one place that knows who "me" is right now.
@@ -56,6 +58,7 @@ export async function applyRealtimeFrame(frame: ChatRealtimeFrame, context: Fram
             if (frame.conversationId !== null) {
                 work.push(
                     queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversation(frame.conversationId) }),
+                    queryClient.invalidateQueries({ queryKey: chatQueryKeys.scheduled(frame.conversationId) }),
                 );
             }
             await Promise.all(work);
@@ -86,5 +89,7 @@ export async function recoverAfterConnect(queryClient: QueryClient): Promise<voi
         queryClient.invalidateQueries({ queryKey: [chatQueryKeys.all[0], 'messages'] }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversations() }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.calls() }),
+        queryClient.invalidateQueries({ queryKey: [chatQueryKeys.all[0], 'scheduled'] }),
+        queryClient.invalidateQueries({ queryKey: [chatQueryKeys.all[0], 'shared-media'] }),
     ]);
 }

@@ -15,7 +15,7 @@ import {
     useReaction,
     useSendMessage,
 } from '../query/index.js';
-import { conversationHeading, describeError, type ChatMessageWindow } from '../util/index.js';
+import { conversationHeading, describeError, requestBanner, type ChatMessageWindow } from '../util/index.js';
 
 import { CallBanner } from './CallBanner.js';
 import { ChatComposer, type ChatComposerProps, type ComposerMode } from './ChatComposer.js';
@@ -24,6 +24,7 @@ import { Lightbox } from './Lightbox.js';
 import { MessageList } from './MessageList.js';
 import { PinnedBar } from './PinnedBar.js';
 import { ReportDialog, type ReportTarget } from './ReportDialog.js';
+import { ScheduledBar } from './ScheduledMessages.js';
 import { cn, QUIET_BUTTON } from './style.js';
 import { ThreadHeader } from './ThreadHeader.js';
 import { ThreadSearchBar } from './ThreadSearchBar.js';
@@ -47,6 +48,11 @@ export interface ChatThreadProps {
     onGone?: () => void;
     /** A message to open at, highlighted: a search hit. Older pages are loaded until it is found. */
     focusSeq?: number;
+    /**
+     * Changes when the app asks again for the message `focusSeq` already names (a router's location key), so choosing
+     * the same photograph or search hit twice goes to it twice.
+     */
+    focusKey?: string;
     /** Off for an embedding that draws its own header, a ride screen. */
     showHeader?: boolean;
     autoFocusComposer?: boolean;
@@ -54,7 +60,8 @@ export interface ChatThreadProps {
 }
 
 const HIGHLIGHT_MS = 1_800;
-const MAX_JUMP_PAGES = 12;
+/** Older pages loaded looking for a message: 2,000 messages back, since a shared photograph may be that old. */
+const MAX_JUMP_PAGES = 40;
 
 function nextFrame(): Promise<void> {
     return new Promise((resolve) => {
@@ -74,6 +81,7 @@ function ChatThreadView({
     onOpenDetails,
     onGone,
     focusSeq,
+    focusKey,
     showHeader = true,
     autoFocusComposer = false,
     className,
@@ -156,7 +164,7 @@ function ChatThreadView({
     const isReady = !messages.isLoading;
     useEffect(() => {
         if (focusSeq !== undefined && isReady) void jumpRef.current(focusSeq);
-    }, [focusSeq, conversationId, isReady]);
+    }, [focusSeq, focusKey, conversationId, isReady]);
 
     if (conversation.isError) {
         return (
@@ -199,7 +207,7 @@ function ChatThreadView({
     }
 
     const data = conversation.data;
-    const heading = conversationHeading(data, translate);
+    const banner = data.isRequest ? requestBanner(data, conversationHeading(data, translate).title) : null;
 
     return (
         <section className={cn('flex h-full min-h-0 flex-col bg-chat-canvas', className)}>
@@ -241,12 +249,10 @@ function ChatThreadView({
                 }}
             />
 
-            {data.isRequest && (
+            {banner !== null && (
                 <div className="border-b border-chat-line bg-chat-surface px-4 py-3 sm:px-6">
-                    <p className="text-label font-semibold text-chat-ink">
-                        {t('chat.thread.request.title', { name: heading.title })}
-                    </p>
-                    <p className="mt-0.5 text-small text-chat-muted">{t('chat.thread.request.body')}</p>
+                    <p className="text-label font-semibold text-chat-ink">{t(banner.title.key, banner.title.values)}</p>
+                    <p className="mt-0.5 text-small text-chat-muted">{t(banner.body.key)}</p>
                 </div>
             )}
 
@@ -301,6 +307,7 @@ function ChatThreadView({
             )}
 
             <TypingLine conversationId={conversationId} conversation={data} />
+            <ScheduledBar key={`scheduled-${conversationId}`} conversation={data} />
             <ChatComposer
                 key={conversationId}
                 conversation={data}

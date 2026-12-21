@@ -69,10 +69,18 @@ function Messenger({ locale }: Readonly<{ locale: 'en' | 'ka' }>): React.JSX.Ele
     const translate = useMemo(() => translatorFor(locale), [locale]);
     const [selected, setSelected] = useState<UUID | null>('aaaaaaaa-aaaa-4aaa-8aaa-000000000001' as UUID);
     const [details, setDetails] = useState(false);
+    const [focus, setFocus] = useState({ seq: undefined as number | undefined, key: 0 });
 
     return (
         <QueryClientProvider client={queryClient}>
-            <ChatProvider client={client} locale={locale} translate={translate} currentUserId={ME}>
+            <ChatProvider
+                client={client}
+                locale={locale}
+                translate={translate}
+                currentUserId={ME}
+                allowSharedMedia
+                allowScheduledMessages
+            >
                 <div className="flex h-[min(780px,100dvh)] overflow-hidden rounded-panel border border-line bg-surface shadow-md">
                     <div
                         className={
@@ -85,6 +93,7 @@ function Messenger({ locale }: Readonly<{ locale: 'en' | 'ka' }>): React.JSX.Ele
                             selectedConversationId={selected}
                             onSelectConversation={(id) => {
                                 setSelected(id);
+                                setFocus((current) => ({ seq: undefined, key: current.key }));
                                 setDetails(false);
                             }}
                             onNewConversation={() => undefined}
@@ -92,10 +101,12 @@ function Messenger({ locale }: Readonly<{ locale: 'en' | 'ka' }>): React.JSX.Ele
                         />
                     </div>
                     {selected !== null && (
-                        <div className="flex min-w-0 flex-1">
+                        <div className="relative flex min-w-0 flex-1">
                             <div className="min-w-0 flex-1">
                                 <ChatThread
                                     conversationId={selected}
+                                    focusSeq={focus.seq}
+                                    focusKey={String(focus.key)}
                                     onBack={() => {
                                         setSelected(null);
                                     }}
@@ -105,10 +116,13 @@ function Messenger({ locale }: Readonly<{ locale: 'en' | 'ka' }>): React.JSX.Ele
                                 />
                             </div>
                             {details && (
-                                <div className="hidden w-80 shrink-0 border-s border-line lg:block">
+                                <div className="absolute inset-0 z-10 border-s border-line bg-surface lg:static lg:w-80 lg:shrink-0">
                                     <GroupInfo
                                         conversationId={selected}
                                         inviteLinkFor={(code) => `https://baasi.example/join/${code}`}
+                                        onOpenMessage={(seq) => {
+                                            setFocus((current) => ({ seq, key: current.key + 1 }));
+                                        }}
                                         onClose={() => {
                                             setDetails(false);
                                         }}

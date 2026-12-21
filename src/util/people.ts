@@ -1,4 +1,5 @@
 import type { Nullable } from '@iveri/contracts';
+import type { ChatSharedMediaItem } from '@iveri/contracts/chat';
 
 import type { ChatTranslate } from '../i18n/index.js';
 
@@ -65,4 +66,9 @@ export function senderNameOf(
     t: ChatTranslate,
 ): Nullable<string> {
     return preview.senderIsErased === true ? t('chat.person.deleted-account') : preview.senderName;
+}
+
+/** Who shared something, for its line in the shared media list: "You", their name, or a deleted account. */
+export function sharedMediaSender(item: ChatSharedMediaItem, t: ChatTranslate): string {
+    return item.isOwn ? t('chat.common.you') : (senderNameOf(item, t) ?? '');
 }

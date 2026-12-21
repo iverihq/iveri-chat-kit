@@ -13,6 +13,7 @@ import {
     isConversationUnread,
     isOnlyMarkedUnread,
     inboxDraftText,
+    scheduledCounts,
     lastMessageExcerpt,
 } from '../util/index.js';
 
@@ -42,7 +43,7 @@ function Row({
     onLongPress: () => void;
 }>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowScheduledMessages } = useChatContext();
     const { theme } = useChatNative();
     const c = theme.color;
     const heading = conversationHeading(conversation, translate);
@@ -50,6 +51,9 @@ function Row({
     const isMarked = isOnlyMarkedUnread(conversation);
     const muted = isMuted(conversation.mutedUntil, now);
     const badge = formatUnreadBadge(conversation.unreadCount, locale);
+    // One of mine that never went out needs something of me, so it comes before a draft and the last message.
+    const failedCount = allowScheduledMessages ? scheduledCounts(conversation).failed : 0;
+    const failedText = failedCount > 0 ? t('chat.schedule.bar-failed', { count: failedCount }) : null;
     const draftText = inboxDraftText(conversation);
     const excerpt = lastMessageExcerpt(conversation.lastMessage, translate, {
         // A sender's name only helps where more than two people talk: in a ride's chat it is the title already.
@@ -62,7 +66,7 @@ function Row({
             accessibilityRole="button"
             accessibilityLabel={[
                 heading.title,
-                draftText === null ? excerpt : `${t('chat.inbox.draft')} ${draftText}`,
+                failedText ?? (draftText === null ? excerpt : `${t('chat.inbox.draft')} ${draftText}`),
                 badge.length > 0 ? t('chat.inbox.unread', { count: conversation.unreadCount }) : '',
                 isMarked ? t('chat.inbox.marked-unread') : '',
             ]
@@ -110,7 +114,9 @@ function Row({
                         ]}
                         numberOfLines={1}
                     >
-                        {draftText === null ? (
+                        {failedText !== null ? (
+                            <ChatText style={{ color: c.critical, fontWeight: '500' }}>{failedText}</ChatText>
+                        ) : draftText === null ? (
                             excerpt
                         ) : (
                             <>

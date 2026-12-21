@@ -47,6 +47,7 @@ import {
     myReaction,
     personName,
     readStateOf,
+    requestBanner,
     replyExcerpt,
     shouldPinToNewest,
     systemNoticeText,
@@ -63,12 +64,13 @@ import { MessageBubble } from './MessageBubble.js';
 import { NameWithLabel } from './NameWithLabel.js';
 import { useChatNative } from './native-context.js';
 import { ReactorsSheet } from './ReactorsSheet.js';
+import { ScheduledBar } from './ScheduledMessages.js';
 import { ThreadSearchBar } from './ThreadSearchBar.js';
 
 /** How long a message somebody jumped to stays tinted. */
 const HIGHLIGHT_MS = 1_800;
-/** How many older pages a jump loads looking for its message before giving up. */
-const MAX_JUMP_PAGES = 12;
+/** How many older pages a jump loads looking for its message before giving up: 2,000 messages back. */
+const MAX_JUMP_PAGES = 40;
 
 function nextFrame(): Promise<void> {
     return new Promise((resolve) => {
@@ -88,8 +90,10 @@ export interface ChatThreadScreenProps {
     onOpenDetails?: () => void;
     /** Whether a group's composer offers a poll. Off by default: `chat-api` takes polls only in Baasi's groups. */
     allowPolls?: boolean;
-    /** A message to open the conversation at: a starred message, a search hit. */
+    /** A message to open the conversation at: a starred message, a search hit, a shared photograph. */
     focusSeq?: number;
+    /** Changes when the app asks again for the message `focusSeq` already names. See the web `ChatThread`. */
+    focusKey?: string;
 }
 
 type Sheet =
@@ -112,6 +116,7 @@ export function ChatThreadScreen({
     onOpenDetails,
     allowPolls = false,
     focusSeq,
+    focusKey,
 }: Readonly<ChatThreadScreenProps>): React.JSX.Element {
     const t = useChatText();
     const { translate, locale, timeZone, currentUserId, allowStars, showWhoReacted } = useChatContext();
@@ -238,7 +243,7 @@ export function ChatThreadScreen({
     const isReadyToJump = data !== undefined && !messages.isLoading;
     useEffect(() => {
         if (focusSeq !== undefined && isReadyToJump) void jumpTo(focusSeq);
-    }, [focusSeq, conversationId, isReadyToJump, jumpTo]);
+    }, [focusSeq, focusKey, conversationId, isReadyToJump, jumpTo]);
 
     if (data === undefined) {
         return (
@@ -255,6 +260,7 @@ export function ChatThreadScreen({
     const heading = conversationHeading(data, translate);
     // Only inside a call layer, and only when the server says this conversation takes calls now.
     const showsCalls = calls !== null && data.canCall && calls.activeCallId === null;
+    const banner = data.isRequest ? requestBanner(data, heading.title) : null;
     const subtitle =
         heading.subtitle ??
         (data.isGroup
@@ -499,6 +505,14 @@ export function ChatThreadScreen({
                     )}
                 </View>
             )}
+            {banner !== null && (
+                <View style={[styles.request, { backgroundColor: c.surface, borderBottomColor: c.line }]}>
+                    <ChatText style={{ color: c.ink, fontSize: 15, fontWeight: '600' }}>
+                        {t(banner.title.key, banner.title.values)}
+                    </ChatText>
+                    <ChatText style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{t(banner.body.key)}</ChatText>
+                </View>
+            )}
             <FlatList
                 ref={list}
                 inverted
@@ -542,6 +556,7 @@ export function ChatThreadScreen({
             <View accessibilityLiveRegion="polite" style={styles.typing}>
                 {typingLine !== null && <ChatText style={[styles.caption, { color: c.muted }]}>{typingLine}</ChatText>}
             </View>
+            <ScheduledBar key={`scheduled-${data.id}`} conversation={data} />
             <ChatComposer conversation={data} mode={mode} onModeChange={setMode} allowPolls={allowPolls} />
 
             <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={closeSheet}>
@@ -749,6 +764,7 @@ function SearchGlyph({ color }: Readonly<{ color: string }>): React.JSX.Element 
 }
 
 const styles = StyleSheet.create({
+    request: { paddingHorizontal: 16, paddingVertical: 12, gap: 2, borderBottomWidth: StyleSheet.hairlineWidth },
     searchButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     glyphBox: { width: 18, height: 18 },
     glyphRing: { position: 'absolute', left: 1, top: 1, width: 12, height: 12, borderRadius: 6, borderWidth: 2 },

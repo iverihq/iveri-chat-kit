@@ -70,6 +70,17 @@ export interface ChatProviderProps {
      * same reason as `allowStars`.
      */
     showWhoReacted?: boolean;
+    /**
+     * Offers the photos, voice notes and files shared in a conversation, in its details
+     * (`GET /conversations/:id/media`). Off by default, for the same reason as `allowStars`; the details also need the
+     * app's `onOpenMessage`, since each one opens its conversation at the message it came in.
+     */
+    allowSharedMedia?: boolean;
+    /**
+     * Offers "Send later" beside Send, and the list of what waits over the composer (`/conversations/:id/scheduled-messages`
+     * and `/scheduled-messages/:id`). Off by default, for the same reason as `allowStars`.
+     */
+    allowScheduledMessages?: boolean;
     /** For specs and the gallery: stands in for `socket.io-client`. */
     socketFactory?: ChatSocketFactory;
     children?: ReactNode;
@@ -94,6 +105,8 @@ export function ChatProvider({
     theme: givenTheme,
     allowStars = false,
     showWhoReacted = false,
+    allowSharedMedia = false,
+    allowScheduledMessages = false,
     socketFactory,
     children,
 }: Readonly<ChatProviderProps>): React.JSX.Element {
@@ -172,6 +185,8 @@ export function ChatProvider({
             theme,
             allowStars,
             showWhoReacted,
+            allowSharedMedia,
+            allowScheduledMessages,
         }),
         [
             client,
@@ -186,6 +201,8 @@ export function ChatProvider({
             theme,
             allowStars,
             showWhoReacted,
+            allowSharedMedia,
+            allowScheduledMessages,
         ],
     );
 
