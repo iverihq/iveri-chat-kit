@@ -138,6 +138,7 @@ export function ForwardDialog({ message, onClose }: Readonly<ForwardDialogProps>
                                     <ChatAvatar
                                         name={heading.title}
                                         image={heading.avatar}
+                                        isSelf={heading.isSelf}
                                         size="sm"
                                         className="h-10 w-10"
                                     />

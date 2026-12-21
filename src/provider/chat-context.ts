@@ -33,6 +33,8 @@ export interface ChatContextValue {
     allowSharedMedia: boolean;
     /** Whether a message can be written now to go out later. See `ChatProviderProps.allowScheduledMessages`. */
     allowScheduledMessages: boolean;
+    /** Whether a group's owners and admins can let people in one by one. See `ChatProviderProps.allowJoinApproval`. */
+    allowJoinApproval: boolean;
 }
 
 /**

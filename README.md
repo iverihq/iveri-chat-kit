@@ -302,6 +302,20 @@ Both are off until the app turns them on, on `ChatProvider`:
   `GET`/`POST /conversations/:id/scheduled-messages`, `PATCH`/`DELETE /scheduled-messages/:id` and
   `POST /scheduled-messages/:id/send`. Needs `@iveri/contracts` 0.219.0 and a `chat-api` with both.
 
+## Notes to myself, and letting people into a group one by one
+
+- **`useOpenNotes()`** opens a conversation with nobody else in it, making it the first time (`POST /conversations/self`,
+  network only). The kit names and draws it by itself; the app only decides where the way in is.
+- **`allowJoinApproval`** on `ChatProvider` (off by default) gives a Baasi group's owners and admins "Approve who joins by
+  the link" in its details, the people waiting there with Let in and Decline, and a bar over the thread saying how many
+  wait (drawn only where the thread has `onOpenDetails`).
+- An app with its own invitation screen reads **`needsApproval`** and **`isWaiting`** from `useInvitation`, and handles a
+  **null `conversationId`** from `useAcceptInvitation`: the person has asked and now waits. `useWithdrawInvitation` takes
+  it back.
+- Behind a BFF, relay `POST /conversations/self`, `GET /conversations/:id/join-requests`,
+  `POST /conversations/:id/join-requests/:userId/approve`, `DELETE /conversations/:id/join-requests/:userId` and
+  `DELETE /invitations/:code/accept`. Needs `@iveri/contracts` 0.222.0 and a `chat-api` with both.
+
 ## Realtime and the poll
 
 `useChatRealtime()` (called by `ChatInbox` and `ChatThread`) holds one socket per provider to `<realtimeUrl>/chat`,

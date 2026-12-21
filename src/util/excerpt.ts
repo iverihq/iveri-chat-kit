@@ -106,7 +106,7 @@ function withKind(kind: ChatMessageKind, text: string, t: ChatTranslate): string
 export function lastMessageExcerpt(
     preview: Nullable<ChatLastMessagePreview>,
     t: ChatTranslate,
-    { isGroup, myUserId }: { isGroup: boolean; myUserId?: Maybe<UUID> },
+    { isGroup, isSelf, myUserId }: { isGroup: boolean; isSelf?: boolean; myUserId?: Maybe<UUID> },
 ): string {
     if (preview === null) return t('chat.preview.empty');
     // `systemVariables` arrived with contracts 0.76; a chat-api from before it sends none, and the notice then
@@ -121,6 +121,8 @@ export function lastMessageExcerpt(
             ? withKind(preview.kind, preview.excerpt, t)
             : (kindLabel(preview.kind, t) ?? '');
 
+    // Everything in my notes is mine, so "You:" on each would say nothing.
+    if (isSelf === true) return text;
     if (preview.isOwn) return t('chat.preview.own', { text });
     const senderName = senderNameOf(preview, t);
 

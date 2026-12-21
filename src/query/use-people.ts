@@ -189,14 +189,32 @@ export function useInvitation(code: Maybe<string>): UseQueryResult<ChatInvitatio
     });
 }
 
-/** Accepts an invitation: a person's opens (or returns) our conversation, a group's joins it. */
+/**
+ * Accepts an invitation: a person's opens (or returns) our conversation, a group's joins it. **`conversationId` is null
+ * when the group lets people in one by one**: I have asked and wait, so there is no conversation to open yet.
+ */
 export function useAcceptInvitation(): UseMutationResult<AcceptChatInvitationResponse, ChatApiError, string> {
     const { client } = useChatContext();
     const queryClient = useQueryClient();
 
     return useMutation<AcceptChatInvitationResponse, ChatApiError, string>({
         mutationFn: (code) => client.acceptInvitation(code),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() }),
+        onSuccess: (_answer, code) =>
+            Promise.all([
+                queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() }),
+                queryClient.invalidateQueries({ queryKey: chatQueryKeys.invitation(code) }),
+            ]),
+    });
+}
+
+/** Takes back my asking to join the group an invitation leads to. */
+export function useWithdrawInvitation(): UseMutationResult<void, ChatApiError, string> {
+    const { client } = useChatContext();
+    const queryClient = useQueryClient();
+
+    return useMutation<void, ChatApiError, string>({
+        mutationFn: (code) => client.withdrawInvitation(code),
+        onSettled: (_data, _error, code) => queryClient.invalidateQueries({ queryKey: chatQueryKeys.invitation(code) }),
     });
 }
 

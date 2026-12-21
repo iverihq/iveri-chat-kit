@@ -290,6 +290,14 @@ export function BlockIcon(props: IconProps): React.JSX.Element {
     );
 }
 
+export function NoteIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <path d="M4 3.5h12v8.5l-4.5 4.5H4zM11.5 16.5V12H16M7 7.5h6M7 10.5h3" />
+        </Glyph>
+    );
+}
+
 export function PersonAddIcon(props: IconProps): React.JSX.Element {
     return (
         <Glyph {...props}>

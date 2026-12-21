@@ -31,6 +31,11 @@ export function useStartDirectChat(): UseMutationResult<ChatConversation, ChatAp
     return useConversationMutation((client, body: StartDirectChatRequest) => client.startDirect(body));
 }
 
+/** Opens my notes to myself, making them the first time. Network only. */
+export function useOpenNotes(): UseMutationResult<ChatConversation, ChatApiError, void> {
+    return useConversationMutation((client) => client.openNotes());
+}
+
 /** Creates a group with me as its owner. Network only; people either side has blocked are skipped. */
 export function useCreateGroupChat(): UseMutationResult<ChatConversation, ChatApiError, CreateGroupChatRequest> {
     return useConversationMutation((client, body: CreateGroupChatRequest) => client.createGroup(body));

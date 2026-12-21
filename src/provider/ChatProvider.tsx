@@ -81,6 +81,12 @@ export interface ChatProviderProps {
      * and `/scheduled-messages/:id`). Off by default, for the same reason as `allowStars`.
      */
     allowScheduledMessages?: boolean;
+    /**
+     * Offers a Baasi group's owners and admins "approve who joins by the link", the people waiting and the line over the
+     * thread that says so (`/conversations/:id/join-requests`). Off by default, for the same reason as `allowStars`. An
+     * app that turns it on also handles a null `conversationId` from `useAcceptInvitation`: the person now waits.
+     */
+    allowJoinApproval?: boolean;
     /** For specs and the gallery: stands in for `socket.io-client`. */
     socketFactory?: ChatSocketFactory;
     children?: ReactNode;
@@ -107,6 +113,7 @@ export function ChatProvider({
     showWhoReacted = false,
     allowSharedMedia = false,
     allowScheduledMessages = false,
+    allowJoinApproval = false,
     socketFactory,
     children,
 }: Readonly<ChatProviderProps>): React.JSX.Element {
@@ -187,6 +194,7 @@ export function ChatProvider({
             showWhoReacted,
             allowSharedMedia,
             allowScheduledMessages,
+            allowJoinApproval,
         }),
         [
             client,
@@ -203,6 +211,7 @@ export function ChatProvider({
             showWhoReacted,
             allowSharedMedia,
             allowScheduledMessages,
+            allowJoinApproval,
         ],
     );
 

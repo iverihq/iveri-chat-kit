@@ -38,6 +38,8 @@ export interface ChatConversationHeading {
     avatar: Nullable<ChatImage>;
     /** The other person's last activity, in a conversation with exactly one other person. */
     lastActiveAt: Nullable<IsoDateTime>;
+    /** My notes to myself: drawn with a note in place of a face. Absent for every other conversation. */
+    isSelf?: true;
 }
 
 /** What the heading rule reads: an inbox row, an open conversation, or a starred entry's conversation. */
@@ -45,7 +47,7 @@ export type ChatHeadingSource = Pick<
     ChatConversationSummary,
     'kind' | 'title' | 'subtitle' | 'avatar' | 'other' | 'isGroup'
 > &
-    Partial<Pick<ChatConversation, 'participants'>>;
+    Partial<Pick<ChatConversation, 'participants' | 'isSelf'>>;
 
 /**
  * The header rule for every kind of conversation.
@@ -55,9 +57,21 @@ export type ChatHeadingSource = Pick<
  * Leading with "Taxi ride" would make every ride the passenger ever took look like the same
  * conversation. Any other context conversation leads with the product's title, and so does one the product
  * opened as a group, such as a team that holds two people today. A direct conversation's title is already the
- * other person's name, and a group's is its own.
+ * other person's name, and a group's is its own. My notes to myself have nobody to be named after, so they are called
+ * by the kit's own words.
  */
 export function conversationHeading(conversation: ChatHeadingSource, t: ChatTranslate): ChatConversationHeading {
+    if (conversation.isSelf === true) {
+        return {
+            title: t('chat.self.title'),
+            label: null,
+            subtitle: null,
+            avatar: null,
+            lastActiveAt: null,
+            isSelf: true,
+        };
+    }
+
     const others = (conversation.participants ?? []).filter(
         (participant) =>
             !participant.isMe &&

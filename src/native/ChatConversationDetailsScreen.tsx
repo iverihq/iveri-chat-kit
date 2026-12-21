@@ -37,6 +37,7 @@ import {
 import { conversationHeading, describeError, personName } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { JoinRequestList } from './JoinRequests.js';
 import { useChatNative } from './native-context.js';
 import { SharedMediaScreen } from './SharedMediaScreen.js';
 
@@ -76,7 +77,7 @@ export function ChatConversationDetailsScreen({
     onOpenMessage,
 }: Readonly<ChatConversationDetailsScreenProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, allowSharedMedia } = useChatContext();
+    const { translate, allowSharedMedia, allowJoinApproval } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const c = theme.color;
     const now = useNow();
@@ -202,7 +203,7 @@ export function ChatConversationDetailsScreen({
                     {heading.avatar === null ? (
                         <View style={[styles.avatar, { backgroundColor: c.accentSoft }]}>
                             <ChatText style={{ color: c.accent, fontSize: 26, fontWeight: '700' }}>
-                                {heading.title.slice(0, 1).toUpperCase()}
+                                {heading.isSelf === true ? '✎' : heading.title.slice(0, 1).toUpperCase()}
                             </ChatText>
                         </View>
                     ) : (
@@ -247,6 +248,9 @@ export function ChatConversationDetailsScreen({
                     {heading.subtitle !== null && (
                         <ChatText style={{ color: c.muted, fontSize: 14 }}>{heading.subtitle}</ChatText>
                     )}
+                    {heading.isSelf === true && (
+                        <ChatText style={{ color: c.muted, fontSize: 14 }}>{t('chat.self.subtitle')}</ChatText>
+                    )}
                 </View>
 
                 {problem !== null && (
@@ -254,6 +258,8 @@ export function ChatConversationDetailsScreen({
                         {problem}
                     </ChatText>
                 )}
+
+                {allowJoinApproval && manages && <JoinRequestList conversationId={conversationId} />}
 
                 {allowSharedMedia && onOpenMessage !== undefined && (
                     <View style={[styles.section, { backgroundColor: c.surface, borderColor: c.line }]}>
@@ -333,13 +339,36 @@ export function ChatConversationDetailsScreen({
                         </View>,
                     )}
 
+                {allowJoinApproval &&
+                    manages &&
+                    data.joinApproval !== undefined &&
+                    section(
+                        t('chat.group.join-approval'),
+                        <View style={[styles.padded, styles.switchRow]}>
+                            <ChatText style={{ flex: 1, color: c.muted, fontSize: 14 }}>
+                                {t('chat.group.join-approval-hint')}
+                            </ChatText>
+                            <Switch
+                                accessibilityLabel={t('chat.group.join-approval')}
+                                value={data.joinApproval}
+                                onValueChange={(value) => {
+                                    attempt(updateGroup.mutateAsync({ conversationId, joinApproval: value }));
+                                }}
+                            />
+                        </View>,
+                    )}
+
                 {manages &&
                     inviteLink !== null &&
                     section(
                         t('chat.group.invite'),
                         <>
                             <ChatText style={[styles.padded, { color: c.muted, fontSize: 13 }]}>
-                                {t('chat.group.invite-hint')}
+                                {t(
+                                    allowJoinApproval && data.joinApproval === true
+                                        ? 'chat.group.join-approval-hint'
+                                        : 'chat.group.invite-hint',
+                                )}
                             </ChatText>
                             <ChatText selectable style={[styles.padded, styles.code, { color: c.inkSoft }]}>
                                 {inviteLink}

@@ -4,7 +4,7 @@ import { ChatRefusal, ChatReportReason } from '@iveri/contracts/chat';
  * The system notices the kit can draw. A notice is a key and variables, never free text, so every key a
  * server can send has to be here and in the namespace.
  *
- * The first twenty are `chat-api`'s own (`SYSTEM_MESSAGE_KEYS` in its `conversation/util`), with the
+ * The first twenty-three are `chat-api`'s own (`SYSTEM_MESSAGE_KEYS` in its `conversation/util`), with the
  * variables it writes: `{actor}` who did it, `{name}` who it was done to, `{title}`, and `{role}` as
  * `owner`, `admin` or `member`. The rest are products' notices, posted through the embedding API. Gym's
  * carry `{date}` as a calendar date the kit writes out in the reader's words (`systemNoticeText`) and
@@ -18,9 +18,12 @@ export const CHAT_SYSTEM_MESSAGE_KEYS = [
     'chat.system.group-description-changed',
     'chat.system.group-admins-only-on',
     'chat.system.group-admins-only-off',
+    'chat.system.group-join-approval-on',
+    'chat.system.group-join-approval-off',
     'chat.system.message-pinned',
     'chat.system.member-added',
     'chat.system.member-joined',
+    'chat.system.member-approved',
     'chat.system.member-removed',
     'chat.system.member-left',
     'chat.system.member-role-changed',
@@ -387,6 +390,17 @@ const INTERFACE_KEYS = [
     'chat.group.description-edit',
     'chat.group.admins-only',
     'chat.group.admins-only-hint',
+    'chat.group.join-approval',
+    'chat.group.join-approval-hint',
+    'chat.group.join-approve',
+    'chat.group.join-approve-person',
+    'chat.group.join-decline',
+    'chat.group.join-decline-person',
+    'chat.group.join-requests',
+    'chat.group.join-waiting',
+    'chat.self.empty-hint',
+    'chat.self.subtitle',
+    'chat.self.title',
 
     'chat.mention.picker',
     'chat.inbox.mentioned',

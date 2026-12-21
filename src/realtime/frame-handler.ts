@@ -18,6 +18,7 @@ async function invalidateConversation(queryClient: QueryClient, conversationId: 
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.messages(conversationId) }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversation(conversationId) }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.scheduled(conversationId) }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.joinRequests(conversationId) }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.sharedMediaAll(conversationId) }),
         queryClient.invalidateQueries({
             queryKey: [chatQueryKeys.all[0], 'conversation-by-context'],
@@ -59,6 +60,7 @@ export async function applyRealtimeFrame(frame: ChatRealtimeFrame, context: Fram
                 work.push(
                     queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversation(frame.conversationId) }),
                     queryClient.invalidateQueries({ queryKey: chatQueryKeys.scheduled(frame.conversationId) }),
+                    queryClient.invalidateQueries({ queryKey: chatQueryKeys.joinRequests(frame.conversationId) }),
                 );
             }
             await Promise.all(work);
@@ -90,6 +92,7 @@ export async function recoverAfterConnect(queryClient: QueryClient): Promise<voi
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversations() }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.calls() }),
         queryClient.invalidateQueries({ queryKey: [chatQueryKeys.all[0], 'scheduled'] }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.joinRequestsAll() }),
         queryClient.invalidateQueries({ queryKey: [chatQueryKeys.all[0], 'shared-media'] }),
     ]);
 }
