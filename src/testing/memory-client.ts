@@ -2,15 +2,19 @@ import type { UUID } from '@iveri/contracts';
 import {
     ChatAttachmentKind,
     ChatConversationKind,
+    ChatGroupAddPolicy,
     ChatMessageKind,
     ChatParticipantRole,
+    ChatParticipantStatus,
     ChatPersonStatus,
+    ChatRefusal,
+    ChatScheduledMessageStatus,
 } from '@iveri/contracts/chat';
-import type { ChatAttachment, ChatConversation, ChatMessage } from '@iveri/contracts/chat';
+import type { ChatAttachment, ChatConversation, ChatMessage, ChatScheduledMessage } from '@iveri/contracts/chat';
 
 import type { ChatClient } from '../client/index.js';
 
-import { conversation, GIORGI, ME, message, NINO, ownMessage, participant } from './fixtures.js';
+import { conversation, GIORGI, ME, message, NINO, ownMessage, participant, scheduledMessage } from './fixtures.js';
 
 /** A labelled set of people and words, so the gallery can show the same screens in two languages. */
 export interface GalleryCopy {
@@ -52,6 +56,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
     const GROUP = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000002' as UUID;
     const RIDE = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000003' as UUID;
     const REQUEST = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000004' as UUID;
+    const INVITED = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000005' as UUID;
     const nino = { userId: NINO, displayName: copy.nino, avatar: null, isErased: false };
     const giorgi = { userId: GIORGI, displayName: copy.giorgi, avatar: null, isErased: false };
 
@@ -290,7 +295,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
             },
             isRequest: true,
             canSend: false,
-            refusal: 'request-pending' as ChatConversation['refusal'],
+            refusal: ChatRefusal.REQUEST_PENDING,
             lastSeq: 1,
             unreadCount: 1,
             lastMessage: {
@@ -308,10 +313,74 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
         }),
     ];
 
+    conversations.push(
+        conversation({
+            id: INVITED,
+            kind: ChatConversationKind.GROUP,
+            isGroup: true,
+            title: copy.group,
+            other: null,
+            memberCount: 3,
+            isRequest: true,
+            canSend: false,
+            refusal: ChatRefusal.REQUEST_PENDING,
+            participants: [
+                participant({ userId: ME, displayName: copy.me, isMe: true, status: ChatParticipantStatus.REQUEST }),
+                participant({ displayName: copy.nino, role: ChatParticipantRole.OWNER }),
+                participant({ userId: GIORGI, displayName: copy.giorgi, handle: 'giorgi' }),
+            ],
+            lastSeq: 1,
+            unreadCount: 1,
+        }),
+    );
+
+    /** What waits to go out, per conversation: one waiting and one refused in the direct conversation. */
+    const scheduled = new Map<UUID, ChatScheduledMessage[]>([
+        [
+            DIRECT,
+            [
+                scheduledMessage({
+                    conversationId: DIRECT,
+                    body: copy.lines[7],
+                    sendAt: at(90),
+                    status: ChatScheduledMessageStatus.FAILED,
+                    refusal: ChatRefusal.ADMINS_ONLY,
+                    failedAt: at(90),
+                }),
+                scheduledMessage({ conversationId: DIRECT, body: copy.lines[6], sendAt: at(-60 * 21) }),
+            ],
+        ],
+        [GROUP, [scheduledMessage({ conversationId: GROUP, body: copy.lines[5], sendAt: at(-60 * 70) })]],
+    ]);
+    const withCounts = (entry: ChatConversation): ChatConversation => {
+        const mine = scheduled.get(entry.id) ?? [];
+        const failedCount = mine.filter((message) => message.status === ChatScheduledMessageStatus.FAILED).length;
+
+        return { ...entry, scheduled: { failedCount, waitingCount: mine.length - failedCount } };
+    };
+    const changeScheduled = (
+        id: UUID,
+        change: (message: ChatScheduledMessage) => ChatScheduledMessage | null,
+    ): ChatScheduledMessage => {
+        for (const [conversationId, messages] of scheduled) {
+            const found = messages.find((message) => message.id === id);
+            if (found === undefined) continue;
+            const next = change(found);
+            scheduled.set(
+                conversationId,
+                messages.flatMap((message) => (message.id === id ? (next === null ? [] : [next]) : [message])),
+            );
+
+            return next ?? found;
+        }
+        throw new Error('No such scheduled message');
+    };
+
     const store = new Map<UUID, ChatMessage[]>([
         [DIRECT, directMessages],
         [GROUP, groupMessages],
         [RIDE, rideMessages],
+        [INVITED, [message({ seq: 1, conversationId: INVITED, sender: nino, body: copy.lines[5], sentAt: at(55) })]],
         [REQUEST, [message({ seq: 1, conversationId: REQUEST, body: copy.lines[9], sentAt: at(60 * 50) })]],
     ]);
     const find = (id: UUID): ChatConversation => conversations.find((entry) => entry.id === id) ?? conversations[0];
@@ -335,17 +404,78 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                 status: ChatPersonStatus.ACTIVE,
                 sanctionReasonKey: null,
                 suspendedUntil: null,
-                settings: { showLastActive: true, sendReadReceipts: true },
+                settings: { showLastActive: true, sendReadReceipts: true, groupAdds: ChatGroupAddPolicy.EVERYONE },
                 inviteCode: 'me-123',
             }),
         listConversations: ({ folder }) =>
             ok({
-                conversations: conversations.filter((entry) =>
-                    folder === 'requests' ? entry.isRequest : !entry.isRequest && !entry.isArchived,
-                ),
+                conversations: conversations
+                    .filter((entry) =>
+                        folder === 'requests' ? entry.isRequest : !entry.isRequest && !entry.isArchived,
+                    )
+                    .map(withCounts),
                 nextCursor: null,
             }),
-        getConversation: (id) => ok(find(id)),
+        getConversation: (id) => ok(withCounts(find(id))),
+        listSharedMedia: (id, { kind }) =>
+            ok({
+                nextCursor: null,
+                items: (store.get(id) ?? [])
+                    .flatMap((entry) =>
+                        entry.attachments.map((attachment) => ({
+                            attachment,
+                            messageId: entry.id,
+                            seq: entry.seq,
+                            senderName: entry.sender?.displayName ?? '',
+                            senderIsErased: false,
+                            isOwn: entry.isOwn,
+                            sentAt: entry.sentAt,
+                        })),
+                    )
+                    .filter((item) => kind === undefined || item.attachment.kind === kind)
+                    .reverse(),
+            }),
+        listScheduledMessages: (id) => ok({ messages: scheduled.get(id) ?? [] }),
+        scheduleMessage: (id, body) => {
+            const added = scheduledMessage({
+                conversationId: id,
+                clientMessageId: body.clientMessageId,
+                body: body.body,
+                sendAt: body.sendAt,
+            });
+            scheduled.set(id, [...(scheduled.get(id) ?? []), added]);
+
+            return ok(added);
+        },
+        updateScheduledMessage: (id, body) =>
+            ok(
+                changeScheduled(id, (entry) => ({
+                    ...entry,
+                    body: body.body ?? entry.body,
+                    sendAt: body.sendAt ?? entry.sendAt,
+                    status: ChatScheduledMessageStatus.SCHEDULED,
+                    refusal: null,
+                    failedAt: null,
+                })),
+            ),
+        cancelScheduledMessage: (id) => {
+            changeScheduled(id, () => null);
+
+            return ok(undefined);
+        },
+        sendScheduledNow: (id) => {
+            const entry = changeScheduled(id, () => null);
+            const all = store.get(entry.conversationId) ?? [];
+            const sent = ownMessage({
+                conversationId: entry.conversationId,
+                seq: (all.at(-1)?.seq ?? 0) + 1,
+                body: entry.body,
+                sentAt: new Date().toISOString(),
+            });
+            all.push(sent);
+
+            return ok(sent);
+        },
         listMessages: (id, params) => {
             const all = store.get(id) ?? [];
             const after = params.afterSeq;

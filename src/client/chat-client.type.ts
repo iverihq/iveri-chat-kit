@@ -23,6 +23,10 @@ import type {
     ChatPersonCard,
     ChatPollVoters,
     ChatProfile,
+    ChatScheduledMessage,
+    ChatScheduledMessages,
+    ChatSharedMediaPage,
+    ChatSharedMediaQuery,
     ChatStarredMessagePage,
     ChatStarredMessagesQuery,
     ChatTypingResponse,
@@ -35,6 +39,7 @@ import type {
     MarkChatReadRequest,
     ReactToChatMessageRequest,
     RegisterChatDeviceRequest,
+    ScheduleChatMessageRequest,
     SendChatMessageRequest,
     StartChatCallRequest,
     StartDirectChatRequest,
@@ -42,6 +47,7 @@ import type {
     UpdateChatProfileRequest,
     UpdateGroupChatRequest,
     UpdateMyChatSettingsRequest,
+    UpdateScheduledChatMessageRequest,
     UploadChatAttachmentFields,
     VoteChatPollRequest,
 } from '@iveri/contracts/chat';
@@ -230,6 +236,23 @@ export interface ChatClient {
     unstarMessage(messageId: UUID): Promise<ChatMessage>;
     /** The messages I starred, most recently starred first. */
     listStarredMessages(query: ChatStarredMessagesQuery, options?: ChatRequestOptions): Promise<ChatStarredMessagePage>;
+    /** What was shared in a conversation, newest first: one kind, or everything. */
+    listSharedMedia(
+        conversationId: UUID,
+        query: ChatSharedMediaQuery,
+        options?: ChatRequestOptions,
+    ): Promise<ChatSharedMediaPage>;
+    /** My messages waiting to go out in a conversation, and those that could not. */
+    listScheduledMessages(conversationId: UUID, options?: ChatRequestOptions): Promise<ChatScheduledMessages>;
+    /** Writes a message now to go out later. The same `clientMessageId` again answers the first one. */
+    scheduleMessage(conversationId: UUID, body: ScheduleChatMessageRequest): Promise<ChatScheduledMessage>;
+    updateScheduledMessage(
+        scheduledMessageId: UUID,
+        body: UpdateScheduledChatMessageRequest,
+    ): Promise<ChatScheduledMessage>;
+    cancelScheduledMessage(scheduledMessageId: UUID): Promise<void>;
+    /** Sends it now, as an ordinary message. */
+    sendScheduledNow(scheduledMessageId: UUID): Promise<ChatMessage>;
     /** Pins a message at the top of its conversation: a group's owners and admins, anybody who may send elsewhere. */
     pinMessage(messageId: UUID): Promise<ChatMessage>;
     unpinMessage(messageId: UUID): Promise<ChatMessage>;

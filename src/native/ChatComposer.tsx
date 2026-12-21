@@ -37,8 +37,10 @@ import {
 } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { ClockGlyph } from './ClockGlyph.js';
 import { CreatePollModal } from './CreatePollModal.js';
 import { toUploadFile, useChatNative, type ChatPickedFile, type ChatVoiceRecording } from './native-context.js';
+import { ScheduleSheet } from './ScheduleSheet.js';
 
 export type NativeComposerMode = { type: 'reply'; message: ChatMessage } | { type: 'edit'; message: ChatMessage };
 
@@ -62,9 +64,10 @@ export function ChatComposer({
     allowPolls = false,
 }: Readonly<ChatComposerProps>): React.JSX.Element {
     const t = useChatText();
-    const { client, translate, locale } = useChatContext();
+    const { client, translate, locale, allowScheduledMessages } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const [isWritingPoll, setIsWritingPoll] = useState(false);
+    const [isScheduling, setIsScheduling] = useState(false);
     const offersPoll = allowPolls && conversation.kind === ChatConversationKind.GROUP;
     const sender = useSendMessage(conversation.id);
     const edit = useEditMessage(conversation.id);
@@ -130,7 +133,9 @@ export function ChatComposer({
     const c = theme.color;
 
     if (!conversation.canSend) {
-        const reason = cannotSendText(conversation.refusal);
+        const reason = cannotSendText(conversation.refusal, {
+            isGroup: conversation.kind === ChatConversationKind.GROUP,
+        });
         const canAccept = canAcceptRequest(conversation);
 
         return (
@@ -161,6 +166,10 @@ export function ChatComposer({
     const hasContent = trimmed.length > 0 || drafts.ready.length > 0;
     const canSubmit = !isTooLong && !drafts.isUploading && (isEditing ? trimmed.length > 0 : hasContent);
     const canRecord = capabilities.recordVoice !== undefined && !isEditing && !hasContent && drafts.drafts.length === 0;
+
+    // Words alone, as on the web: a file waiting to be sent is swept long before some times come.
+    const canSchedule =
+        allowScheduledMessages && mode === null && drafts.drafts.length === 0 && trimmed.length > 0 && !isTooLong;
 
     const addPicked = async (files: ChatPickedFile[] | null, kind: ChatAttachmentKind): Promise<void> => {
         setNotice(null);
@@ -475,6 +484,34 @@ export function ChatComposer({
                         },
                     ]}
                 />
+                {canSchedule && (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('chat.schedule.open')}
+                        onPress={() => {
+                            setIsScheduling(true);
+                        }}
+                        style={styles.iconButton}
+                    >
+                        <ClockGlyph color={c.muted} />
+                    </Pressable>
+                )}
+                {isScheduling && (
+                    <ScheduleSheet
+                        conversationId={conversation.id}
+                        body={trimmed}
+                        mentions={mentionsInText(trimmed, picked)}
+                        onScheduled={() => {
+                            draft.sent();
+                            setText('');
+                            setPicked([]);
+                            typing.stop();
+                        }}
+                        onClose={() => {
+                            setIsScheduling(false);
+                        }}
+                    />
+                )}
                 {canRecord ? (
                     <Pressable
                         accessibilityRole="button"

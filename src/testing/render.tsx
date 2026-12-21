@@ -33,6 +33,8 @@ export function createHarness(
         theme?: Partial<ChatTheme>;
         allowStars?: boolean;
         showWhoReacted?: boolean;
+        allowSharedMedia?: boolean;
+        allowScheduledMessages?: boolean;
     } = {},
 ): TestHarness {
     const stub = createFetchStub();
@@ -60,6 +62,8 @@ export function createHarness(
                 theme={options.theme}
                 allowStars={options.allowStars}
                 showWhoReacted={options.showWhoReacted}
+                allowSharedMedia={options.allowSharedMedia}
+                allowScheduledMessages={options.allowScheduledMessages}
                 {...(options.currentUserId === 'omit' ? {} : { currentUserId: options.currentUserId ?? ME })}
             >
                 {children}

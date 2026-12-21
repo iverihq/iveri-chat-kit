@@ -459,3 +459,13 @@ export function PeopleIcon(props: IconProps): React.JSX.Element {
         </Glyph>
     );
 }
+
+/** A clock: a message that goes out later. */
+export function ClockIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <circle cx="10" cy="10" r="6.8" />
+            <path d="M10 6.2V10l2.6 1.6" />
+        </Glyph>
+    );
+}

@@ -9,6 +9,7 @@ import {
     isConversationUnread,
     isOnlyMarkedUnread,
     inboxDraftText,
+    scheduledCounts,
     lastMessageExcerpt,
 } from '../util/index.js';
 
@@ -42,7 +43,7 @@ export function InboxRow({
     onGone,
 }: Readonly<InboxRowProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowScheduledMessages } = useChatContext();
     const heading = conversationHeading(conversation, translate);
     const isUnread = isConversationUnread(conversation);
     const muted = isMuted(conversation.mutedUntil, now);
@@ -52,6 +53,8 @@ export function InboxRow({
         isGroup: conversation.isGroup || conversation.memberCount > 2,
         myUserId: currentUserId,
     });
+    // One of mine that never went out needs something of me, so it comes before a draft and the last message.
+    const failedCount = allowScheduledMessages ? scheduledCounts(conversation).failed : 0;
     const draftText = inboxDraftText(conversation, { isOpen: isSelected });
     const time =
         conversation.lastMessage === null
@@ -119,7 +122,11 @@ export function InboxRow({
                                 isUnread ? 'font-medium text-chat-ink-soft' : 'text-chat-muted',
                             )}
                         >
-                            {draftText === null ? (
+                            {failedCount > 0 ? (
+                                <span className="font-medium text-critical">
+                                    {t('chat.schedule.bar-failed', { count: failedCount })}
+                                </span>
+                            ) : draftText === null ? (
                                 excerpt
                             ) : (
                                 <>

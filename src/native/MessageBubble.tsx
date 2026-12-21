@@ -95,7 +95,11 @@ function ReadDot({ state, theme }: Readonly<{ state: ChatReadState; theme: ChatN
     );
 }
 
-function VoiceNote({ attachment, isOwn }: Readonly<{ attachment: ChatAttachment; isOwn: boolean }>): React.JSX.Element {
+/** A voice note to play, in a bubble and in the shared media list. */
+export function VoiceNote({
+    attachment,
+    isOwn,
+}: Readonly<{ attachment: ChatAttachment; isOwn: boolean }>): React.JSX.Element {
     const t = useChatText();
     const { capabilities, theme } = useChatNative();
     const [isPlaying, setIsPlaying] = useState(false);

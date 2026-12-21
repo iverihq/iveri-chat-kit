@@ -43,6 +43,7 @@ import { CreatePollDialog } from './CreatePollDialog.js';
 import {
     AttachIcon,
     CheckIcon,
+    ClockIcon,
     CloseIcon,
     EditIcon,
     FileIcon,
@@ -54,6 +55,7 @@ import {
     TrashIcon,
 } from './icons.js';
 import { MentionPicker } from './MentionPicker.js';
+import { ScheduleDialog } from './ScheduleDialog.js';
 import { cn, FOCUS_RING, ICON_BUTTON, PRIMARY_BUTTON } from './style.js';
 import { useVoiceRecorder } from './use-voice-recorder.js';
 
@@ -103,7 +105,7 @@ export function ChatComposer({
     allowPolls = false,
 }: Readonly<ChatComposerProps>): React.JSX.Element {
     const t = useChatText();
-    const { client, translate, locale } = useChatContext();
+    const { client, translate, locale, allowScheduledMessages } = useChatContext();
     const sender = useSendMessage(conversation.id);
     const edit = useEditMessage(conversation.id);
     const typing = useTyping(conversation.id);
@@ -122,6 +124,7 @@ export function ChatComposer({
     const [notice, setNotice] = useState<Nullable<string>>(null);
     const [isSendingVoice, setIsSendingVoice] = useState(false);
     const [isWritingPoll, setIsWritingPoll] = useState(false);
+    const [isScheduling, setIsScheduling] = useState(false);
     const offersPoll = allowPolls && conversation.kind === ChatConversationKind.GROUP;
     const [seenModeKey, setSeenModeKey] = useState(modeKeyOf(mode));
     const field = useRef<HTMLTextAreaElement>(null);
@@ -209,7 +212,9 @@ export function ChatComposer({
     }, []);
 
     if (!conversation.canSend) {
-        const reason = cannotSendText(conversation.refusal);
+        const reason = cannotSendText(conversation.refusal, {
+            isGroup: conversation.kind === ChatConversationKind.GROUP,
+        });
         const canAccept = canAcceptRequest(conversation);
 
         return (
@@ -236,6 +241,19 @@ export function ChatComposer({
     const isTooLong = text.length > CHAT_MESSAGE_MAX_LENGTH;
     const hasContent = trimmed.length > 0 || drafts.ready.length > 0;
     const canSubmit = !isTooLong && !drafts.isUploading && (isEditing ? trimmed.length > 0 : hasContent);
+
+    // Words alone: a file waiting to be sent is swept long before some times come, and a quoted message may be gone.
+    const canSchedule =
+        allowScheduledMessages && mode === null && drafts.drafts.length === 0 && trimmed.length > 0 && !isTooLong;
+
+    /** The text is `chat-api`'s now, as after a send: it uses the draft up in the same step. */
+    const scheduled = (): void => {
+        draft.sent();
+        setText('');
+        setPicked([]);
+        setMentionQuery(null);
+        typing.stop();
+    };
 
     const describeRefusal = (refusal: ChatDraftRefusal): string =>
         refusal.reason === 'too-large'
@@ -625,6 +643,20 @@ export function ChatComposer({
                         className="block max-h-[200px] min-h-11 w-full resize-none bg-transparent [field-sizing:content] px-4 py-2.5 text-body text-chat-ink outline-hidden placeholder:text-chat-faint"
                     />
                 </div>
+                {canSchedule && (
+                    <button
+                        type="button"
+                        aria-label={t('chat.schedule.open')}
+                        title={t('chat.schedule.open')}
+                        aria-haspopup="dialog"
+                        onClick={() => {
+                            setIsScheduling(true);
+                        }}
+                        className={cn(ICON_BUTTON, 'h-11 w-11')}
+                    >
+                        <ClockIcon />
+                    </button>
+                )}
                 {canSubmit || isEditing || hasContent || !allowVoice ? (
                     <button
                         type="button"
@@ -703,6 +735,17 @@ export function ChatComposer({
                     event.target.value = '';
                 }}
             />
+            {isScheduling && (
+                <ScheduleDialog
+                    conversationId={conversation.id}
+                    body={trimmed}
+                    mentions={mentionsInText(trimmed, picked)}
+                    onScheduled={scheduled}
+                    onClose={() => {
+                        setIsScheduling(false);
+                    }}
+                />
+            )}
             {isWritingPoll && (
                 <CreatePollDialog
                     conversationId={conversation.id}

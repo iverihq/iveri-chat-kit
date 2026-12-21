@@ -292,6 +292,21 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         unstarMessage: (messageId) => request({ method: 'DELETE', path: `/messages/${encode(messageId)}/star` }),
         listStarredMessages: (query, opts) =>
             get('/me/starred', { product: query.product, cursor: query.cursor, limit: query.limit }, opts),
+        listSharedMedia: (id, query, opts) =>
+            get(
+                `/conversations/${encode(id)}/media`,
+                { kind: query.kind, cursor: query.cursor, limit: query.limit },
+                opts,
+            ),
+        listScheduledMessages: (id, opts) => get(`/conversations/${encode(id)}/scheduled-messages`, undefined, opts),
+        scheduleMessage: (id, body) =>
+            request({ method: 'POST', path: `/conversations/${encode(id)}/scheduled-messages`, body }),
+        updateScheduledMessage: (scheduledMessageId, body) =>
+            request({ method: 'PATCH', path: `/scheduled-messages/${encode(scheduledMessageId)}`, body }),
+        cancelScheduledMessage: (scheduledMessageId) =>
+            request({ method: 'DELETE', path: `/scheduled-messages/${encode(scheduledMessageId)}` }),
+        sendScheduledNow: (scheduledMessageId) =>
+            request({ method: 'POST', path: `/scheduled-messages/${encode(scheduledMessageId)}/send` }),
         pinMessage: (messageId) => request({ method: 'PUT', path: `/messages/${encode(messageId)}/pin` }),
         unpinMessage: (messageId) => request({ method: 'DELETE', path: `/messages/${encode(messageId)}/pin` }),
         forwardMessage: (messageId, body) =>

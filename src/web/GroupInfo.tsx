@@ -28,9 +28,21 @@ import { conversationHeading, describeError, formatLastActive, personName, produ
 import { ChatAvatar } from './ChatAvatar.js';
 import { ChatMenu, type ChatMenuItem } from './ChatMenu.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
-import { BlockIcon, CloseIcon, CopyIcon, EditIcon, FlagIcon, LeaveIcon, LinkIcon, PersonAddIcon } from './icons.js';
+import {
+    BlockIcon,
+    CloseIcon,
+    CopyIcon,
+    EditIcon,
+    FlagIcon,
+    ForwardIcon,
+    LeaveIcon,
+    LinkIcon,
+    PersonAddIcon,
+    PhotoIcon,
+} from './icons.js';
 import { PersonPicker } from './PersonPicker.js';
 import { ReportDialog } from './ReportDialog.js';
+import { SharedMediaPanel } from './SharedMediaPanel.js';
 import { cn, DANGER_BUTTON, FOCUS_RING, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON, TEXT_INPUT } from './style.js';
 
 export interface GroupInfoProps {
@@ -40,6 +52,11 @@ export interface GroupInfoProps {
     onGone?: () => void;
     /** Builds the address an invitation code is shared as; the code alone when absent. */
     inviteLinkFor?: (code: string) => string;
+    /**
+     * Opens the conversation at a message, for what was shared in it: the app gives `seq` to the thread's `focusSeq`.
+     * Without it, and without `allowSharedMedia` on the provider, the shared photos and files are not offered.
+     */
+    onOpenMessage?: (seq: number) => void;
 }
 
 const ROLE_KEY = {
@@ -70,9 +87,10 @@ export function GroupInfo({
     onClose,
     onGone,
     inviteLinkFor,
+    onOpenMessage,
 }: Readonly<GroupInfoProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone } = useChatContext();
+    const { translate, locale, timeZone, allowSharedMedia } = useChatContext();
     const now = useNow();
     const conversation = useConversation(conversationId);
     const profile = useChatProfile();
@@ -91,6 +109,7 @@ export function GroupInfo({
     const [describing, setDescribing] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
+    const [isShowingMedia, setIsShowingMedia] = useState(false);
 
     const data: ChatConversation | undefined = conversation.data;
     if (data === undefined) {
@@ -101,6 +120,18 @@ export function GroupInfo({
             >
                 {conversation.isError ? describeError(conversation.error, translate) : t('chat.common.loading')}
             </aside>
+        );
+    }
+
+    if (isShowingMedia && onOpenMessage !== undefined) {
+        return (
+            <SharedMediaPanel
+                conversationId={conversationId}
+                onBack={() => {
+                    setIsShowingMedia(false);
+                }}
+                onOpenMessage={onOpenMessage}
+            />
         );
     }
 
@@ -254,6 +285,20 @@ export function GroupInfo({
                         </p>
                     )}
                 </div>
+
+                {allowSharedMedia && onOpenMessage !== undefined && (
+                    <button
+                        type="button"
+                        className={cn(QUIET_BUTTON, 'justify-start py-2 text-start')}
+                        onClick={() => {
+                            setIsShowingMedia(true);
+                        }}
+                    >
+                        <PhotoIcon className="h-4.5 w-4.5 shrink-0" />
+                        <span className="min-w-0 flex-1">{t('chat.media.title')}</span>
+                        <ForwardIcon className="h-4 w-4 shrink-0 text-chat-muted" />
+                    </button>
+                )}
 
                 {isGroup && (data.description !== null || manages) && (
                     <section className="flex flex-col gap-2">

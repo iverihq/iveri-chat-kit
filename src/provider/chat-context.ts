@@ -29,6 +29,10 @@ export interface ChatContextValue {
     allowStars: boolean;
     /** Whether a message's reactions say who chose them. See `ChatProviderProps.showWhoReacted`. */
     showWhoReacted: boolean;
+    /** Whether a conversation's details list what was shared in it. See `ChatProviderProps.allowSharedMedia`. */
+    allowSharedMedia: boolean;
+    /** Whether a message can be written now to go out later. See `ChatProviderProps.allowScheduledMessages`. */
+    allowScheduledMessages: boolean;
 }
 
 /**

@@ -1,11 +1,19 @@
 import type { UUID } from '@iveri/contracts';
 import {
+    ChatAttachmentKind,
     ChatConversationKind,
     ChatMessageKind,
     ChatParticipantRole,
     ChatParticipantStatus,
+    ChatScheduledMessageStatus,
 } from '@iveri/contracts/chat';
-import type { ChatConversation, ChatMessage, ChatParticipant } from '@iveri/contracts/chat';
+import type {
+    ChatConversation,
+    ChatMessage,
+    ChatParticipant,
+    ChatScheduledMessage,
+    ChatSharedMediaItem,
+} from '@iveri/contracts/chat';
 
 /** Shared by the specs and the gallery. Never built: `tsconfig.build.json` excludes `src/testing`. */
 export const ME = '11111111-1111-4111-8111-111111111111' as UUID;
@@ -122,4 +130,45 @@ export function ownMessage(overrides: Partial<ChatMessage> = {}): ChatMessage {
 /** A translate that shows the key and its values, so a spec can assert what was asked for in which words. */
 export function keyTranslate(key: string, values?: Record<string, unknown>): string {
     return values === undefined ? key : `${key} ${JSON.stringify(values)}`;
+}
+
+export function sharedMedia(overrides: Partial<ChatSharedMediaItem> = {}): ChatSharedMediaItem {
+    return {
+        attachment: {
+            id: uuid(),
+            kind: ChatAttachmentKind.PHOTO,
+            url: 'http://media.test/full.jpg',
+            thumbnailUrl: 'http://media.test/small.jpg',
+            fileName: 'yard.jpg',
+            contentType: 'image/jpeg',
+            sizeBytes: 480_000,
+            width: 1200,
+            height: 900,
+            durationMs: null,
+            waveform: null,
+        },
+        messageId: uuid(),
+        seq: 1,
+        senderName: 'Nino Beridze',
+        senderIsErased: false,
+        isOwn: false,
+        sentAt: '2026-11-11T10:00:00.000Z',
+        ...overrides,
+    };
+}
+
+export function scheduledMessage(overrides: Partial<ChatScheduledMessage> = {}): ChatScheduledMessage {
+    return {
+        id: uuid(),
+        conversationId: CONVERSATION,
+        clientMessageId: uuid(),
+        body: 'Happy birthday',
+        mentions: [],
+        sendAt: new Date(Date.now() + 3_600_000).toISOString(),
+        status: ChatScheduledMessageStatus.SCHEDULED,
+        refusal: null,
+        failedAt: null,
+        createdAt: '2026-11-11T10:00:00.000Z',
+        ...overrides,
+    };
 }

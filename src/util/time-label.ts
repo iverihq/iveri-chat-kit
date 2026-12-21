@@ -84,6 +84,11 @@ export function calendarDateWords(date: string, t: ChatTranslate): string {
     });
 }
 
+/** A day in another year than this one, in the namespace's own words: "8 November 2025". */
+export function formatDateWithYear(moment: Date, t: ChatTranslate, options: TimeLabelOptions): string {
+    return ownDate(moment, t, options, 'day-month-year');
+}
+
 /**
  * The time a message was sent, in the locale's own clock: `14:05`, or `2:05 PM` in English. Without the
  * locale's data it is a 24-hour clock, which Georgian and Russian both use, rather than English's.

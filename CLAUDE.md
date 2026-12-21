@@ -393,3 +393,36 @@ Three defects seen in rounds 14 and 15; chat-api #35 alongside.
   width). Inbox and starred rows wrap the name and badge in `LABEL_ROW` and keep the time outside it, or the
   container would count the time. The phone screens draw the pair through `NameWithLabel`, which measures its row
   (`labelFitsBeside`, the same numbers in px) and draws no label until the row is measured.
+
+## Shared media, scheduled messages and a group's invitation (2026-12-21)
+
+`@iveri/contracts` 0.219.0 (peer floor raised to it: the scheduled enums are read at run time) and chat-api #38. The rules
+are chat-api's; the kit draws them.
+
+- **Both are `ChatProvider` options, off by default** (`allowSharedMedia`, `allowScheduledMessages`), for the reason the
+  stars are: a product app taking a newer kit must not offer a control its BFF answers with 404. The group's wording
+  is not a feature and reaches every app.
+- **Shared media lives in the details**, which the app places, so it also needs the app's `onOpenMessage`; without it
+  nothing is offered. A photograph's press goes to its message rather than to the lightbox: the message is what the
+  list is for, and the photograph is one press further there. A voice note plays and a file downloads in the list,
+  with "Show in conversation" beneath.
+- **`focusKey`** (both threads) makes the same `focusSeq` a new request. **A jump loads up to 40 older pages** (2,000
+  messages, was 12), because a shared photograph can be far back; past that it goes nowhere, as before. Loading a window
+  around a message instead would need a window with a gap in it.
+- **Scheduling is offered for words alone**: no attachment, reply or edit in the composer. The text leaves the field as a
+  send does (`draft.sent()`), since chat-api uses the draft up in the same step. One `clientMessageId` per open dialog, so
+  a retry after a lost answer schedules once.
+- **Times are the kit's `timeZone`, else the device's** (`wallClockOf`, `instantOf`), never `Date`'s local getters, so
+  what the chooser shows, what it sends and what the list says agree. A web app uses the browser's `datetime-local`; a
+  phone gets steps for day, hour and five minutes, since the kit asks no app for a native date picker.
+- **The day of a scheduled time is always in the namespace's words** (`formatScheduledTime`), whatever `Intl` knows.
+- **A failure comes first**: over the composer and on the inbox row, "was not sent" replaces the count that waits, the
+  draft and the last message, because it is the one that needs something. The bar stands over a closed composer too, and
+  there only Delete is offered.
+- **The list is fetched while it is open**; the bar reads `scheduled` on the conversation, which frames and the poll
+  already keep. `inbox.updated` naming a conversation also refreshes its scheduled list, which is what chat-api sends the
+  author's own devices when one is refused.
+- **A group somebody was added to reads as an invitation** (`requestBanner`, `cannotSendText(refusal, { isGroup })`): "You
+  have been invited to …", what accepting does and how to turn it down, where it had said the group "would like to talk
+  to you". The phone thread had no banner at all and now draws the same one.
+- **Not seen on a phone**: the native screens are proven in specs and in an app's browser export only.
