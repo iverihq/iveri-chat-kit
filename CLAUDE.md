@@ -429,7 +429,9 @@ are chat-api's; the kit draws them.
 
 ## Notes to myself, and approving who joins a group (2026-12-22)
 
-`@iveri/contracts` 0.222.0 (peer floor raised to it: `isSelf`, `joinApproval` and the nullable `conversationId`).
+`@iveri/contracts` 0.222.0 to build. **The peer floor stays 0.219.0**: the new fields are types only and every one is read
+as possibly absent, so an app on an older contracts, or an older chat-api, keeps working (the whole suite passes with
+0.219.0 installed). An app that offers either feature takes 0.222.0, or its types say `conversationId` is never null.
 
 - **`isSelf` decides everything about the notes**, never "a direct conversation with no `other`": an erased person's
   conversation can look like that too. The heading (`conversationHeading`), the empty thread, a search hit and the inbox

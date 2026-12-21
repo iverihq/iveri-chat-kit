@@ -314,7 +314,8 @@ Both are off until the app turns them on, on `ChatProvider`:
   it back.
 - Behind a BFF, relay `POST /conversations/self`, `GET /conversations/:id/join-requests`,
   `POST /conversations/:id/join-requests/:userId/approve`, `DELETE /conversations/:id/join-requests/:userId` and
-  `DELETE /invitations/:code/accept`. Needs `@iveri/contracts` 0.222.0 and a `chat-api` with both.
+  `DELETE /invitations/:code/accept`. An app that offers either needs `@iveri/contracts` 0.222.0 and a `chat-api`
+  with both; one that does not can stay on 0.219.0.
 
 ## Realtime and the poll
 
