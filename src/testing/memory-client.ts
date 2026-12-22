@@ -454,7 +454,10 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                     .filter((entry) =>
                         folder === 'requests' ? entry.isRequest : !entry.isRequest && !entry.isArchived,
                     )
-                    .filter((entry) => folderId === undefined || folderId === null || folderOf(folderId).holds.has(entry.id))
+                    .filter(
+                        (entry) =>
+                            folderId === undefined || folderId === null || folderOf(folderId).holds.has(entry.id),
+                    )
                     .map(withCounts),
                 nextCursor: null,
             }),
