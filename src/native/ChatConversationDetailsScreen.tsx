@@ -36,14 +36,24 @@ import {
     useUpdateGroupChat,
     type ChatMuteDuration,
 } from '../query/index.js';
-import { canChooseFolders, conversationHeading, describeError, personName } from '../util/index.js';
+import {
+    activeStatusLine,
+    canChooseFolders,
+    conversationHeading,
+    describeError,
+    personName,
+    statusLineText,
+    statusLineUntil,
+} from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { EventList } from './EventList.js';
 import { ConversationFoldersSheet, FolderSheetModal } from './FolderSheets.js';
 import { JoinRequestList } from './JoinRequests.js';
 import { NameContactModal } from './NameContactModal.js';
 import { useChatNative } from './native-context.js';
 import { SharedMediaScreen } from './SharedMediaScreen.js';
+import { StatusLineText } from './StatusLineText.js';
 
 export interface ChatConversationDetailsScreenProps {
     conversationId: UUID;
@@ -81,7 +91,17 @@ export function ChatConversationDetailsScreen({
     onOpenMessage,
 }: Readonly<ChatConversationDetailsScreenProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, allowSharedMedia, allowJoinApproval, allowContactNames, allowFolders } = useChatContext();
+    const {
+        translate,
+        allowSharedMedia,
+        allowJoinApproval,
+        allowContactNames,
+        allowFolders,
+        allowEvents,
+        allowStatusLine,
+        locale,
+        timeZone,
+    } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const c = theme.color;
     const now = useNow();
@@ -139,6 +159,9 @@ export function ChatConversationDetailsScreen({
     const memberIds = new Set(members.map((participant) => participant.userId));
     const inviteLink = data.inviteCode === null ? null : (inviteLinkFor?.(data.inviteCode) ?? data.inviteCode);
     const other = data.kind === ChatConversationKind.DIRECT ? data.other : null;
+    const otherStatus = allowStatusLine ? activeStatusLine(other?.statusLine, now) : null;
+    const otherStatusUntil =
+        otherStatus === null ? null : statusLineUntil(otherStatus, translate, { locale, timeZone, now });
     const canName =
         allowContactNames &&
         other !== null &&
@@ -266,6 +289,14 @@ export function ChatConversationDetailsScreen({
                     {heading.subtitle !== null && (
                         <ChatText style={{ color: c.muted, fontSize: 14 }}>{heading.subtitle}</ChatText>
                     )}
+                    {otherStatus !== null && (
+                        <ChatText style={{ color: c.ink, fontSize: 15, textAlign: 'center' }}>
+                            {statusLineText(otherStatus)}
+                        </ChatText>
+                    )}
+                    {otherStatusUntil !== null && (
+                        <ChatText style={{ color: c.muted, fontSize: 13 }}>{otherStatusUntil}</ChatText>
+                    )}
                     {heading.isSelf === true && (
                         <ChatText style={{ color: c.muted, fontSize: 14 }}>{t('chat.self.subtitle')}</ChatText>
                     )}
@@ -286,6 +317,22 @@ export function ChatConversationDetailsScreen({
                         })}
                     </View>
                 )}
+
+                {allowEvents &&
+                    isGroup &&
+                    section(
+                        t('chat.event.group-title'),
+                        <EventList
+                            conversationId={conversationId}
+                            onOpen={
+                                onOpenMessage === undefined
+                                    ? undefined
+                                    : (entry): void => {
+                                          onOpenMessage(entry.seq);
+                                      }
+                            }
+                        />,
+                    )}
 
                 {isGroup &&
                     (data.description !== null || manages) &&
@@ -450,6 +497,7 @@ export function ChatConversationDetailsScreen({
                                                 @{participant.handle}
                                             </ChatText>
                                         )}
+                                        <StatusLineText line={participant.statusLine} />
                                     </View>
                                     {isGroup && participant.role !== ChatParticipantRole.MEMBER && (
                                         <ChatText

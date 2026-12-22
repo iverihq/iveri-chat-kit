@@ -12,7 +12,6 @@ import {
     formatDuration,
     formatMessageTime,
     messageExcerpt,
-    messageParts,
     messagePermissions,
     personName,
     readStateOf,
@@ -24,6 +23,8 @@ import {
 } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { EventCard } from './EventCard.js';
+import { MessageText } from './MessageText.js';
 import { useChatNative, type ChatAudioPlayback, type ChatNativeTheme } from './native-context.js';
 import { PollCard } from './PollCard.js';
 
@@ -191,7 +192,7 @@ export function MessageBubble({
     isHighlighted = false,
 }: Readonly<MessageBubbleProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId, allowStars, showWhoReacted } = useChatContext();
+    const { translate, locale, timeZone, allowStars, showWhoReacted } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const message = item.type === 'message' ? item.message : null;
     const pending = item.type === 'pending' ? item.pending : null;
@@ -202,6 +203,7 @@ export function MessageBubble({
     const sentAt = message?.sentAt ?? pending?.createdAt ?? '';
     const isDeleted = message?.isDeleted ?? false;
     const poll = message?.poll ?? null;
+    const event = message?.event ?? null;
     const readState = readStateOf(item, conversation);
     // A pending message has no kind yet; what it carries says what it is.
     const KIND_OF_ATTACHMENT = {
@@ -343,35 +345,13 @@ export function MessageBubble({
                                 canVote={messagePermissions(message, conversation, new Date()).canReact}
                             />
                         )}
-                        {body !== null && body.length > 0 && poll === null && (
-                            <ChatText style={styles.body}>
-                                {messageParts(body, message?.mentions ?? pending?.mentions ?? []).map((part, index) =>
-                                    part.type === 'mention' ? (
-                                        <ChatText
-                                            key={`mention-${index}`}
-                                            style={{
-                                                color: theme.color.accent,
-                                                fontWeight: '600',
-                                                backgroundColor:
-                                                    part.userId === currentUserId ? theme.color.accentSoft : undefined,
-                                            }}
-                                        >
-                                            {part.text}
-                                        </ChatText>
-                                    ) : part.type === 'link' ? (
-                                        <ChatText
-                                            key={`link-${index}`}
-                                            accessibilityRole="link"
-                                            onPress={() => capabilities.openUrl?.(part.href)}
-                                            style={{ color: theme.color.link, textDecorationLine: 'underline' }}
-                                        >
-                                            {part.text}
-                                        </ChatText>
-                                    ) : (
-                                        part.text
-                                    ),
-                                )}
-                            </ChatText>
+                        {message !== null && event !== null && <EventCard message={{ ...message, event }} />}
+                        {body !== null && body.length > 0 && poll === null && event === null && (
+                            <MessageText
+                                text={body}
+                                mentions={message?.mentions ?? pending?.mentions ?? []}
+                                style={styles.body}
+                            />
                         )}
                     </>
                 )}

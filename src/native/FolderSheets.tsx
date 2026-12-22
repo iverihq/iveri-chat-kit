@@ -19,39 +19,7 @@ import { canChooseFolders, conversationHeading, describeFolderError } from '../u
 
 import { ChatText } from './ChatText.js';
 import { useChatNative } from './native-context.js';
-
-interface ActionProps {
-    label: string;
-    onPress: () => void;
-    tone?: 'default' | 'primary' | 'danger';
-    disabled?: boolean;
-}
-
-function Action({ label, onPress, tone = 'default', disabled = false }: Readonly<ActionProps>): React.JSX.Element {
-    const { theme } = useChatNative();
-    const c = theme.color;
-    const background = tone === 'primary' ? c.accent : tone === 'danger' ? c.critical : undefined;
-
-    return (
-        <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled }}
-            disabled={disabled}
-            onPress={onPress}
-            style={[styles.button, { backgroundColor: background, opacity: disabled ? 0.5 : 1 }]}
-        >
-            <ChatText
-                style={{
-                    color: tone === 'primary' ? c.accentInk : tone === 'danger' ? '#ffffff' : c.ink,
-                    fontSize: 16,
-                    fontWeight: tone === 'default' ? '400' : '600',
-                }}
-            >
-                {label}
-            </ChatText>
-        </Pressable>
-    );
-}
+import { Sheet, SheetAction as Action } from './Sheet.js';
 
 /** A line to tick, with its whole width as the target. */
 function Choice({
@@ -98,40 +66,6 @@ function NameField({
             onSubmitEditing={onSubmit}
             style={[styles.input, { borderColor: c.line, color: c.ink }]}
         />
-    );
-}
-
-function Sheet({
-    title,
-    children,
-    problem,
-    actions,
-}: Readonly<{ title: string; children?: ReactNode; problem: string | null; actions: ReactNode }>): React.JSX.Element {
-    const { theme } = useChatNative();
-    const c = theme.color;
-
-    return (
-        <View
-            style={[
-                styles.sheet,
-                {
-                    backgroundColor: c.surface,
-                    borderTopLeftRadius: theme.radius.panel,
-                    borderTopRightRadius: theme.radius.panel,
-                },
-            ]}
-        >
-            <ChatText accessibilityRole="header" style={[styles.title, { color: c.ink }]}>
-                {title}
-            </ChatText>
-            {children}
-            {problem !== null && (
-                <ChatText accessibilityRole="alert" style={[styles.caption, { color: c.critical }]}>
-                    {problem}
-                </ChatText>
-            )}
-            <View style={styles.actions}>{actions}</View>
-        </View>
     );
 }
 
@@ -510,8 +444,6 @@ function ConversationChoice({ folderId, choice, onChoose }: Readonly<Conversatio
 const styles = StyleSheet.create({
     frame: { flex: 1 },
     scrim: { flex: 1, backgroundColor: 'rgba(17, 23, 41, 0.4)' },
-    sheet: { gap: 10, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 28 },
-    title: { fontSize: 18, fontWeight: '600' },
     body: { fontSize: 15, lineHeight: 21 },
     caption: { fontSize: 13, lineHeight: 18 },
     centered: { textAlign: 'center' },
@@ -532,6 +464,4 @@ const styles = StyleSheet.create({
     link: { alignSelf: 'flex-start', paddingVertical: 8 },
     linkText: { fontSize: 15, fontWeight: '600' },
     empty: { alignItems: 'center', gap: 4, paddingVertical: 16 },
-    actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
-    button: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10 },
 });

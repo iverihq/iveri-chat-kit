@@ -10,6 +10,7 @@ import {
     Platform,
     Pressable,
     RefreshControl,
+    ScrollView,
     StyleSheet,
     View,
 } from 'react-native';
@@ -17,6 +18,7 @@ import {
 import { useChatContext, useChatRealtime, useChatText, useNow } from '../provider/index.js';
 import { isMuted, useConversationSettings, useFolders, useInbox } from '../query/index.js';
 import {
+    activeStatusLine,
     canChooseFolders,
     conversationHeading,
     formatInboxTime,
@@ -27,10 +29,13 @@ import {
     inboxDraftText,
     scheduledCounts,
     lastMessageExcerpt,
+    STATUS_LINE_FALLBACK_EMOJI,
+    statusLineText,
     type FolderEntry,
 } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { EventList } from './EventList.js';
 import { FolderBar } from './FolderBar.js';
 import { ConversationFoldersSheet, FoldersSheet, FolderSheetModal } from './FolderSheets.js';
 import { NameWithLabel } from './NameWithLabel.js';
@@ -59,10 +64,12 @@ function Row({
     onLongPress: () => void;
 }>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId, allowScheduledMessages, allowJoinApproval } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowScheduledMessages, allowJoinApproval, allowStatusLine } =
+        useChatContext();
     const { theme } = useChatNative();
     const c = theme.color;
     const heading = conversationHeading(conversation, translate);
+    const statusLine = allowStatusLine ? activeStatusLine(conversation.other?.statusLine, now) : null;
     const isUnread = isConversationUnread(conversation);
     const isMarked = isOnlyMarkedUnread(conversation);
     const muted = isMuted(conversation.mutedUntil, now);
@@ -78,6 +85,7 @@ function Row({
         isGroup: conversation.isGroup || conversation.memberCount > 2,
         isSelf: conversation.isSelf,
         myUserId: currentUserId,
+        time: { locale, timeZone, now },
     });
 
     return (
@@ -85,6 +93,7 @@ function Row({
             accessibilityRole="button"
             accessibilityLabel={[
                 heading.title,
+                statusLine === null ? '' : statusLineText(statusLine),
                 failedText ?? (draftText === null ? excerpt : `${t('chat.inbox.draft')} ${draftText}`),
                 badge.length > 0 ? t('chat.inbox.unread', { count: conversation.unreadCount }) : '',
                 isMarked ? t('chat.inbox.marked-unread') : '',
@@ -117,6 +126,11 @@ function Row({
                         labelStyle={[styles.caption, { color: c.muted }]}
                         style={styles.nameRow}
                     />
+                    {statusLine !== null && (
+                        <ChatText style={styles.excerptEmoji}>
+                            {statusLine.emoji ?? STATUS_LINE_FALLBACK_EMOJI}
+                        </ChatText>
+                    )}
                     <ChatText style={[styles.caption, styles.time, { color: isUnread && !muted ? c.accent : c.faint }]}>
                         {conversation.lastMessage === null
                             ? ''
@@ -297,12 +311,17 @@ export function ChatInboxScreen({
 }: Readonly<ChatInboxScreenProps>): React.JSX.Element {
     const t = useChatText();
     const { theme } = useChatNative();
-    const { allowStars, allowFolders } = useChatContext();
+    const { allowStars, allowFolders, allowEvents } = useChatContext();
     const c = theme.color;
     const now = useNow();
     useChatRealtime();
-    const [isShowingStarred, setIsShowingStarred] = useState(false);
-    const showsStarred = allowStars && isShowingStarred;
+    // Lists of my own that stand in place of the inbox.
+    const [wantedList, setWantedList] = useState<'starred' | 'events' | null>(null);
+    const showsStarred = allowStars && wantedList === 'starred';
+    // Events are only in Baasi's own groups, so a screen narrowed to one product has none.
+    const hasEvents = allowEvents && (product === null || product === undefined);
+    const showsEvents = hasEvents && wantedList === 'events';
+    const showsOwnList = showsStarred || showsEvents;
     const [folder, setFolder] = useState<ChatInboxFolder>('inbox');
     // Folders are kept over the whole of my inbox, so a screen narrowed to one product has none.
     const hasFolders = allowFolders && showFolders && (product === null || product === undefined);
@@ -331,11 +350,11 @@ export function ChatInboxScreen({
     return (
         <View style={[styles.screen, { backgroundColor: c.surface }]}>
             <View style={styles.links}>
-                {allowStars && (
+                {allowStars && !showsEvents && (
                     <Pressable
                         accessibilityRole="button"
                         onPress={() => {
-                            setIsShowingStarred(!isShowingStarred);
+                            setWantedList(showsStarred ? null : 'starred');
                         }}
                         style={({ pressed }) => [styles.starredLink, pressed && { backgroundColor: c.raised }]}
                     >
@@ -344,7 +363,20 @@ export function ChatInboxScreen({
                         </ChatText>
                     </Pressable>
                 )}
-                {hasFolders && !showsStarred && (
+                {hasEvents && !showsStarred && (
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                            setWantedList(showsEvents ? null : 'events');
+                        }}
+                        style={({ pressed }) => [styles.starredLink, pressed && { backgroundColor: c.raised }]}
+                    >
+                        <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
+                            {showsEvents ? `‹ ${t('chat.starred.back')}` : t('chat.event.mine-title')}
+                        </ChatText>
+                    </Pressable>
+                )}
+                {hasFolders && !showsOwnList && (
                     <Pressable
                         accessibilityRole="button"
                         onPress={() => {
@@ -366,7 +398,16 @@ export function ChatInboxScreen({
                     }}
                 />
             )}
-            {!showsStarred && showFolders && (
+            {showsEvents && (
+                <ScrollView>
+                    <EventList
+                        onOpen={(entry) => {
+                            onSelectConversation(entry.conversationId, { seq: entry.seq });
+                        }}
+                    />
+                </ScrollView>
+            )}
+            {!showsOwnList && showFolders && (
                 <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: c.sunken }]}>
                     {FOLDERS.map((entry) => {
                         const isSelected = entry === folder;
@@ -395,7 +436,7 @@ export function ChatInboxScreen({
                     })}
                 </View>
             )}
-            {!showsStarred &&
+            {!showsOwnList &&
                 hasFolders &&
                 folder === 'inbox' &&
                 folders.data !== undefined &&
@@ -407,7 +448,7 @@ export function ChatInboxScreen({
                         onMore={setMoreFolders}
                     />
                 )}
-            {showsStarred ? null : inbox.isLoading ? (
+            {showsOwnList ? null : inbox.isLoading ? (
                 <ActivityIndicator
                     accessibilityLabel={t('chat.common.loading')}
                     color={c.accent}
@@ -528,6 +569,7 @@ const styles = StyleSheet.create({
     nameRow: { flex: 1 },
     time: { marginLeft: 'auto' },
     caption: { fontSize: 12 },
+    excerptEmoji: { fontSize: 14 },
     excerpt: { flex: 1, fontSize: 14 },
     badge: {
         minWidth: 20,
