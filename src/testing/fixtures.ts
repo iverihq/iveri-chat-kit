@@ -9,6 +9,7 @@ import {
 } from '@iveri/contracts/chat';
 import type {
     ChatConversation,
+    ChatEvent,
     ChatMessage,
     ChatParticipant,
     ChatScheduledMessage,
@@ -171,4 +172,30 @@ export function scheduledMessage(overrides: Partial<ChatScheduledMessage> = {}):
         createdAt: '2026-11-11T10:00:00.000Z',
         ...overrides,
     };
+}
+
+/** An event tomorrow by the real clock, since the components read it, unless a spec says when. */
+export function chatEvent(overrides: Partial<ChatEvent> = {}): ChatEvent {
+    return {
+        startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+        place: 'Vake Park',
+        note: null,
+        remindMinutesBefore: 60,
+        cancelledAt: null,
+        goingCount: 1,
+        maybeCount: 0,
+        notGoingCount: 0,
+        myAnswer: null,
+        canAnswer: true,
+        canEdit: false,
+        canCancel: false,
+        ...overrides,
+    };
+}
+
+export function eventMessage(
+    event: Partial<ChatEvent> = {},
+    overrides: Partial<ChatMessage> = {},
+): ChatMessage & { event: ChatEvent } {
+    return { ...message({ kind: ChatMessageKind.EVENT, body: 'Hike', ...overrides }), event: chatEvent(event) };
 }
