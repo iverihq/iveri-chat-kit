@@ -482,6 +482,8 @@ chat-api's `/me/folders`. What a folder holds and counts is chat-api's; the kit 
 - **The row never scrolls sideways** (Roma's rule for menus). Every entry is measured once out of sight and `fitFolders`
   decides which are drawn; the rest are behind "More", which carries a dot when something in there is unread. "All" and the
   open folder are always drawn, and only the open one is ever cut, when its name alone is longer than the row.
+  The web bar measures again when any name, count or place changes, not only when the measured copy changes size: two
+  folders that swap places leave it exactly as wide, and "All" was once squeezed to nothing by that.
 - **Both platforms draw the same two hooks**: `useConversationFolders` (one conversation's folders) and `useFoldersEditor`
   (arranging them, as steps of one dialog or sheet).
 - **A choice is applied on Save, not on every tick.** Taking a conversation out of the folder being looked at removes its
