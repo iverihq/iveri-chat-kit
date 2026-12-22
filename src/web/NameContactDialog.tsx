@@ -72,7 +72,8 @@ export function NameContactDialog({ person, onNamed, onClose }: Readonly<NameCon
         >
             <form
                 id={formId}
-                className="flex flex-col gap-2"
+                // The dialog's body scrolls, so it would clip the focus ring of a field at its very top.
+                className="flex flex-col gap-2 pt-1"
                 onSubmit={(event) => {
                     event.preventDefault();
                     if (name.trim().length > 0) save(name.trim());
