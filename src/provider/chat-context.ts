@@ -41,6 +41,10 @@ export interface ChatContextValue {
     allowContactNames: boolean;
     /** Whether I sort conversations into folders of my own. See `ChatProviderProps.allowFolders`. */
     allowFolders: boolean;
+    /** Whether a group can hold events. See `ChatProviderProps.allowEvents`. */
+    allowEvents: boolean;
+    /** Whether people's status lines are drawn, and mine can be set. See `ChatProviderProps.allowStatusLine`. */
+    allowStatusLine: boolean;
 }
 
 /**

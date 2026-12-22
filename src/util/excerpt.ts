@@ -5,7 +5,15 @@ import type { ChatLastMessagePreview, ChatMessage, ChatReplyPreview, ChatStarred
 import type { ChatTranslate } from '../i18n/index.js';
 
 import { senderNameOf } from './people.js';
-import { calendarDateWords } from './time-label.js';
+import { formatScheduledTime } from './schedule.js';
+import { calendarDateWords, type TimeLabelOptions } from './time-label.js';
+
+/** Who reads a notice, and by which clock. */
+export interface ChatNoticeReader {
+    myUserId?: Maybe<UUID>;
+    /** How a moment in a notice is written. Absent, a 24-hour clock in the device's zone. */
+    time?: TimeLabelOptions;
+}
 
 /**
  * A system notice in words.
@@ -20,13 +28,13 @@ export function systemNoticeText(
     key: string,
     variables: Nullable<Record<string, string>>,
     t: ChatTranslate,
-    { myUserId }: { myUserId?: Maybe<UUID> } = {},
+    { myUserId, time }: ChatNoticeReader = {},
 ): string {
     if (isMyUnansweredCall(key, variables, myUserId)) {
         return t('chat.calls.line.not-answered', { kind: variables?.kind ?? '' });
     }
 
-    const text = t(key, readableVariables(variables, t));
+    const text = t(key, readableVariables(variables, t, time));
 
     // An unresolved `{actor}` means the variables were not sent (an inbox preview carries none): the words
     // would be a pattern with holes in it, so the neutral notice is shown instead.
@@ -66,11 +74,12 @@ const NOTICE_PERSON_VARIABLES = ['actor', 'name', 'caller'] as const;
  * rather than words, because its server does not know the reader's language: Gym's personal-session notices
  * carry the session's day this way. It is written out here ("Thursday, 26 November"). A person the server marks
  * erased reads as a deleted account in the reader's language, as everywhere else they appear: the flag, never an
- * empty name, decides. Every other variable is the product's text and shown as written.
+ * empty name, decides. A `startsAt` is the instant an event starts, written by the reader's own clock. Every other variable is the product's text and shown as written.
  */
 function readableVariables(
     variables: Nullable<Record<string, string>>,
     t: ChatTranslate,
+    time: TimeLabelOptions = { locale: 'en-GB' },
 ): Record<string, string> | undefined {
     if (variables === null) return undefined;
 
@@ -80,6 +89,10 @@ function readableVariables(
         if (variables[`${variable}IsErased`] === 'true') {
             readable = { ...readable, [variable]: t('chat.person.deleted-account') };
         }
+    }
+
+    if (typeof variables.startsAt === 'string' && !Number.isNaN(Date.parse(variables.startsAt))) {
+        readable = { ...readable, startsAt: formatScheduledTime(variables.startsAt, t, time) };
     }
 
     if (typeof variables.date !== 'string') return readable;
@@ -93,26 +106,30 @@ function kindLabel(kind: ChatMessageKind, t: ChatTranslate): Nullable<string> {
     if (kind === ChatMessageKind.FILE) return t('chat.preview.file');
     if (kind === ChatMessageKind.VOICE) return t('chat.preview.voice');
     if (kind === ChatMessageKind.POLL) return t('chat.preview.poll-label');
+    if (kind === ChatMessageKind.EVENT) return t('chat.event.label');
 
     return null;
 }
 
-/** A poll's question says it is one, since on its own a question reads like any other message. */
+/** A poll's question and an event's title say what they are, since on their own they read like any other message. */
 function withKind(kind: ChatMessageKind, text: string, t: ChatTranslate): string {
-    return kind === ChatMessageKind.POLL && text.length > 0 ? t('chat.preview.poll', { question: text }) : text;
+    if (text.length === 0) return text;
+    if (kind === ChatMessageKind.POLL) return t('chat.preview.poll', { question: text });
+
+    return kind === ChatMessageKind.EVENT ? t('chat.preview.event', { title: text }) : text;
 }
 
 /** The line under an inbox row's title. */
 export function lastMessageExcerpt(
     preview: Nullable<ChatLastMessagePreview>,
     t: ChatTranslate,
-    { isGroup, isSelf, myUserId }: { isGroup: boolean; isSelf?: boolean; myUserId?: Maybe<UUID> },
+    { isGroup, isSelf, myUserId, time }: ChatNoticeReader & { isGroup: boolean; isSelf?: boolean },
 ): string {
     if (preview === null) return t('chat.preview.empty');
     // `systemVariables` arrived with contracts 0.76; a chat-api from before it sends none, and the notice then
     // reads as the neutral sentence rather than a pattern with holes.
     if (preview.systemKey !== null) {
-        return systemNoticeText(preview.systemKey, preview.systemVariables ?? null, t, { myUserId });
+        return systemNoticeText(preview.systemKey, preview.systemVariables ?? null, t, { myUserId, time });
     }
     if (preview.isDeleted) return t('chat.preview.deleted');
 

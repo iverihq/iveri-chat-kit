@@ -105,6 +105,17 @@ export interface ChatProviderProps {
      * them: `chat-api` refuses a product's people.
      */
     allowFolders?: boolean;
+    /**
+     * Offers "Event" beside a group's attachments, a group's events in its details and all of mine from the inbox
+     * (`/messages/:id/event`, `/conversations/:id/events` and `/me/events`). Off by default, for the same reason as
+     * `allowStars`. An event already in a thread is drawn whether or not this is on. Only Baasi's own groups take one.
+     */
+    allowEvents?: boolean;
+    /**
+     * Draws what people say they are doing now ("In a meeting") beside their names, and lets `StatusLineButton` set mine
+     * (`/me/status-line`). Off by default, for the same reason as `allowStars`. Only Baasi's own people have one.
+     */
+    allowStatusLine?: boolean;
     /** For specs and the gallery: stands in for `socket.io-client`. */
     socketFactory?: ChatSocketFactory;
     children?: ReactNode;
@@ -135,6 +146,8 @@ export function ChatProvider({
     allowSelection = false,
     allowContactNames = false,
     allowFolders = false,
+    allowEvents = false,
+    allowStatusLine = false,
     socketFactory,
     children,
 }: Readonly<ChatProviderProps>): React.JSX.Element {
@@ -219,6 +232,8 @@ export function ChatProvider({
             allowSelection,
             allowContactNames,
             allowFolders,
+            allowEvents,
+            allowStatusLine,
         }),
         [
             client,
@@ -239,6 +254,8 @@ export function ChatProvider({
             allowSelection,
             allowContactNames,
             allowFolders,
+            allowEvents,
+            allowStatusLine,
         ],
     );
 

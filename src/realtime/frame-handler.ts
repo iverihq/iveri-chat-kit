@@ -21,6 +21,8 @@ async function invalidateConversation(queryClient: QueryClient, conversationId: 
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.scheduled(conversationId) }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.joinRequests(conversationId) }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.sharedMediaAll(conversationId) }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.eventsAll() }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.eventAnswersAll() }),
         queryClient.invalidateQueries({
             queryKey: [chatQueryKeys.all[0], 'conversation-by-context'],
             predicate: (query) => (query.state.data as Maybe<ChatConversation>)?.id === conversationId,
@@ -103,5 +105,7 @@ export async function recoverAfterConnect(queryClient: QueryClient): Promise<voi
         queryClient.invalidateQueries({ queryKey: [chatQueryKeys.all[0], 'scheduled'] }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.joinRequestsAll() }),
         queryClient.invalidateQueries({ queryKey: [chatQueryKeys.all[0], 'shared-media'] }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.eventsAll() }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.eventAnswersAll() }),
     ]);
 }

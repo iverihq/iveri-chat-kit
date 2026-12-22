@@ -45,6 +45,12 @@ export const chatQueryKeys = {
     incomingCalls: () => [ROOT, 'call', 'incoming'] as const,
     callHistory: (missedOnly: boolean) => [ROOT, 'call', 'history', missedOnly] as const,
     pollVoters: (messageId: UUID) => [ROOT, 'poll-voters', messageId] as const,
+    /** Every list of events, one group's and mine, for invalidating them all at once. */
+    eventsAll: () => [ROOT, 'events'] as const,
+    events: (conversationId: UUID) => [ROOT, 'events', conversationId] as const,
+    myEvents: () => [ROOT, 'events', 'mine'] as const,
+    eventAnswersAll: () => [ROOT, 'event-answers'] as const,
+    eventAnswers: (messageId: UUID) => [ROOT, 'event-answers', messageId] as const,
     reactors: (messageId: UUID) => [ROOT, 'reactors', messageId] as const,
     /** Every product's starred list, for invalidating them all at once. */
     starredAll: () => [ROOT, 'starred'] as const,

@@ -3,6 +3,7 @@ import type {
     AcceptChatInvitationResponse,
     AddChatContactRequest,
     AddChatMembersRequest,
+    AnswerChatEventRequest,
     ChatAttachment,
     ChatBlock,
     ChatCall,
@@ -13,6 +14,8 @@ import type {
     ChatConversation,
     ChatConversationSummary,
     ChatCurrentCall,
+    ChatEventAnswers,
+    ChatEventList,
     ChatFolder,
     ChatFolders,
     ChatInboxFolder,
@@ -50,8 +53,10 @@ import type {
     ScheduleChatMessageRequest,
     SendChatMessageRequest,
     SetChatContactNameRequest,
+    SetChatStatusLineRequest,
     StartChatCallRequest,
     StartDirectChatRequest,
+    UpdateChatEventRequest,
     UpdateChatFolderRequest,
     UpdateChatMemberRequest,
     UpdateChatProfileRequest,
@@ -302,6 +307,18 @@ export interface ChatClient {
     closePoll(messageId: UUID): Promise<ChatMessage>;
     /** Who chose what, for a poll that is not anonymous. */
     pollVoters(messageId: UUID, options?: ChatRequestOptions): Promise<ChatPollVoters>;
+    /** Its author, until it starts. A new time or place tells everybody who said going or maybe. */
+    updateEvent(messageId: UUID, body: UpdateChatEventRequest): Promise<ChatMessage>;
+    /** For good: its author, or a group's owners and admins, until it starts. */
+    cancelEvent(messageId: UUID): Promise<ChatMessage>;
+    answerEvent(messageId: UUID, body: AnswerChatEventRequest): Promise<ChatMessage>;
+    listEventAnswers(messageId: UUID, options?: ChatRequestOptions): Promise<ChatEventAnswers>;
+    /** A group's events still to come, soonest first, called-off ones included. */
+    listEvents(conversationId: UUID, options?: ChatRequestOptions): Promise<ChatEventList>;
+    /** Mine across every group, without the ones I said no to or that were called off. */
+    listMyEvents(options?: ChatRequestOptions): Promise<ChatEventList>;
+    setStatusLine(body: SetChatStatusLineRequest): Promise<ChatProfile>;
+    clearStatusLine(): Promise<ChatProfile>;
     searchMessages(query: string, options?: ChatSearchOptions): Promise<ChatMessageSearchHit[]>;
 
     uploadAttachment(
