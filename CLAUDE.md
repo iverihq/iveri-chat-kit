@@ -465,4 +465,9 @@ at run time) and chat-api #42. The rules are chat-api's; the kit draws them.
   everybody reads, so my name for somebody must not reach it. The picker finds a person by either name.
 - **Naming somebody rewrites the names already held** (`renameSender`) and reads the inbox, people and contacts again; my
   other devices do so on an `inbox.updated` naming no conversation.
+- **Found walking it in chat-web and chat-app (Georgian and Russian, 375 and 1280)**: the phone bar's actions wrap onto a
+  second row instead of cutting a Georgian label; a menu focuses its first entry with `preventScroll`, because the entry is
+  not yet where the menu fits and scrolling to it carried the trigger away and closed the menu; a menu is never wider than
+  the window and its words wrap ("Report {name}" is as long as the name); and the web thread keeps its newest message in
+  view whenever its own height changes (a `ResizeObserver`), for a reader who was at the end.
 - **Not seen on a phone**: the native screens are proven in specs and in an app's browser export only.
