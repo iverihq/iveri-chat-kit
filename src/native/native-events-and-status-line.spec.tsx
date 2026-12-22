@@ -181,6 +181,40 @@ describe('events on a phone', () => {
     });
 });
 
+describe('a notice about an event in two scripts', () => {
+    it('sets each script in its own face', async () => {
+        const event = eventMessage({}, { seq: 1 });
+        const notice = message({
+            seq: 2,
+            kind: ChatMessageKind.SYSTEM,
+            sender: null,
+            body: null,
+            systemKey: 'chat.system.event-cancelled',
+            systemVariables: { actor: 'ნინო' },
+            replyTo: {
+                id: event.id,
+                seq: 1,
+                senderName: 'Nino Beridze',
+                senderIsErased: false,
+                kind: ChatMessageKind.EVENT,
+                excerpt: 'Hike',
+                isDeleted: false,
+            },
+        });
+        const resolve = (text: string): string => (/\p{Script=Georgian}/u.test(text) ? 'Georgian' : 'Latin');
+        const harness = harnessFor(group(), [event, notice]);
+        render(
+            <ChatNativeProvider resolveFontFamily={resolve}>
+                <ChatThreadScreen conversationId={CONVERSATION} />
+            </ChatNativeProvider>,
+            { wrapper: harness.wrapper },
+        );
+
+        expect(await screen.findByText(/^ნინო/u)).toHaveStyle({ fontFamily: 'Georgian' });
+        expect(screen.getByText(/^\s*chat\.system\.event-cancelled/u)).toHaveStyle({ fontFamily: 'Latin' });
+    });
+});
+
 describe('a status line on a phone', () => {
     const line: ChatStatusLine = { emoji: '🌴', text: 'On holiday', until: null };
 

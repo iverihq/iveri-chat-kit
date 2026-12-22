@@ -351,7 +351,8 @@ export function ChatThreadScreen({
                     >
                         <ChatText style={[styles.noticeText, { color: c.inkSoft, backgroundColor: c.sunken }]}>
                             <ChatText style={{ color: c.link, fontWeight: '600' }}>{quoted.title}</ChatText>
-                            {`\n${notice}`}
+                            {/* Its own element: a run holding an element is not cut by script. */}
+                            <ChatText style={{ color: c.inkSoft }}>{`\n${notice}`}</ChatText>
                         </ChatText>
                     </Pressable>
                 );
