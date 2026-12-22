@@ -5,6 +5,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { userEvent } from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { chatQueryKeys } from '../query/index.js';
 import { CONVERSATION, conversation, ME, message, NINO, ownMessage, participant } from '../testing/fixtures.js';
 import { createHarness, type TestHarness } from '../testing/render.js';
 
@@ -260,6 +261,28 @@ describe('my own name for a contact', () => {
         expect(
             harness.stub.requests.filter((request) => request.method === 'PUT').map((request) => request.body),
         ).toEqual([{ name: 'Plumber' }, { name: null }]);
+    });
+
+    it('goes with the contact: removing them gives their own name back, in the messages already held too', async () => {
+        const harness = details(true);
+        harness.setPerson(named);
+        harness.stub.on('DELETE', `/contacts/${NINO}`, () => {
+            harness.setPerson(card);
+
+            return { status: 204 };
+        });
+        const key = chatQueryKeys.messages(CONVERSATION);
+        const sender = { userId: NINO, displayName: 'Plumber', avatar: null, isErased: false };
+        harness.queryClient.setQueryData(key, { messages: [message({ seq: 1, sender })], hasOlder: false, lastSeq: 1 });
+        render(<GroupInfo conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+        await screen.findByText('Plumber');
+
+        await userEvent.click(await screen.findByRole('button', { name: 'chat.person.remove-contact' }));
+
+        expect(await screen.findByText('Nino Beridze')).toBeInTheDocument();
+        expect(
+            harness.queryClient.getQueryData<{ messages: ChatMessage[] }>(key)?.messages[0].sender?.displayName,
+        ).toBe('Nino Beridze');
     });
 
     it('never goes into a message: a mention carries the name everybody knows', async () => {
