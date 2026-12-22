@@ -387,7 +387,7 @@ function ChatInboxView({
                                         : t('chat.folders.search-in', { folder: openFolder.name })
                                 }
                                 className={cn(
-                                    'block w-full rounded-chat-control border border-transparent bg-chat-sunken py-2 ps-9 pe-9 text-body text-chat-ink placeholder:text-chat-faint',
+                                    'block w-full rounded-chat-control border border-transparent bg-chat-sunken py-2 ps-9 pe-9 text-body text-ellipsis text-chat-ink placeholder:text-chat-faint',
                                     'transition-colors duration-fast hover:border-chat-line focus:border-chat-accent focus:bg-chat-surface',
                                     '[&::-webkit-search-cancel-button]:hidden',
                                     FOCUS_RING,

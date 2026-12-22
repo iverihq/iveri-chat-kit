@@ -97,6 +97,28 @@ describe('folders over the inbox', () => {
         expect(await within(folders).findByRole('button', { name: /^Work/u })).toHaveAttribute('aria-pressed', 'true');
         expect(within(folders).queryByRole('button', { name: 'Home' })).toBeNull();
     });
+
+    it('fit the row again when their order changes, though all of them together take as much as before', async () => {
+        vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
+        vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+            return { width: this.textContent.startsWith('Home') ? 150 : 40 } as DOMRect;
+        });
+        inbox(folderServer({ folders: [work, home] }));
+        const folders = await row();
+        expect(within(folders).getByRole('button', { name: /^Work/u })).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole('button', { name: 'chat.folders.title' }));
+        const dialog = await screen.findByRole('dialog');
+        await userEvent.click(
+            await within(dialog).findByRole('button', { name: 'chat.folders.move-down {"name":"Work"}' }),
+        );
+
+        await waitFor(() => {
+            expect(within(dialog).getAllByRole('listitem')[0]).toHaveTextContent('Home');
+        });
+        expect(within(folders).queryByText('Home')).toBeNull();
+        expect(within(folders).queryByText('Work')).toBeNull();
+    });
 });
 
 describe('what a folder holds', () => {

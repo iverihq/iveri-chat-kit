@@ -61,6 +61,10 @@ export function FolderBar({ folders, selectedId, onSelect }: Readonly<FolderBarP
         0,
         entries.findIndex((entry) => entry.id === (selectedId ?? null)),
     );
+    // Two folders that change places, or a count that moves between them, leave the copy as wide as it was, so its size
+    // alone does not say that something has to be measured again.
+    const faces = entries.map(({ name, unreadCount, hasMarkedUnread }) => [name, unreadCount, hasMarkedUnread]);
+    const facesKey = JSON.stringify(faces);
 
     useLayoutEffect(() => {
         const measure = (): void => {
@@ -86,7 +90,7 @@ export function FolderBar({ folders, selectedId, onSelect }: Readonly<FolderBarP
         return (): void => {
             observer.disconnect();
         };
-    }, [selectedIndex, entries.length]);
+    }, [selectedIndex, facesKey]);
 
     const face = (entry: FolderEntry, isSelected: boolean): ReactNode => (
         <>
