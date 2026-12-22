@@ -1,7 +1,8 @@
-import type { UUID } from '@iveri/contracts';
+import type { Nullable, UUID } from '@iveri/contracts';
 import {
     ChatAttachmentKind,
     ChatConversationKind,
+    ChatEventAnswer,
     ChatGroupAddPolicy,
     ChatMessageKind,
     ChatParticipantRole,
@@ -13,15 +14,32 @@ import {
 import type {
     ChatAttachment,
     ChatConversation,
+    ChatEvent,
+    ChatEventAnswers,
+    ChatEventEntry,
     ChatFolder,
     ChatFolders,
     ChatMessage,
+    ChatProfile,
     ChatScheduledMessage,
+    ChatStatusLine,
 } from '@iveri/contracts/chat';
 
 import type { ChatClient } from '../client/index.js';
+import { applyMyAnswer, eventAnswerCount } from '../util/index.js';
 
-import { conversation, GIORGI, ME, message, NINO, ownMessage, participant, scheduledMessage } from './fixtures.js';
+import {
+    chatEvent,
+    conversation,
+    eventMessage,
+    GIORGI,
+    ME,
+    message,
+    NINO,
+    ownMessage,
+    participant,
+    scheduledMessage,
+} from './fixtures.js';
 
 /** A labelled set of people and words, so the gallery can show the same screens in two languages. */
 export interface GalleryCopy {
@@ -32,6 +50,10 @@ export interface GalleryCopy {
     /** What my own folders are called, enough of them that they do not fit in one row. */
     folders: string[];
     lines: string[];
+    /** An event's title, place and note, then a second one's title. */
+    event: string[];
+    /** The other person's status line. */
+    status: string;
 }
 
 /** A drawn stand-in for a photograph, so the gallery makes no request to anybody. */
@@ -148,6 +170,18 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
         }),
     ];
 
+    const dinner = eventMessage(
+        {
+            place: copy.event[1],
+            note: copy.event[2],
+            goingCount: 2,
+            maybeCount: 1,
+            canEdit: true,
+            canCancel: true,
+        },
+        { seq: 7, conversationId: GROUP, sender: nino, body: copy.event[0], sentAt: at(20) },
+    );
+    let statusLine: Nullable<ChatStatusLine> = null;
     const groupMessages: ChatMessage[] = [
         message({
             seq: 1,
@@ -178,7 +212,51 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
             sentAt: at(28),
             reactions: [{ emoji: '👍', count: 2, isMine: false }],
         }),
-        ownMessage({ seq: 5, conversationId: GROUP, body: copy.lines[7], sentAt: at(3) }),
+        ownMessage({ seq: 5, conversationId: GROUP, body: copy.lines[7], sentAt: at(26) }),
+        {
+            ...eventMessage(
+                { cancelledAt: at(20), goingCount: 1, canAnswer: false },
+                { seq: 6, conversationId: GROUP, sender: giorgi, body: copy.event[3], sentAt: at(25) },
+            ),
+        },
+        dinner,
+        message({
+            seq: 8,
+            conversationId: GROUP,
+            sender: giorgi,
+            kind: ChatMessageKind.FILE,
+            body: null,
+            sentAt: at(4),
+            attachments: [
+                {
+                    ...PHOTO('menu', 0, 0),
+                    kind: ChatAttachmentKind.FILE,
+                    fileName: 'menu-saturday-with-prices-2026.pdf',
+                    contentType: 'application/pdf',
+                    sizeBytes: 1_480_000,
+                    thumbnailUrl: null,
+                },
+            ],
+        }),
+        message({
+            seq: 9,
+            conversationId: GROUP,
+            sender: null,
+            kind: ChatMessageKind.SYSTEM,
+            body: null,
+            systemKey: 'chat.system.event-reminder',
+            systemVariables: { startsAt: dinner.event.startsAt },
+            replyTo: {
+                id: dinner.id,
+                seq: dinner.seq,
+                senderName: copy.nino,
+                senderIsErased: false,
+                kind: ChatMessageKind.EVENT,
+                excerpt: copy.event[0],
+                isDeleted: false,
+            },
+            sentAt: at(3),
+        }),
     ];
 
     const rideMessages: ChatMessage[] = [
@@ -206,6 +284,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                 avatar: null,
                 lastActiveAt: at(4),
                 isErased: false,
+                statusLine: { emoji: '🌴', text: copy.status, until: at(-60 * 24 * 5) },
             },
             participants: [
                 participant({ userId: ME, displayName: copy.me, isMe: true }),
@@ -245,21 +324,26 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                     role: ChatParticipantRole.OWNER,
                     lastReadSeq: 5,
                 }),
-                participant({ displayName: copy.nino, lastReadSeq: 5, role: ChatParticipantRole.ADMIN }),
+                participant({
+                    displayName: copy.nino,
+                    lastReadSeq: 5,
+                    role: ChatParticipantRole.ADMIN,
+                    statusLine: { emoji: '🌴', text: copy.status, until: at(-60 * 24 * 5) },
+                }),
                 participant({ userId: GIORGI, displayName: copy.giorgi, handle: 'giorgi', lastReadSeq: 4 }),
             ],
-            lastSeq: 5,
-            myLastReadSeq: 5,
+            lastSeq: 9,
+            myLastReadSeq: 9,
             mutedUntil: '9999-12-31T23:59:59.000Z',
             lastMessage: {
-                seq: 5,
-                kind: ChatMessageKind.TEXT,
-                excerpt: copy.lines[7],
-                systemKey: null,
-                systemVariables: null,
-                senderName: copy.me,
+                seq: 9,
+                kind: ChatMessageKind.SYSTEM,
+                excerpt: null,
+                systemKey: 'chat.system.event-reminder',
+                systemVariables: { startsAt: dinner.event.startsAt },
+                senderName: null,
                 senderIsErased: false,
-                isOwn: true,
+                isOwn: false,
                 isDeleted: false,
                 sentAt: at(3),
             },
@@ -427,27 +511,62 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
     const find = (id: UUID): ChatConversation => conversations.find((entry) => entry.id === id) ?? conversations[0];
     const ok = <T>(value: T): Promise<T> => Promise.resolve(structuredClone(value));
 
+    const profile = (): Promise<ChatProfile> =>
+        ok({
+            userId: ME,
+            externalId: null,
+            isNetwork: true,
+            hasProfile: true,
+            handle: 'me',
+            displayName: copy.me,
+            bio: null,
+            avatar: null,
+            status: ChatPersonStatus.ACTIVE,
+            sanctionReasonKey: null,
+            suspendedUntil: null,
+            settings: { showLastActive: true, sendReadReceipts: true, groupAdds: ChatGroupAddPolicy.EVERYONE },
+            inviteCode: 'me-123',
+            statusLine,
+        });
+    const eventsOf = (id: Nullable<UUID>): ChatEventEntry[] =>
+        [...store.values()].flat().flatMap((entry) =>
+            entry.event === null || entry.event === undefined || (id !== null && entry.conversationId !== id)
+                ? []
+                : [
+                      {
+                          conversationId: entry.conversationId,
+                          conversation: find(entry.conversationId),
+                          messageId: entry.id,
+                          seq: entry.seq,
+                          title: entry.body ?? '',
+                          event: entry.event,
+                      },
+                  ],
+        );
+    const changeEvent = (
+        id: UUID,
+        change: (message: ChatMessage & { event: ChatEvent }) => Partial<ChatMessage>,
+    ): Promise<ChatMessage> => {
+        for (const [conversationId, messages] of store) {
+            const found = messages.find((entry) => entry.id === id);
+            if (found?.event === undefined || found.event === null) continue;
+            const next = { ...found, ...change({ ...found, event: found.event }) };
+            store.set(
+                conversationId,
+                messages.map((entry) => (entry.id === id ? next : entry)),
+            );
+
+            return ok(next);
+        }
+        throw new Error('No such event');
+    };
+
     return {
         getAccessToken: () => ok('gallery'),
         refreshAccessToken: () => ok(true),
         createRealtimeTicket: () =>
             ok({ ticket: 'gallery-ticket', expiresAt: new Date(Date.now() + 3_600_000).toISOString() }),
-        getProfile: () =>
-            ok({
-                userId: ME,
-                externalId: null,
-                isNetwork: true,
-                hasProfile: true,
-                handle: 'me',
-                displayName: copy.me,
-                bio: null,
-                avatar: null,
-                status: ChatPersonStatus.ACTIVE,
-                sanctionReasonKey: null,
-                suspendedUntil: null,
-                settings: { showLastActive: true, sendReadReceipts: true, groupAdds: ChatGroupAddPolicy.EVERYONE },
-                inviteCode: 'me-123',
-            }),
+        getProfile: profile,
         listConversations: ({ folder, folderId }) =>
             ok({
                 conversations: conversations
@@ -568,13 +687,62 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
             const sent = ownMessage({
                 conversationId: id,
                 seq: (all.at(-1)?.seq ?? 0) + 1,
-                body: body.body ?? null,
+                body: body.event?.title ?? body.body ?? null,
                 clientMessageId: body.clientMessageId,
                 sentAt: new Date().toISOString(),
+                ...(body.event === undefined
+                    ? {}
+                    : {
+                          kind: ChatMessageKind.EVENT,
+                          event: chatEvent({
+                              startsAt: body.event.startsAt,
+                              place: body.event.place ?? null,
+                              note: body.event.note ?? null,
+                              remindMinutesBefore: body.event.remindMinutesBefore ?? null,
+                              canEdit: true,
+                              canCancel: true,
+                          }),
+                      }),
             });
             all.push(sent);
 
             return new Promise((resolve) => setTimeout(() => resolve(structuredClone(sent)), 400));
+        },
+        listEvents: (id) => ok({ events: eventsOf(id) }),
+        listMyEvents: () => ok({ events: eventsOf(null).filter((entry) => entry.event.cancelledAt === null) }),
+        answerEvent: (id, { answer }) => changeEvent(id, ({ event }) => ({ event: applyMyAnswer(event, answer) })),
+        cancelEvent: (id) =>
+            changeEvent(id, ({ event }) => ({ event: { ...event, cancelledAt: new Date().toISOString() } })),
+        updateEvent: (id, { title, ...changes }) =>
+            changeEvent(id, ({ event, body }) => ({ body: title ?? body, event: { ...event, ...changes } })),
+        listEventAnswers: (id) => {
+            const event = [...store.values()].flat().find((entry) => entry.id === id)?.event;
+            const people = [nino, giorgi, { userId: ME, displayName: copy.me, avatar: null }];
+            const who = (answer: ChatEventAnswer): ChatEventAnswers['going'] =>
+                people
+                    .slice(0, event === null || event === undefined ? 0 : eventAnswerCount(event, answer))
+                    .map((person) => ({
+                        userId: person.userId,
+                        displayName: person.displayName,
+                        avatar: null,
+                        isMe: person.userId === ME,
+                    }));
+
+            return ok({
+                going: who(ChatEventAnswer.GOING),
+                maybe: who(ChatEventAnswer.MAYBE),
+                notGoing: who(ChatEventAnswer.NOT_GOING),
+            });
+        },
+        setStatusLine: ({ emoji = null, text = null, until = null }) => {
+            statusLine = { emoji, text, until };
+
+            return profile();
+        },
+        clearStatusLine: () => {
+            statusLine = null;
+
+            return profile();
         },
         markRead: () => ok(undefined),
         typing: () => ok({ accepted: true }),

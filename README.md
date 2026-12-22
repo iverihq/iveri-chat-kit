@@ -336,6 +336,20 @@ Both are off until the app turns them on, on `ChatProvider`:
   that no longer exists shows everything.
 - An inbox narrowed to one `product` never offers folders: they are kept over the whole inbox.
 - An app that draws its own uses `useFolders`, `useConversationFolders` and `useFoldersEditor`.
+
+### Events in a group, and a status line
+
+Both need `@iveri/contracts` 0.241.0 and a `chat-api` with the routes, are off by default on `ChatProvider`, and are for
+Baasi's own people and groups only.
+
+- **`allowEvents`** adds "Event" to a group's attachments, a group's events to its details, and all of mine behind the
+  calendar beside the inbox's search (a link above the folders on a phone). An event says when, where and what; people
+  answer Going, Maybe or Not going in one press, and pressing the same answer again takes it back. One already in a thread
+  is drawn whether or not the option is on. `EventList` stands alone too.
+- **`allowStatusLine`** draws what somebody says they are doing ("In a meeting") beside their name, until the time they
+  gave it. Set mine with `StatusLineButton` (`/web`) or `StatusLineRow` (`/native`), placed by the app; they draw nothing
+  for somebody outside the Baasi network. `StatusLineText` draws anybody's.
+- An app that draws its own uses `useEvents`, `useSendEvent`, `useAnswerEvent` and `useSetStatusLine`.
 - Behind a BFF, relay `GET` and `POST /me/folders`, `PUT /me/folders/order`, `PATCH` and `DELETE /me/folders/:folderId`,
   `PUT` and `DELETE /me/folders/:folderId/conversations/:conversationId`, and let `folderId` through on
   `GET /conversations` and `GET /search/messages`.

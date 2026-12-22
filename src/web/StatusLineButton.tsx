@@ -44,7 +44,7 @@ export function StatusLineButton({ className }: Readonly<StatusLineButtonProps>)
                 <span className="flex min-w-0 flex-1 flex-col">
                     <span
                         className={cn(
-                            'text-small break-words [overflow-wrap:anywhere]',
+                            'text-small break-words',
                             line === null ? 'text-chat-muted' : 'font-medium text-chat-ink',
                         )}
                     >
