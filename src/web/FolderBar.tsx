@@ -153,7 +153,9 @@ export function FolderBar({ folders, selectedId, onSelect }: Readonly<FolderBarP
                             }
                             items={hidden.map((entry) => ({
                                 key: entry.id ?? 'all',
-                                label: nameOf(entry),
+                                label: entry.name,
+                                accessibleName: nameOf(entry),
+                                mark: <UnreadMark entry={entry} isSelected={false} />,
                                 icon: <FolderIcon />,
                                 onSelect: (): void => {
                                     onSelect(entry.id);
