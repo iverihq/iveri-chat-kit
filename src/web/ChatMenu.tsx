@@ -114,7 +114,9 @@ export function ChatMenu({
     useEffect(() => {
         if (!isOpen) return undefined;
 
-        list.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus();
+        // React runs this before it draws where the menu was just measured to fit, so the entry may still be past the
+        // thread's edge. Scrolling to it there would carry the trigger out of view, which closes the menu.
+        list.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus({ preventScroll: true });
 
         const onPointerDown = (event: PointerEvent): void => {
             if (wrapper.current !== null && !wrapper.current.contains(event.target as Node)) {

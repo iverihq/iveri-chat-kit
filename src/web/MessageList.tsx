@@ -157,6 +157,13 @@ export function MessageList({
         previous.current = { firstKey, lastKey, height: node.scrollHeight, top: node.scrollTop };
     }, [items, scrollerRef]);
 
+    // The bar for what is chosen is lower than the composer it stands in for, so the thread's height changes both ways.
+    const isSelecting = selectedIds !== null;
+    useLayoutEffect(() => {
+        const node = scrollerRef.current;
+        if (node !== null && atBottom.current) node.scrollTop = node.scrollHeight;
+    }, [isSelecting, scrollerRef]);
+
     useLayoutEffect(() => {
         reportReadIfAtEnd();
     });
