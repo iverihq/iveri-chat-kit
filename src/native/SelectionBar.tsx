@@ -22,8 +22,8 @@ export interface SelectionBarProps {
 }
 
 /**
- * What can be done with everything chosen, in the composer's place. The actions have a row of their own: beside the
- * count, three Georgian words do not fit a phone.
+ * What can be done with everything chosen, in the composer's place. The actions stand under the count and take a second
+ * row where their words need one, as the Georgian ones do on a phone: a label is never cut.
  */
 export function SelectionBar({
     conversation,
@@ -80,10 +80,7 @@ export function SelectionBar({
                 !isAllowed && { opacity: 0.4 },
             ]}
         >
-            <ChatText
-                numberOfLines={1}
-                style={{ fontSize: 14, fontWeight: '600', color: tone === 'danger' ? c.critical : c.ink }}
-            >
+            <ChatText style={{ fontSize: 14, fontWeight: '600', color: tone === 'danger' ? c.critical : c.ink }}>
                 {label}
             </ChatText>
         </Pressable>
@@ -116,7 +113,7 @@ export function SelectionBar({
                     </ChatText>
                 </Pressable>
             </View>
-            <View style={styles.line}>
+            <View style={[styles.line, styles.actions]}>
                 {capabilities.copyText !== undefined &&
                     action(t('chat.action.copy'), permissions.canCopy, () => {
                         capabilities.copyText?.(selectionText(selected));
@@ -133,9 +130,9 @@ const styles = StyleSheet.create({
     bar: { gap: 10, paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth },
     line: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     count: { flex: 1, minWidth: 0 },
+    actions: { flexWrap: 'wrap' },
     action: {
         flexGrow: 1,
-        flexShrink: 1,
         minHeight: 44,
         alignItems: 'center',
         justifyContent: 'center',
