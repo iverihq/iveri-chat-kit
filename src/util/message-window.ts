@@ -83,6 +83,16 @@ export function updateMessage(
     };
 }
 
+/** Shows one sender under another name in every message held. */
+export function renameSender(window: ChatMessageWindow, userId: UUID, displayName: string): ChatMessageWindow {
+    return {
+        ...window,
+        messages: window.messages.map((message) =>
+            message.sender?.userId === userId ? { ...message, sender: { ...message.sender, displayName } } : message,
+        ),
+    };
+}
+
 export function removeMessage(window: ChatMessageWindow, messageId: UUID): ChatMessageWindow {
     return { ...window, messages: window.messages.filter((message) => message.id !== messageId) };
 }

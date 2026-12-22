@@ -25,6 +25,8 @@ import { useChatContext, useChatText, useNow } from '../provider/index.js';
 import {
     isMuted,
     useAddChatMembers,
+    useChatProfile,
+    useContacts,
     useConversation,
     useConversationSettings,
     usePeopleSearch,
@@ -38,6 +40,7 @@ import { conversationHeading, describeError, personName } from '../util/index.js
 
 import { ChatText } from './ChatText.js';
 import { JoinRequestList } from './JoinRequests.js';
+import { NameContactModal } from './NameContactModal.js';
 import { useChatNative } from './native-context.js';
 import { SharedMediaScreen } from './SharedMediaScreen.js';
 
@@ -77,7 +80,7 @@ export function ChatConversationDetailsScreen({
     onOpenMessage,
 }: Readonly<ChatConversationDetailsScreenProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, allowSharedMedia, allowJoinApproval } = useChatContext();
+    const { translate, allowSharedMedia, allowJoinApproval, allowContactNames } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const c = theme.color;
     const now = useNow();
@@ -96,6 +99,9 @@ export function ChatConversationDetailsScreen({
     const [problem, setProblem] = useState<Nullable<string>>(null);
     const [copied, setCopied] = useState(false);
     const [isShowingMedia, setIsShowingMedia] = useState(false);
+    const [isNaming, setIsNaming] = useState(false);
+    const profile = useChatProfile();
+    const contacts = useContacts({ enabled: allowContactNames && profile.data?.isNetwork === true });
     const search = usePeopleSearch(isAdding ? query : '');
 
     const data = conversation.data;
@@ -130,6 +136,11 @@ export function ChatConversationDetailsScreen({
     const members = data.participants.filter(isPresent);
     const memberIds = new Set(members.map((participant) => participant.userId));
     const inviteLink = data.inviteCode === null ? null : (inviteLinkFor?.(data.inviteCode) ?? data.inviteCode);
+    const other = data.kind === ChatConversationKind.DIRECT ? data.other : null;
+    const canName =
+        allowContactNames &&
+        other !== null &&
+        (contacts.data ?? []).some((contact) => contact.person.userId === other.userId);
     const muted = isMuted(data.mutedUntil, now);
 
     const attempt = (work: Promise<unknown>, after?: () => void): void => {
@@ -244,6 +255,11 @@ export function ChatConversationDetailsScreen({
                                 });
                             })}
                         </View>
+                    )}
+                    {other?.profileName !== undefined && (
+                        <ChatText style={{ color: c.muted, fontSize: 14 }}>
+                            {t('chat.contact.profile-name', { name: other.profileName })}
+                        </ChatText>
                     )}
                     {heading.subtitle !== null && (
                         <ChatText style={{ color: c.muted, fontSize: 14 }}>{heading.subtitle}</ChatText>
@@ -455,6 +471,10 @@ export function ChatConversationDetailsScreen({
                 {section(
                     t('chat.action.details'),
                     <>
+                        {canName &&
+                            row(t('chat.contact.name'), () => {
+                                setIsNaming(true);
+                            })}
                         {muted
                             ? row(t('chat.action.unmute'), () => {
                                   attempt(settings.mute(null));
@@ -514,6 +534,15 @@ export function ChatConversationDetailsScreen({
                     </>,
                 )}
             </ScrollView>
+
+            {isNaming && other !== null && (
+                <NameContactModal
+                    person={other}
+                    onClose={() => {
+                        setIsNaming(false);
+                    }}
+                />
+            )}
 
             <Modal
                 visible={member !== null}

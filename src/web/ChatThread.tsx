@@ -15,7 +15,14 @@ import {
     useReaction,
     useSendMessage,
 } from '../query/index.js';
-import { conversationHeading, describeError, requestBanner, type ChatMessageWindow } from '../util/index.js';
+import {
+    conversationHeading,
+    describeError,
+    requestBanner,
+    selectedMessages,
+    toggleSelected,
+    type ChatMessageWindow,
+} from '../util/index.js';
 
 import { CallBanner } from './CallBanner.js';
 import { ChatComposer, type ChatComposerProps, type ComposerMode } from './ChatComposer.js';
@@ -26,6 +33,7 @@ import { MessageList } from './MessageList.js';
 import { PinnedBar } from './PinnedBar.js';
 import { ReportDialog, type ReportTarget } from './ReportDialog.js';
 import { ScheduledBar } from './ScheduledMessages.js';
+import { SelectionBar } from './SelectionBar.js';
 import { cn, QUIET_BUTTON } from './style.js';
 import { ThreadHeader } from './ThreadHeader.js';
 import { ThreadSearchBar } from './ThreadSearchBar.js';
@@ -88,7 +96,7 @@ function ChatThreadView({
     className,
 }: Readonly<ChatThreadProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate } = useChatContext();
+    const { translate, allowSelection } = useChatContext();
     const queryClient = useQueryClient();
     useChatRealtime();
 
@@ -118,11 +126,18 @@ function ChatThreadView({
     // A different conversation starts without the previous one's reply or edit.
     const [modeFor, setModeFor] = useState(conversationId);
     const [isSearching, setSearching] = useState(false);
+    const [selection, setSelection] = useState<Nullable<UUID[]>>(null);
     if (modeFor !== conversationId) {
         setModeFor(conversationId);
         setMode(null);
         setSearching(false);
+        setSelection(null);
     }
+
+    const closeSelection = useCallback((): void => {
+        setSelection(null);
+        scroller.current?.focus({ preventScroll: true });
+    }, []);
 
     useEffect(
         () => (): void => {
@@ -208,6 +223,8 @@ function ChatThreadView({
     }
 
     const data = conversation.data;
+    const selected = selection === null ? [] : selectedMessages(messages.window.messages, selection);
+    const selectedIds = selected.map((message) => message.id);
     const banner = data.isRequest ? requestBanner(data, conversationHeading(data, translate).title) : null;
 
     return (
@@ -306,21 +323,36 @@ function ChatThreadView({
                         void sender.retry(clientMessageId);
                     }}
                     onDiscard={sender.discard}
+                    onSelect={
+                        allowSelection
+                            ? (messageId): void => {
+                                  setSelection([messageId]);
+                              }
+                            : undefined
+                    }
+                    selectedIds={selection === null ? null : selectedIds}
+                    onToggleSelected={(messageId) => {
+                        setSelection(toggleSelected(selectedIds, messageId));
+                    }}
                 />
             )}
 
             <TypingLine conversationId={conversationId} conversation={data} />
-            <ScheduledBar key={`scheduled-${conversationId}`} conversation={data} />
-            <ChatComposer
-                key={conversationId}
-                conversation={data}
-                mode={mode}
-                onModeChange={setMode}
-                autoFocus={autoFocusComposer}
-                attachmentKinds={attachmentKinds}
-                allowVoice={allowVoice}
-                allowPolls={allowPolls}
-            />
+            {selection !== null && <SelectionBar conversation={data} selected={selected} onClose={closeSelection} />}
+            {/* Hidden rather than taken away, so what was being written, its attachments and a recording stay. */}
+            <div className={selection === null ? 'contents' : 'hidden'}>
+                <ScheduledBar key={`scheduled-${conversationId}`} conversation={data} />
+                <ChatComposer
+                    key={conversationId}
+                    conversation={data}
+                    mode={mode}
+                    onModeChange={setMode}
+                    autoFocus={autoFocusComposer}
+                    attachmentKinds={attachmentKinds}
+                    allowVoice={allowVoice}
+                    allowPolls={allowPolls}
+                />
+            </div>
 
             {reporting !== null && (
                 <ReportDialog

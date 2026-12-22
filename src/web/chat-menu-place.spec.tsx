@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ChatMenu } from './ChatMenu.js';
 
@@ -43,5 +43,16 @@ describe('an open message menu while the page moves', () => {
         top = 520;
         fireEvent.scroll(thread);
         expect(screen.queryByRole('menu')).toBeNull();
+    });
+
+    it('does not scroll the thread to its first entry, which may not be where it fits yet', async () => {
+        renderInThread();
+        const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+        await userEvent.click(screen.getByRole('button', { name: 'More' }));
+
+        const entry = screen.getByRole('menuitem', { name: 'Reply' });
+        expect(entry).toHaveFocus();
+        expect(focus.mock.calls[focus.mock.contexts.indexOf(entry)]).toEqual([{ preventScroll: true }]);
+        focus.mockRestore();
     });
 });

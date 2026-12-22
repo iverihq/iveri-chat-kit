@@ -80,6 +80,7 @@ function Messenger({ locale }: Readonly<{ locale: 'en' | 'ka' }>): React.JSX.Ele
                 currentUserId={ME}
                 allowSharedMedia
                 allowScheduledMessages
+                allowSelection
             >
                 <div className="flex h-[min(780px,100dvh)] overflow-hidden rounded-panel border border-line bg-surface shadow-md">
                     <div

@@ -1,6 +1,7 @@
 import type { Nullable, UUID } from '@iveri/contracts';
 import {
     CHAT_QUICK_REACTIONS,
+    CHAT_SELECTED_MESSAGES,
     ChatCallKind,
     ChatParticipantStatus,
     ChatReportReason,
@@ -43,15 +44,20 @@ import {
     formatDayLabel,
     formatLastActive,
     groupMessages,
+    isSelectable,
+    messageExcerpt,
     messagePermissions,
     myReaction,
     personName,
     readStateOf,
     requestBanner,
     replyExcerpt,
+    selectedMessages,
+    selectionPermissions,
     shouldPinToNewest,
     systemNoticeText,
     threadRows,
+    toggleSelected,
     typingText,
     type ChatThreadRow,
 } from '../util/index.js';
@@ -59,6 +65,7 @@ import {
 import { CallBanner } from './CallBanner.js';
 import { ChatComposer, type NativeComposerMode } from './ChatComposer.js';
 import { ChatText } from './ChatText.js';
+import { DeleteMessagesSheet } from './DeleteMessagesSheet.js';
 import { ForwardSheet } from './ForwardSheet.js';
 import { JoinRequestBar } from './JoinRequests.js';
 import { MessageBubble } from './MessageBubble.js';
@@ -66,6 +73,7 @@ import { NameWithLabel } from './NameWithLabel.js';
 import { useChatNative } from './native-context.js';
 import { ReactorsSheet } from './ReactorsSheet.js';
 import { ScheduledBar } from './ScheduledMessages.js';
+import { SelectionBar } from './SelectionBar.js';
 import { ThreadSearchBar } from './ThreadSearchBar.js';
 
 /** How long a message somebody jumped to stays tinted. */
@@ -100,7 +108,8 @@ export interface ChatThreadScreenProps {
 type Sheet =
     | { type: 'actions'; message: ChatMessage }
     | { type: 'report'; message: ChatMessage }
-    | { type: 'forward'; message: ChatMessage }
+    | { type: 'forward'; messages: readonly ChatMessage[] }
+    | { type: 'delete' }
     | { type: 'reactors'; message: ChatMessage }
     | { type: 'photo'; photo: ChatAttachment };
 
@@ -120,7 +129,7 @@ export function ChatThreadScreen({
     focusKey,
 }: Readonly<ChatThreadScreenProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId, allowStars, showWhoReacted } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowStars, showWhoReacted, allowSelection } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const c = theme.color;
     const now = useNow();
@@ -143,6 +152,11 @@ export function ChatThreadScreen({
     const [opened, setOpened] = useState<Nullable<{ id: UUID; seq: number }>>(null);
     const [searchingIn, setSearchingIn] = useState<Nullable<UUID>>(null);
     const isSearching = searchingIn === conversationId;
+    const [selection, setSelection] = useState<Nullable<{ conversationId: UUID; messageIds: UUID[] }>>(null);
+    const isSelecting = selection?.conversationId === conversationId;
+    const closeSelection = useCallback((): void => {
+        setSelection(null);
+    }, []);
     const [highlightedSeq, setHighlightedSeq] = useState<Nullable<number>>(null);
     const highlightTimer = useRef<Nullable<ReturnType<typeof setTimeout>>>(null);
     const data = conversation.data;
@@ -258,6 +272,8 @@ export function ChatThreadScreen({
         );
     }
 
+    const selected = isSelecting ? selectedMessages(messages.window.messages, selection.messageIds) : [];
+    const selectedIds = selected.map((message) => message.id);
     const heading = conversationHeading(data, translate);
     // Only inside a call layer, and only when the server says this conversation takes calls now.
     const showsCalls = calls !== null && data.canCall && calls.activeCallId === null;
@@ -336,35 +352,57 @@ export function ChatThreadScreen({
                 : null;
 
         const isHighlighted = row.item.type === 'message' && row.item.message.seq === highlightedSeq;
+        const selectable = isSelecting && row.item.type === 'message' && isSelectable(row.item.message);
+        const choice = selectable && row.item.type === 'message' ? row.item.message : null;
+        const isSelected = choice !== null && selectedIds.includes(choice.id);
 
         return (
             <View style={styles.messageRow}>
-                <MessageBubble
-                    item={row.item}
-                    conversation={data}
-                    position={row.position}
-                    senderName={senderName}
-                    onLongPress={(message) => {
-                        setSheet({ type: 'actions', message });
-                    }}
-                    onShowReactors={(message) => {
-                        setSheet({ type: 'reactors', message });
-                    }}
-                    onReact={(messageId, emoji) => {
-                        reaction.mutate({ messageId, emoji });
-                    }}
-                    onJumpTo={(seq) => {
-                        void jumpTo(seq);
-                    }}
-                    onOpenPhoto={(photo) => {
-                        setSheet({ type: 'photo', photo });
-                    }}
-                    onRetry={(clientMessageId) => {
-                        void sender.retry(clientMessageId);
-                    }}
-                    onDiscard={sender.discard}
-                    isHighlighted={isHighlighted}
-                />
+                {/* Out of a screen reader's way while choosing: the row's own checkbox speaks for the message. */}
+                <View
+                    accessibilityElementsHidden={choice !== null}
+                    importantForAccessibility={choice === null ? 'auto' : 'no-hide-descendants'}
+                    aria-hidden={choice !== null}
+                    pointerEvents={isSelecting ? 'none' : 'auto'}
+                >
+                    <MessageBubble
+                        item={row.item}
+                        conversation={data}
+                        position={row.position}
+                        senderName={senderName}
+                        onLongPress={(message) => {
+                            setSheet({ type: 'actions', message });
+                        }}
+                        onShowReactors={(message) => {
+                            setSheet({ type: 'reactors', message });
+                        }}
+                        onReact={(messageId, emoji) => {
+                            reaction.mutate({ messageId, emoji });
+                        }}
+                        onJumpTo={(seq) => {
+                            void jumpTo(seq);
+                        }}
+                        onOpenPhoto={(photo) => {
+                            setSheet({ type: 'photo', photo });
+                        }}
+                        onRetry={(clientMessageId) => {
+                            void sender.retry(clientMessageId);
+                        }}
+                        onDiscard={sender.discard}
+                        isHighlighted={isHighlighted || isSelected}
+                    />
+                </View>
+                {choice !== null && (
+                    <SelectTarget
+                        label={`${choice.sender === null ? t('chat.common.you') : personName(choice.sender, translate)}. ${messageExcerpt(choice, translate)}`}
+                        isOwn={choice.isOwn}
+                        isSelected={isSelected}
+                        isDisabled={!isSelected && selectedIds.length >= CHAT_SELECTED_MESSAGES}
+                        onPress={() => {
+                            setSelection({ conversationId, messageIds: toggleSelected(selectedIds, choice.id) });
+                        }}
+                    />
+                )}
             </View>
         );
     };
@@ -524,7 +562,7 @@ export function ChatThreadScreen({
                 data={rows}
                 keyExtractor={(row) => row.key}
                 renderItem={renderRow}
-                extraData={highlightedSeq}
+                extraData={`${highlightedSeq ?? ''}:${isSelecting ? selectedIds.join() : 'off'}`}
                 onScrollToIndexFailed={(info) => {
                     // A row far from the screen has no measured height yet: land near it, then aim again.
                     list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
@@ -564,8 +602,24 @@ export function ChatThreadScreen({
             <View accessibilityLiveRegion="polite" style={styles.typing}>
                 {typingLine !== null && <ChatText style={[styles.caption, { color: c.muted }]}>{typingLine}</ChatText>}
             </View>
-            <ScheduledBar key={`scheduled-${data.id}`} conversation={data} />
-            <ChatComposer conversation={data} mode={mode} onModeChange={setMode} allowPolls={allowPolls} />
+            {isSelecting && (
+                <SelectionBar
+                    conversation={data}
+                    selected={selected}
+                    onForward={() => {
+                        setSheet({ type: 'forward', messages: selected });
+                    }}
+                    onDelete={() => {
+                        setSheet({ type: 'delete' });
+                    }}
+                    onClose={closeSelection}
+                />
+            )}
+            {/* Hidden rather than taken away, so what was being written and its attachments stay. */}
+            <View style={isSelecting && styles.hidden}>
+                <ScheduledBar key={`scheduled-${data.id}`} conversation={data} />
+                <ChatComposer conversation={data} mode={mode} onModeChange={setMode} allowPolls={allowPolls} />
+            </View>
 
             <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={closeSheet}>
                 <Pressable accessibilityLabel={t('chat.common.close')} style={styles.scrim} onPress={closeSheet} />
@@ -667,8 +721,13 @@ export function ChatThreadScreen({
                                         act(t('chat.action.forward'), () => {
                                             // The sheet closes first, then opens again on the conversations to choose.
                                             setTimeout(() => {
-                                                setSheet({ type: 'forward', message: sheetMessage });
+                                                setSheet({ type: 'forward', messages: [sheetMessage] });
                                             }, 0);
+                                        })}
+                                    {allowSelection &&
+                                        isSelectable(sheetMessage) &&
+                                        act(t('chat.action.select'), () => {
+                                            setSelection({ conversationId, messageIds: [sheetMessage.id] });
                                         })}
                                     {permissions.canEdit &&
                                         act(t('chat.action.edit'), () =>
@@ -751,13 +810,73 @@ export function ChatThreadScreen({
                                 </>
                             )}
                         </ScrollView>
-                        {sheet?.type === 'forward' && <ForwardSheet message={sheet.message} onClose={closeSheet} />}
+                        {sheet?.type === 'forward' && (
+                            <ForwardSheet messages={sheet.messages} onSent={closeSelection} onClose={closeSheet} />
+                        )}
+                        {sheet?.type === 'delete' && (
+                            <DeleteMessagesSheet
+                                conversationId={data.id}
+                                messageIds={selectedIds}
+                                canDeleteForEveryone={selectionPermissions(selected, data, now).canDeleteForEveryone}
+                                onDeleted={() => {
+                                    closeSheet();
+                                    closeSelection();
+                                }}
+                            />
+                        )}
                         {sheet?.type === 'reactors' && <ReactorsSheet message={sheet.message} />}
                         {sheet?.type !== 'forward' && act(t('chat.common.cancel'), () => undefined)}
                     </View>
                 )}
             </Modal>
         </KeyboardAvoidingView>
+    );
+}
+
+/**
+ * Covers a message's whole row while messages are being chosen, so a link or a photo under the finger chooses the
+ * message instead. The tick sits at the row's empty side, which every message leaves.
+ */
+function SelectTarget({
+    label,
+    isOwn,
+    isSelected,
+    isDisabled,
+    onPress,
+}: Readonly<{
+    label: string;
+    isOwn: boolean;
+    isSelected: boolean;
+    isDisabled: boolean;
+    onPress: () => void;
+}>): React.JSX.Element {
+    const { theme } = useChatNative();
+    const c = theme.color;
+
+    return (
+        <Pressable
+            accessibilityRole="checkbox"
+            accessibilityLabel={label}
+            accessibilityState={{ checked: isSelected, disabled: isDisabled }}
+            // The web build reads only the `aria-` form.
+            aria-checked={isSelected}
+            disabled={isDisabled}
+            onPress={onPress}
+            style={[styles.selectTarget, { alignItems: isOwn ? 'flex-start' : 'flex-end' }]}
+        >
+            <View
+                style={[
+                    styles.tick,
+                    {
+                        borderColor: isSelected ? c.accent : c.lineStrong,
+                        backgroundColor: isSelected ? c.accent : c.surface,
+                    },
+                    isDisabled && { opacity: 0.4 },
+                ]}
+            >
+                {isSelected && <ChatText style={[styles.tickGlyph, { color: c.accentInk }]}>✓</ChatText>}
+            </View>
+        </Pressable>
     );
 }
 
@@ -772,6 +891,10 @@ function SearchGlyph({ color }: Readonly<{ color: string }>): React.JSX.Element 
 }
 
 const styles = StyleSheet.create({
+    hidden: { display: 'none' },
+    selectTarget: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center' },
+    tick: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+    tickGlyph: { fontSize: 13, lineHeight: 16, fontWeight: '700' },
     request: { paddingHorizontal: 16, paddingVertical: 12, gap: 2, borderBottomWidth: StyleSheet.hairlineWidth },
     searchButton: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     glyphBox: { width: 18, height: 18 },

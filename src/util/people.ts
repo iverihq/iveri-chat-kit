@@ -1,5 +1,5 @@
 import type { Nullable } from '@iveri/contracts';
-import type { ChatSharedMediaItem } from '@iveri/contracts/chat';
+import type { ChatParticipant, ChatSharedMediaItem } from '@iveri/contracts/chat';
 
 import type { ChatTranslate } from '../i18n/index.js';
 
@@ -58,6 +58,14 @@ export interface ChatNamedPerson {
  */
 export function personName(person: ChatNamedPerson, t: ChatTranslate): string {
     return person.isErased === true ? t('chat.person.deleted-account') : person.displayName;
+}
+
+/**
+ * The name somebody goes by to everybody. `displayName` may be the reader's own name for a contact, which nobody else
+ * may see, so whatever is written into a message (a mention) uses this.
+ */
+export function publicName(person: Pick<ChatParticipant, 'displayName' | 'profileName'>): string {
+    return person.profileName ?? person.displayName;
 }
 
 /** The name on a quote or a preview, whose sender comes as a name and a flag rather than a person. */

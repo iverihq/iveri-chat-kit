@@ -239,6 +239,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         listContacts: (opts) => get('/contacts', undefined, opts),
         addContact: (body) => request({ method: 'POST', path: '/contacts', body }),
         removeContact: (userId) => request({ method: 'DELETE', path: `/contacts/${encode(userId)}` }),
+        nameContact: (userId, body) => request({ method: 'PUT', path: `/contacts/${encode(userId)}/name`, body }),
         listBlocks: (opts) => get('/blocks', undefined, opts),
         block: (userId) => request({ method: 'PUT', path: `/blocks/${encode(userId)}` }),
         unblock: (userId) => request({ method: 'DELETE', path: `/blocks/${encode(userId)}` }),
@@ -318,6 +319,10 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         unpinMessage: (messageId) => request({ method: 'DELETE', path: `/messages/${encode(messageId)}/pin` }),
         forwardMessage: (messageId, body) =>
             request({ method: 'POST', path: `/messages/${encode(messageId)}/forward`, body }),
+        forwardMessages: (conversationId, body) =>
+            request({ method: 'POST', path: `/conversations/${encode(conversationId)}/forwarded-messages`, body }),
+        deleteMessages: (conversationId, body) =>
+            request({ method: 'POST', path: `/conversations/${encode(conversationId)}/messages/delete`, body }),
         votePoll: (messageId, body) =>
             request({ method: 'PUT', path: `/messages/${encode(messageId)}/poll/vote`, body }),
         closePoll: (messageId) => request({ method: 'POST', path: `/messages/${encode(messageId)}/poll/close` }),

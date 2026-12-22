@@ -22,19 +22,19 @@ export const ICON_BUTTON = cn(
 
 /** The two button styles the kit needs. A primary is navy; a quiet one is text on the surface. */
 export const PRIMARY_BUTTON = cn(
-    'inline-flex min-h-10 items-center justify-center gap-2 rounded-chat-control bg-chat-accent px-4 text-label font-semibold text-chat-accent-ink',
+    'inline-flex min-h-10 items-center justify-center gap-2 rounded-chat-control bg-chat-accent px-4 py-1.5 text-label font-semibold text-chat-accent-ink',
     'shadow-sm transition-colors duration-fast hover:bg-chat-accent-hover disabled:pointer-events-none disabled:opacity-50',
     FOCUS_RING,
 );
 
 export const QUIET_BUTTON = cn(
-    'inline-flex min-h-10 items-center justify-center gap-2 rounded-chat-control border border-chat-line bg-chat-surface px-4 text-label font-medium text-chat-ink',
+    'inline-flex min-h-10 items-center justify-center gap-2 rounded-chat-control border border-chat-line bg-chat-surface px-4 py-1.5 text-label font-medium text-chat-ink',
     'transition-colors duration-fast hover:border-chat-line-strong hover:bg-chat-raised disabled:pointer-events-none disabled:opacity-50',
     FOCUS_RING,
 );
 
 export const DANGER_BUTTON = cn(
-    'inline-flex min-h-10 items-center justify-center gap-2 rounded-chat-control bg-critical px-4 text-label font-semibold text-white',
+    'inline-flex min-h-10 items-center justify-center gap-2 rounded-chat-control bg-critical px-4 py-1.5 text-label font-semibold text-white',
     'shadow-sm transition duration-fast hover:brightness-95 disabled:pointer-events-none disabled:opacity-50',
     FOCUS_RING,
 );

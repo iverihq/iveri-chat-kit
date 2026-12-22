@@ -20,6 +20,7 @@ export * from './read-state.js';
 export * from './refusal.js';
 export * from './schedule.js';
 export * from './script-runs.js';
+export * from './selection.js';
 export * from './thread-item.js';
 export * from './thread-rows.js';
 export * from './time-label.js';

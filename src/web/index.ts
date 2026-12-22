@@ -12,6 +12,7 @@ export * from './GroupInfo.js';
 export * from './JoinRequests.js';
 export * from './MessageActions.js';
 export * from './MessageBubble.js';
+export * from './NameContactDialog.js';
 export * from './PersonPicker.js';
 export * from './PinnedBar.js';
 export * from './ReportDialog.js';

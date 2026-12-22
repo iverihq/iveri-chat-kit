@@ -441,3 +441,33 @@ as possibly absent, so an app on an older contracts, or an older chat-api, keeps
   the bar over the thread are drawn only with it, and the list is only asked for by somebody who `manages` the group.
 - **The waiting list is read again after every answer, a refused one included**: two admins answer the same person, and
   the slower one must not keep a row that can no longer be answered. A conversation frame refreshes it as well.
+
+## Choosing several messages, and my own name for a contact (2026-12-22)
+
+`@iveri/contracts` 0.227.0 (peer floor raised to it: `CHAT_SELECTED_MESSAGES` and `CHAT_CONTACT_NAME_MAX_LENGTH` are read
+at run time) and chat-api #42. The rules are chat-api's; the kit draws them.
+
+- **Both are `ChatProvider` options, off by default** (`allowSelection`, `allowContactNames`), for the reason the stars are:
+  a product app taking a newer kit must not offer a control its BFF answers with 404.
+- **What is chosen is always read back from the thread** (`selectedMessages`), so a message deleted meanwhile leaves the
+  choice, and everything is copied and forwarded in the order it was said, not the order it was pressed. A notice and a
+  deleted message cannot be chosen (`isSelectable`).
+- **An action one of them does not allow is drawn disabled, not hidden** (`selectionPermissions`): the bar keeps its shape
+  while choosing, and "for everyone" is offered only when every one of them may go.
+- **The composer is hidden, never unmounted**, so a half-written message and its attachments are there afterwards.
+- **While choosing, a cover over each message takes the press** (`SelectTarget`), so a link, a photo or a vote under the
+  finger chooses the message instead of opening. It is the checkbox a screen reader reads.
+- **Forwarding several is one request per conversation**, each all or nothing on the server. Client ids are kept per
+  message and conversation (`useForwardClientIds`), so sending again to the one that refused repeats nothing. One message
+  still goes by the older route, so an app without `allowSelection` calls nothing new.
+- **`displayName` is my name for a contact when I gave one, and `profileName` is then their own**, set only in that case.
+  Everything that draws a name needed no change. **What is written into a message uses `publicName`**: a mention is text
+  everybody reads, so my name for somebody must not reach it. The picker finds a person by either name.
+- **Naming somebody rewrites the names already held** (`renameSender`) and reads the inbox, people and contacts again; my
+  other devices do so on an `inbox.updated` naming no conversation.
+- **Found walking it in chat-web and chat-app (Georgian and Russian, 375 and 1280)**: the phone bar's actions wrap onto a
+  second row instead of cutting a Georgian label; a menu focuses its first entry with `preventScroll`, because the entry is
+  not yet where the menu fits and scrolling to it carried the trigger away and closed the menu; a menu is never wider than
+  the window and its words wrap ("Report {name}" is as long as the name); and the web thread keeps its newest message in
+  view whenever its own height changes (a `ResizeObserver`), for a reader who was at the end.
+- **Not seen on a phone**: the native screens are proven in specs and in an app's browser export only.

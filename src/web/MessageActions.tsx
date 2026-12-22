@@ -20,6 +20,7 @@ import {
     PinIcon,
     ReactIcon,
     ReplyIcon,
+    SelectIcon,
     StarIcon,
     TrashIcon,
 } from './icons.js';
@@ -36,6 +37,8 @@ export interface MessageActionsProps {
     onReport: () => void;
     /** Pins the message, or unpins it when it is pinned. Drawn only where `permissions.canPin`. */
     onPin?: (pinned: boolean) => void;
+    /** Starts choosing several messages with this one. Absent, it is not offered. */
+    onSelect?: () => void;
     /** Opens who reacted. Offered only where the provider's `showWhoReacted` is on and the message has reactions. */
     onShowReactors?: () => void;
     /** Opened from outside: a right click or a long press on the bubble. */
@@ -58,6 +61,7 @@ export function MessageActions({
     onDelete,
     onReport,
     onPin,
+    onSelect,
     onShowReactors,
     isMenuOpen,
     onMenuOpenChange,
@@ -165,6 +169,9 @@ export function MessageActions({
                       },
                   },
               ]
+            : []),
+        ...(onSelect !== undefined
+            ? [{ key: 'select', label: t('chat.action.select'), icon: <SelectIcon />, onSelect }]
             : []),
         ...(permissions.canEdit
             ? [{ key: 'edit', label: t('chat.action.edit'), icon: <EditIcon />, onSelect: onEdit }]
@@ -315,7 +322,7 @@ export function MessageActions({
             )}
             {isForwarding && (
                 <ForwardDialog
-                    message={message}
+                    messages={[message]}
                     onClose={() => {
                         setIsForwarding(false);
                     }}

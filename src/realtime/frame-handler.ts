@@ -38,7 +38,8 @@ async function invalidateConversation(queryClient: QueryClient, conversationId: 
  *   `seq` it holds and re-reads its tail, which is where an edit or a reaction lands), its detail
  *   (another participant's read state moves the ticks), and every inbox.
  * - `inbox.updated` → every inbox, and the conversation's detail when one is named (my read state,
- *   moved by another of my devices; a scheduled message of mine added, changed or refused at its time).
+ *   moved by another of my devices; a scheduled message of mine added, changed or refused at its time). With none
+ *   named, every conversation's detail and my contacts: another device of mine may have named one of them.
  * - `call.updated` → every call query: the call, a conversation's current call, what is ringing for me.
  * - `conversation.typing` → the typing line: a start adds the person, a stop (`isTyping: false`) drops them. My own devices' frames are stored too and filtered where
  *   the line is read (`useTypingPeople`), which is the one place that knows who "me" is right now.
@@ -61,6 +62,12 @@ export async function applyRealtimeFrame(frame: ChatRealtimeFrame, context: Fram
                     queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversation(frame.conversationId) }),
                     queryClient.invalidateQueries({ queryKey: chatQueryKeys.scheduled(frame.conversationId) }),
                     queryClient.invalidateQueries({ queryKey: chatQueryKeys.joinRequests(frame.conversationId) }),
+                );
+            } else {
+                // Nothing named: how I see people may have changed, such as my own name for a contact.
+                work.push(
+                    queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversations() }),
+                    queryClient.invalidateQueries({ queryKey: chatQueryKeys.contacts() }),
                 );
             }
             await Promise.all(work);

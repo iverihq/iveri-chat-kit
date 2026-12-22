@@ -1,4 +1,4 @@
-import type { Maybe, UUID } from '@iveri/contracts';
+import type { Maybe, Nullable, UUID } from '@iveri/contracts';
 import type {
     AcceptChatInvitationResponse,
     ChatBlock,
@@ -12,12 +12,14 @@ import {
     useMutation,
     useQuery,
     useQueryClient,
+    type QueryClient,
     type UseMutationResult,
     type UseQueryResult,
 } from '@tanstack/react-query';
 
 import type { ChatApiError } from '../client/index.js';
 import { useChatContext } from '../provider/index.js';
+import { renameSender, type ChatMessageWindow } from '../util/index.js';
 
 import { chatQueryKeys, NO_ID } from './query-keys.js';
 import { useDebouncedValue } from './use-debounced-value.js';
@@ -147,7 +149,47 @@ export function useContactChange(): UseMutationResult<void, ChatApiError, ChatCo
             if (isContact) await client.addContact({ userId });
             else await client.removeContact(userId);
         },
+        onSuccess: (_answer, { userId, isContact }) => {
+            const named = queryClient
+                .getQueryData<ChatContact[]>(chatQueryKeys.contacts())
+                ?.find(({ person }) => person.userId === userId)?.person.profileName;
+            if (isContact || named === undefined) return undefined;
+            // The name I gave went with the contact, so wherever it was drawn reads their own again.
+            renameEverywhere(queryClient, userId, named);
+
+            return queryClient.invalidateQueries({ queryKey: chatQueryKeys.all });
+        },
         onSettled: () => queryClient.invalidateQueries({ queryKey: chatQueryKeys.contacts() }),
+    });
+}
+
+/** A held conversation re-reads only its newest messages, so what is further back is renamed here. */
+function renameEverywhere(queryClient: QueryClient, userId: UUID, displayName: string): void {
+    queryClient.setQueriesData<ChatMessageWindow>({ queryKey: chatQueryKeys.messagesAll() }, (window) =>
+        window === undefined ? window : renameSender(window, userId, displayName),
+    );
+}
+
+export interface ChatContactNaming {
+    userId: UUID;
+    /** Null gives their own name back. */
+    name: Nullable<string>;
+}
+
+/**
+ * Gives a contact a name only I see. It shows wherever they are named to me, so everything the kit holds is read again.
+ */
+export function useNameContact(): UseMutationResult<ChatContact, ChatApiError, ChatContactNaming> {
+    const { client } = useChatContext();
+    const queryClient = useQueryClient();
+
+    return useMutation<ChatContact, ChatApiError, ChatContactNaming>({
+        mutationFn: ({ userId, name }) => client.nameContact(userId, { name }),
+        onSuccess: ({ person }) => {
+            renameEverywhere(queryClient, person.userId, person.displayName);
+
+            return queryClient.invalidateQueries({ queryKey: chatQueryKeys.all });
+        },
     });
 }
 
