@@ -142,7 +142,7 @@ export function FolderBar({ folders, selectedId, onSelect }: Readonly<FolderBarP
                     <div className="ms-auto shrink-0">
                         <ChatMenu
                             label={t(hasHiddenUnread ? 'chat.folders.more-unread' : 'chat.folders.more-label')}
-                            triggerClassName={cn(CHIP, 'w-auto border-chat-line font-medium')}
+                            triggerClassName={cn(CHIP, 'h-8! w-auto! border-chat-line font-medium')}
                             icon={
                                 <>
                                     <span>{t('chat.folders.more')}</span>

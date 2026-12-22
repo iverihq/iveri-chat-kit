@@ -15,6 +15,7 @@ const COPY: Record<'en' | 'ka', GalleryCopy> = {
         giorgi: 'Giorgi Bakradze',
         me: 'Tamar',
         group: 'Saturday dinner',
+        folders: ['Work', 'Family', 'Climbing', 'Rides', 'The whole neighbourhood'],
         lines: [
             'Are you still coming on Saturday?',
             'Yes, I will be there by seven.',
@@ -33,6 +34,7 @@ const COPY: Record<'en' | 'ka', GalleryCopy> = {
         giorgi: 'გიორგი ბაქრაძე',
         me: 'თამარი',
         group: 'შაბათის ვახშამი',
+        folders: ['სამსახური', 'ოჯახი', 'ცოცვის კლუბი', 'მგზავრობა', 'მეზობლები და მეგობრები'],
         lines: [
             'შაბათს მაინც მოდიხარ?',
             'კი, შვიდისთვის იქ ვიქნები.',
@@ -81,6 +83,7 @@ function Messenger({ locale }: Readonly<{ locale: 'en' | 'ka' }>): React.JSX.Ele
                 allowSharedMedia
                 allowScheduledMessages
                 allowSelection
+                allowFolders
             >
                 <div className="flex h-[min(780px,100dvh)] overflow-hidden rounded-panel border border-line bg-surface shadow-md">
                     <div
