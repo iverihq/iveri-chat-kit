@@ -185,8 +185,9 @@ export function ChatMenu({
                         maxHeight: fit.maxHeight ?? undefined,
                         translate: fit.shiftX === 0 ? undefined : `${String(fit.shiftX)}px 0`,
                     }}
+                    // Never wider than a phone: "Report {name}" is as long as the name, so its words wrap instead.
                     className={cn(
-                        'absolute z-40 min-w-56 animate-scale-in overflow-y-auto overscroll-contain rounded-chat-card border border-chat-line bg-chat-surface p-1.5 shadow-lg',
+                        'absolute z-40 w-max max-w-[min(22rem,calc(100vw-1rem))] min-w-56 animate-scale-in overflow-y-auto overscroll-contain rounded-chat-card border border-chat-line bg-chat-surface p-1.5 shadow-lg',
                         fit.align === 'end' ? 'end-0' : 'start-0',
                         fit.vertical === 'below' ? 'top-full mt-1.5 origin-top' : 'bottom-full mb-1.5 origin-bottom',
                     )}
@@ -230,7 +231,7 @@ export function ChatMenu({
                                         {item.icon}
                                     </span>
                                 )}
-                                <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                                <span className="min-w-0 flex-1 break-words">{item.label}</span>
                             </button>
                         );
                     })}
