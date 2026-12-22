@@ -12,6 +12,7 @@ import { ConfirmDialog } from './ConfirmDialog.js';
 import { ConversationMenu } from './ConversationMenu.js';
 import { BackIcon, BlockIcon, FlagIcon, PhoneIcon, SearchIcon, VideoIcon } from './icons.js';
 import { ReportDialog } from './ReportDialog.js';
+import { StatusLineText } from './StatusLineText.js';
 import { cn, FOCUS_RING, ICON_BUTTON, LABEL_BADGE, LABEL_ROW, NAME_BESIDE_LABEL } from './style.js';
 
 export interface ThreadHeaderProps {
@@ -122,6 +123,7 @@ export function ThreadHeader({
                         </span>
                     )}
                 </span>
+                <StatusLineText line={other?.statusLine} />
                 {subtitle !== null && (
                     <span className="[overflow-wrap:break-word] hyphens-auto leading-tight text-caption text-chat-muted">
                         {subtitle}

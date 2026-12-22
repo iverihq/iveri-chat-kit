@@ -5,7 +5,7 @@ import { useChatContext, useChatText } from '../provider/index.js';
 import { formatByteSize } from '../util/index.js';
 
 import { DownloadIcon, FileIcon } from './icons.js';
-import { cn, FOCUS_RING } from './style.js';
+import { cn, FOCUS_RING, ROW_TEXT_WIDTH } from './style.js';
 import { VoiceNotePlayer } from './VoiceNotePlayer.js';
 
 /** Photos shown in a bubble's grid before the rest are summed up as "+3". */
@@ -67,7 +67,7 @@ export function MessageAttachments({
                 </button>
             )}
             {photos.length > 1 && (
-                <div className="grid w-64 grid-cols-2 gap-1 sm:w-72">
+                <div className="grid w-64 max-w-full grid-cols-2 gap-1 sm:w-72">
                     {shown.map((photo, index) => (
                         <button
                             key={photo.id}
@@ -107,7 +107,7 @@ export function MessageAttachments({
                     rel="noopener noreferrer"
                     aria-label={t('chat.message.download', { name: file.fileName })}
                     className={cn(
-                        'flex min-w-56 items-center gap-3 rounded-[10px] border px-3 py-2 transition-colors duration-fast',
+                        'flex min-w-0 items-center gap-3 rounded-[10px] border px-3 py-2 transition-colors duration-fast',
                         isOwn
                             ? 'border-chat-accent-line bg-chat-surface/70 hover:bg-chat-surface'
                             : 'border-chat-line bg-chat-canvas hover:bg-chat-raised',
@@ -117,7 +117,7 @@ export function MessageAttachments({
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-chat-control bg-chat-accent-soft text-chat-accent">
                         <FileIcon />
                     </span>
-                    <span className="flex min-w-0 flex-1 flex-col">
+                    <span className={cn('flex flex-1 flex-col', ROW_TEXT_WIDTH)}>
                         <span className="truncate text-label font-medium text-chat-ink">{file.fileName}</span>
                         <span className="text-caption text-chat-muted tabular-nums">
                             {formatByteSize(file.sizeBytes, locale)}

@@ -41,6 +41,7 @@ import {
 
 import { ChatMenu } from './ChatMenu.js';
 import { CreatePollDialog } from './CreatePollDialog.js';
+import { EventDialog } from './EventDialog.js';
 import {
     AttachIcon,
     CheckIcon,
@@ -50,6 +51,7 @@ import {
     FileIcon,
     MicIcon,
     PhotoIcon,
+    EventIcon,
     PollIcon,
     ReplyIcon,
     SendIcon,
@@ -106,7 +108,7 @@ export function ChatComposer({
     allowPolls = false,
 }: Readonly<ChatComposerProps>): React.JSX.Element {
     const t = useChatText();
-    const { client, translate, locale, allowScheduledMessages } = useChatContext();
+    const { client, translate, locale, allowScheduledMessages, allowEvents } = useChatContext();
     const sender = useSendMessage(conversation.id);
     const edit = useEditMessage(conversation.id);
     const typing = useTyping(conversation.id);
@@ -125,8 +127,10 @@ export function ChatComposer({
     const [notice, setNotice] = useState<Nullable<string>>(null);
     const [isSendingVoice, setIsSendingVoice] = useState(false);
     const [isWritingPoll, setIsWritingPoll] = useState(false);
+    const [isWritingEvent, setIsWritingEvent] = useState(false);
     const [isScheduling, setIsScheduling] = useState(false);
     const offersPoll = allowPolls && conversation.kind === ChatConversationKind.GROUP;
+    const offersEvent = allowEvents && conversation.kind === ChatConversationKind.GROUP;
     const [seenModeKey, setSeenModeKey] = useState(modeKeyOf(mode));
     const field = useRef<HTMLTextAreaElement>(null);
     const photoInput = useRef<HTMLInputElement>(null);
@@ -565,7 +569,7 @@ export function ChatComposer({
             )}
 
             <div className="flex items-end gap-1.5">
-                {!isEditing && (attachmentKinds.length > 0 || offersPoll) && (
+                {!isEditing && (attachmentKinds.length > 0 || offersPoll || offersEvent) && (
                     <ChatMenu
                         label={t('chat.composer.attach')}
                         icon={<AttachIcon />}
@@ -601,6 +605,18 @@ export function ChatComposer({
                                           icon: <PollIcon />,
                                           onSelect: (): void => {
                                               setIsWritingPoll(true);
+                                          },
+                                      },
+                                  ]
+                                : []),
+                            ...(offersEvent
+                                ? [
+                                      {
+                                          key: 'event',
+                                          label: t('chat.composer.attach-event'),
+                                          icon: <EventIcon />,
+                                          onSelect: (): void => {
+                                              setIsWritingEvent(true);
                                           },
                                       },
                                   ]
@@ -752,6 +768,14 @@ export function ChatComposer({
                     conversationId={conversation.id}
                     onClose={() => {
                         setIsWritingPoll(false);
+                    }}
+                />
+            )}
+            {isWritingEvent && (
+                <EventDialog
+                    conversationId={conversation.id}
+                    onClose={() => {
+                        setIsWritingEvent(false);
                     }}
                 />
             )}

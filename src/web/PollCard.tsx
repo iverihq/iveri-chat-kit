@@ -9,7 +9,7 @@ import { ChatAvatar } from './ChatAvatar.js';
 import { ChatDialog } from './ChatDialog.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { CheckIcon } from './icons.js';
-import { cn, FOCUS_RING, QUIET_BUTTON } from './style.js';
+import { CARD_WIDTH, cn, FOCUS_RING, QUIET_BUTTON } from './style.js';
 
 export interface PollCardProps {
     message: ChatMessage & { poll: ChatPoll };
@@ -36,7 +36,7 @@ export function PollCard({ message, canVote }: Readonly<PollCardProps>): React.J
     const showsResults = hasVoted || isClosed || !canVote;
 
     return (
-        <div className="flex min-w-56 flex-col gap-2">
+        <div className={cn('flex flex-col gap-2', CARD_WIDTH)}>
             <p className="text-caption font-semibold tracking-wide text-chat-faint uppercase">
                 {t(isClosed ? 'chat.poll.closed-label' : 'chat.poll.label')}
             </p>

@@ -23,11 +23,21 @@ import {
     useUpdateChatMemberRole,
     useUpdateGroupChat,
 } from '../query/index.js';
-import { conversationHeading, describeError, formatLastActive, personName, productText } from '../util/index.js';
+import {
+    activeStatusLine,
+    conversationHeading,
+    describeError,
+    formatLastActive,
+    personName,
+    productText,
+    statusLineText,
+    statusLineUntil,
+} from '../util/index.js';
 
 import { ChatAvatar } from './ChatAvatar.js';
 import { ChatMenu, type ChatMenuItem } from './ChatMenu.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
+import { EventList } from './EventList.js';
 import {
     BlockIcon,
     CloseIcon,
@@ -45,6 +55,7 @@ import { NameContactDialog } from './NameContactDialog.js';
 import { PersonPicker } from './PersonPicker.js';
 import { ReportDialog } from './ReportDialog.js';
 import { SharedMediaPanel } from './SharedMediaPanel.js';
+import { StatusLineText } from './StatusLineText.js';
 import { cn, DANGER_BUTTON, FOCUS_RING, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON, TEXT_INPUT } from './style.js';
 
 export interface GroupInfoProps {
@@ -93,7 +104,16 @@ export function GroupInfo({
     onOpenMessage,
 }: Readonly<GroupInfoProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, allowSharedMedia, allowJoinApproval, allowContactNames } = useChatContext();
+    const {
+        translate,
+        locale,
+        timeZone,
+        allowSharedMedia,
+        allowJoinApproval,
+        allowContactNames,
+        allowEvents,
+        allowStatusLine,
+    } = useChatContext();
     const now = useNow();
     const conversation = useConversation(conversationId);
     const profile = useChatProfile();
@@ -147,6 +167,7 @@ export function GroupInfo({
     const other = data.other;
     const isContact = other !== null && (contacts.data ?? []).some((contact) => contact.person.userId === other.userId);
     const isBlocked = other !== null && (blocks.data ?? []).some((block) => block.person.userId === other.userId);
+    const otherStatus = allowStatusLine ? activeStatusLine(other?.statusLine, now) : null;
     const inviteLink = data.inviteCode === null ? null : (inviteLinkFor?.(data.inviteCode) ?? data.inviteCode);
 
     const attempt = (work: Promise<unknown>): void => {
@@ -288,6 +309,18 @@ export function GroupInfo({
                     {isDirect && other?.handle !== null && other?.handle !== undefined && (
                         <p className="text-small text-chat-muted">@{other.handle}</p>
                     )}
+                    {otherStatus !== null && (
+                        <div className="flex flex-col gap-0.5 rounded-chat-card bg-chat-sunken px-3 py-2">
+                            <p className="text-small break-words text-chat-ink [overflow-wrap:anywhere]">
+                                {statusLineText(otherStatus)}
+                            </p>
+                            {otherStatus.until !== null && (
+                                <p className="text-caption text-chat-muted">
+                                    {statusLineUntil(otherStatus, translate, { locale, timeZone, now })}
+                                </p>
+                            )}
+                        </div>
+                    )}
                     {heading.lastActiveAt !== null && (
                         <p className="text-caption text-chat-faint">
                             {formatLastActive(heading.lastActiveAt, translate, { locale, timeZone, now })}
@@ -307,6 +340,22 @@ export function GroupInfo({
                         <span className="min-w-0 flex-1">{t('chat.media.title')}</span>
                         <ForwardIcon className="h-4 w-4 shrink-0 text-chat-muted" />
                     </button>
+                )}
+
+                {allowEvents && isGroup && (
+                    <section className="flex flex-col gap-1">
+                        <h3 className="text-label font-semibold text-chat-ink">{t('chat.event.group-title')}</h3>
+                        <EventList
+                            conversationId={conversationId}
+                            onOpen={
+                                onOpenMessage === undefined
+                                    ? undefined
+                                    : (entry): void => {
+                                          onOpenMessage(entry.seq);
+                                      }
+                            }
+                        />
+                    </section>
                 )}
 
                 {isGroup && (data.description !== null || manages) && (
@@ -572,6 +621,7 @@ export function GroupInfo({
                                                           ? ''
                                                           : `@${participant.handle}`)}
                                             </span>
+                                            <StatusLineText line={participant.statusLine} />
                                         </span>
                                         {items.length > 0 && (
                                             <ChatMenu

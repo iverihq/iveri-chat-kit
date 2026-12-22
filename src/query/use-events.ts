@@ -22,7 +22,7 @@ import { conversationPollInterval } from '../realtime/index.js';
 import { applyMyAnswer, updateMessage, upsertMessage, type ChatMessageWindow } from '../util/index.js';
 
 import { invalidateInboxes, updateWindow } from './cache.js';
-import { chatQueryKeys, NO_ID } from './query-keys.js';
+import { chatQueryKeys } from './query-keys.js';
 
 /** The lists an event is in, and who is coming to it. Nothing off screen is fetched. */
 async function refreshEvent(queryClient: QueryClient, message: ChatMessage): Promise<void> {
@@ -133,7 +133,7 @@ export function useEvents(
     return useQuery<ChatEventList, ChatApiError>({
         queryKey: isMine ? chatQueryKeys.myEvents() : chatQueryKeys.events(conversationId),
         queryFn: ({ signal }) =>
-            isMine ? client.listMyEvents({ signal }) : client.listEvents(conversationId ?? NO_ID, { signal }),
+            isMine ? client.listMyEvents({ signal }) : client.listEvents(conversationId, { signal }),
         enabled: enabled && allowEvents,
         refetchInterval: conversationPollInterval(status),
     });

@@ -48,6 +48,8 @@ export function useMarkRead(conversationId: Maybe<UUID>): (seq: number) => void 
                 updateConversationEverywhere(queryClient, conversationId, (summary) => ({
                     ...summary,
                     unreadCount: target >= summary.lastSeq ? 0 : summary.unreadCount,
+                    // The server takes the mark away with the count: an event's notice sets one in an open thread.
+                    ...(target >= summary.lastSeq && summary.isMarkedUnread ? { isMarkedUnread: false } : {}),
                 }));
                 const report = async (): Promise<void> => {
                     try {

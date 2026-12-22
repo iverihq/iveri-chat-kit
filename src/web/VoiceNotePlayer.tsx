@@ -5,7 +5,7 @@ import { useChatText } from '../provider/index.js';
 import { downsampleWaveform, formatDuration } from '../util/index.js';
 
 import { PauseIcon, PlayIcon } from './icons.js';
-import { cn, FOCUS_RING } from './style.js';
+import { cn, FOCUS_RING, ROW_TEXT_WIDTH } from './style.js';
 
 const BARS = 36;
 
@@ -57,7 +57,7 @@ export function VoiceNotePlayer({ attachment, isOwn }: Readonly<VoiceNotePlayerP
     };
 
     return (
-        <div className="flex min-w-56 items-center gap-3 py-1 sm:min-w-64">
+        <div className="flex min-w-0 items-center gap-3 py-1 sm:min-w-64">
             <audio
                 ref={audio}
                 src={attachment.url}
@@ -90,7 +90,7 @@ export function VoiceNotePlayer({ attachment, isOwn }: Readonly<VoiceNotePlayerP
             >
                 {isPlaying ? <PauseIcon className="h-4 w-4" /> : <PlayIcon className="h-4 w-4 translate-x-px" />}
             </button>
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className={cn('flex flex-1 flex-col gap-1 before:-mb-1', ROW_TEXT_WIDTH)}>
                 <div className="relative h-7">
                     <div aria-hidden="true" className="flex h-full items-center gap-[2px]">
                         {bars.map((level, index) => (

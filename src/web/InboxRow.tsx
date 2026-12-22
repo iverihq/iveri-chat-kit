@@ -3,6 +3,7 @@ import type { ChatConversationSummary } from '@iveri/contracts/chat';
 import { useChatContext, useChatText } from '../provider/index.js';
 import { isMuted } from '../query/index.js';
 import {
+    activeStatusLine,
     conversationHeading,
     formatInboxTime,
     formatUnreadBadge,
@@ -11,6 +12,8 @@ import {
     inboxDraftText,
     scheduledCounts,
     lastMessageExcerpt,
+    STATUS_LINE_FALLBACK_EMOJI,
+    statusLineText,
 } from '../util/index.js';
 
 import { ChatAvatar } from './ChatAvatar.js';
@@ -43,8 +46,10 @@ export function InboxRow({
     onGone,
 }: Readonly<InboxRowProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId, allowScheduledMessages, allowJoinApproval } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowScheduledMessages, allowJoinApproval, allowStatusLine } =
+        useChatContext();
     const heading = conversationHeading(conversation, translate);
+    const statusLine = allowStatusLine ? activeStatusLine(conversation.other?.statusLine, now) : null;
     const isUnread = isConversationUnread(conversation);
     const muted = isMuted(conversation.mutedUntil, now);
     const badge = formatUnreadBadge(conversation.unreadCount, locale);
@@ -53,6 +58,7 @@ export function InboxRow({
         isGroup: conversation.isGroup || conversation.memberCount > 2,
         isSelf: conversation.isSelf,
         myUserId: currentUserId,
+        time: { locale, timeZone, now },
     });
     // One of mine that never went out needs something of me, so it comes before a draft and the last message.
     const failedCount = allowScheduledMessages ? scheduledCounts(conversation).failed : 0;
@@ -92,6 +98,12 @@ export function InboxRow({
                             >
                                 {heading.title}
                             </span>
+                            {statusLine !== null && (
+                                <span title={statusLineText(statusLine)} className="shrink-0">
+                                    <span aria-hidden="true">{statusLine.emoji ?? STATUS_LINE_FALLBACK_EMOJI}</span>
+                                    <span className="sr-only">{statusLineText(statusLine)}</span>
+                                </span>
+                            )}
                             {heading.label !== null && (
                                 <span title={heading.label} className={cn(LABEL_BADGE, 'text-caption text-chat-muted')}>
                                     {heading.label}

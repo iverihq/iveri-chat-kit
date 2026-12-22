@@ -7,8 +7,9 @@ import {
     CHAT_EVENTS_PER_GROUP,
     ChatEventAnswer,
     ChatEventRefusal,
+    ChatMessageKind,
 } from '@iveri/contracts/chat';
-import type { ChatEvent, CreateChatEventRequest, UpdateChatEventRequest } from '@iveri/contracts/chat';
+import type { ChatEvent, ChatMessage, CreateChatEventRequest, UpdateChatEventRequest } from '@iveri/contracts/chat';
 
 import { isChatApiError } from '../client/index.js';
 import type { ChatKitMessageKey, ChatTranslate } from '../i18n/index.js';
@@ -194,4 +195,13 @@ export function describeEventError(error: unknown, t: ChatTranslate): string {
     const text = Object.entries(EVENT_REFUSAL_TEXT).find(([refusal]) => refusal === reason)?.[1];
 
     return text === undefined ? describeError(error, t) : t(text.key, text.values);
+}
+
+/** The event a notice is about, by the title it has now, or null for any other notice and for an event since deleted. */
+export function quotedEvent(notice: Pick<ChatMessage, 'replyTo'>): Nullable<{ title: string; seq: number }> {
+    const quote = notice.replyTo;
+    if (quote === null || quote.isDeleted || quote.kind !== ChatMessageKind.EVENT || quote.excerpt === null)
+        return null;
+
+    return { title: quote.excerpt, seq: quote.seq };
 }

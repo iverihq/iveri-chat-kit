@@ -12,6 +12,7 @@ import {
     formatDayLabel,
     groupMessages,
     personName,
+    quotedEvent,
     readStateOf,
     systemNoticeText,
     type ChatMessageRun,
@@ -204,13 +205,33 @@ export function MessageList({
         const first = run.items[0];
 
         if (run.isSystem && first.type === 'message') {
+            const quoted = quotedEvent(first.message);
+
             return (
                 <div key={run.key} className="flex justify-center px-6 py-1" data-seq={first.message.seq}>
-                    <p className="max-w-md rounded-chat-control bg-chat-sunken px-3 py-1.5 text-center text-small text-chat-ink-soft">
-                        {systemNoticeText(first.message.systemKey ?? '', first.message.systemVariables, translate, {
-                            myUserId: currentUserId,
-                        })}
-                    </p>
+                    <div className="max-w-md rounded-chat-control bg-chat-sunken px-3 py-1.5 text-center text-small text-chat-ink-soft">
+                        {quoted !== null && (
+                            <button
+                                type="button"
+                                aria-label={t('chat.event.show', { title: quoted.title })}
+                                onClick={() => {
+                                    onJumpTo(quoted.seq);
+                                }}
+                                className={cn(
+                                    'font-semibold break-words text-chat-link [overflow-wrap:anywhere] hover:underline',
+                                    FOCUS_RING,
+                                )}
+                            >
+                                {quoted.title}
+                            </button>
+                        )}
+                        <p>
+                            {systemNoticeText(first.message.systemKey ?? '', first.message.systemVariables, translate, {
+                                myUserId: currentUserId,
+                                time: { locale, timeZone, now },
+                            })}
+                        </p>
+                    </div>
                 </div>
             );
         }

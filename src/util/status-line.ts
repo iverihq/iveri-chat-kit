@@ -69,6 +69,15 @@ export const STATUS_LINE_PRESETS: readonly ChatStatusLinePreset[] = [
     { emoji: '🌴', textKey: 'chat.status-line.preset.holiday', end: 'week' },
 ];
 
+/** Offered beside the words. One set elsewhere that is not among them is kept and offered too (`statusLineEmojis`). */
+export const STATUS_LINE_EMOJIS: readonly string[] = ['💬', '📅', '🚗', '🤒', '🌴', '🏠', '☕', '🎧', '✈️', '🎉'];
+
+export function statusLineEmojis(chosen: string): readonly string[] {
+    return chosen.length === 0 || STATUS_LINE_EMOJIS.includes(chosen)
+        ? STATUS_LINE_EMOJIS
+        : [chosen, ...STATUS_LINE_EMOJIS];
+}
+
 /** A status line while it is being written. `customUntil` is a clock reading, read only when `end` is `custom`. */
 export interface ChatStatusLineDraft {
     emoji: string;
