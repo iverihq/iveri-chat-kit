@@ -36,6 +36,8 @@ export function createHarness(
         allowSharedMedia?: boolean;
         allowScheduledMessages?: boolean;
         allowJoinApproval?: boolean;
+        allowSelection?: boolean;
+        allowContactNames?: boolean;
     } = {},
 ): TestHarness {
     const stub = createFetchStub();
@@ -66,6 +68,8 @@ export function createHarness(
                 allowSharedMedia={options.allowSharedMedia}
                 allowScheduledMessages={options.allowScheduledMessages}
                 allowJoinApproval={options.allowJoinApproval}
+                allowSelection={options.allowSelection}
+                allowContactNames={options.allowContactNames}
                 {...(options.currentUserId === 'omit' ? {} : { currentUserId: options.currentUserId ?? ME })}
             >
                 {children}

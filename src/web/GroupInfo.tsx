@@ -41,6 +41,7 @@ import {
     PhotoIcon,
 } from './icons.js';
 import { JoinRequestList } from './JoinRequests.js';
+import { NameContactDialog } from './NameContactDialog.js';
 import { PersonPicker } from './PersonPicker.js';
 import { ReportDialog } from './ReportDialog.js';
 import { SharedMediaPanel } from './SharedMediaPanel.js';
@@ -70,6 +71,7 @@ type Dialog =
     | { type: 'leave' }
     | { type: 'reset-invite' }
     | { type: 'add' }
+    | { type: 'name' }
     | { type: 'block'; userId: UUID; name: string }
     | { type: 'report'; userId: UUID; name: string };
 
@@ -91,7 +93,7 @@ export function GroupInfo({
     onOpenMessage,
 }: Readonly<GroupInfoProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, allowSharedMedia, allowJoinApproval } = useChatContext();
+    const { translate, locale, timeZone, allowSharedMedia, allowJoinApproval, allowContactNames } = useChatContext();
     const now = useNow();
     const conversation = useConversation(conversationId);
     const profile = useChatProfile();
@@ -275,6 +277,11 @@ export function GroupInfo({
                             </button>
                         </form>
                     )}
+                    {isDirect && other?.profileName !== undefined && (
+                        <p className="text-small text-chat-muted">
+                            {t('chat.contact.profile-name', { name: other.profileName })}
+                        </p>
+                    )}
                     {heading.label !== null && <p className="text-small text-chat-ink-soft">{heading.label}</p>}
                     {heading.subtitle !== null && <p className="text-small text-chat-muted">{heading.subtitle}</p>}
                     {heading.isSelf === true && <p className="text-small text-chat-muted">{t('chat.self.subtitle')}</p>}
@@ -420,6 +427,18 @@ export function GroupInfo({
 
                 {isDirect && isNetwork && other !== null && !other.isErased && (
                     <div className="flex flex-col gap-2">
+                        {allowContactNames && isContact && (
+                            <button
+                                type="button"
+                                className={QUIET_BUTTON}
+                                onClick={() => {
+                                    setDialog({ type: 'name' });
+                                }}
+                            >
+                                <EditIcon className="h-4.5 w-4.5" />
+                                {t('chat.contact.name')}
+                            </button>
+                        )}
                         <button
                             type="button"
                             className={QUIET_BUTTON}
@@ -633,6 +652,14 @@ export function GroupInfo({
             {dialog?.type === 'report' && (
                 <ReportDialog
                     target={{ kind: 'person', userId: dialog.userId, name: dialog.name }}
+                    onClose={() => {
+                        setDialog(null);
+                    }}
+                />
+            )}
+            {dialog?.type === 'name' && other !== null && (
+                <NameContactDialog
+                    person={other}
                     onClose={() => {
                         setDialog(null);
                     }}

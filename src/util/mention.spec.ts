@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { GIORGI, NINO, participant } from '../testing/fixtures.js';
 
 import { insertMention, mentionCandidates, mentionQueryAt, mentionsInText, messageParts } from './mention.js';
+import { publicName } from './people.js';
 
 const nino: ChatMention = { userId: NINO, displayName: 'Nino Beridze' };
 const giorgi: ChatMention = { userId: GIORGI, displayName: 'Giorgi' };
@@ -32,6 +33,15 @@ describe('mentions', () => {
             'Nino Beridze',
             'Giorgi Beridze',
         ]);
+    });
+
+    it('finds a contact I named by my name and by theirs, and writes only theirs', () => {
+        const named = participant({ userId: NINO, displayName: 'Plumber', profileName: 'Nino Beridze' });
+
+        expect(mentionCandidates([named], 'plu')).toEqual([named]);
+        expect(mentionCandidates([named], 'beri')).toEqual([named]);
+        expect(publicName(named)).toBe('Nino Beridze');
+        expect(publicName(participant({ displayName: 'Giorgi' }))).toBe('Giorgi');
     });
 
     it('puts the whole name in place of the query and the caret after it', () => {

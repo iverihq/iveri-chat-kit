@@ -87,6 +87,18 @@ export interface ChatProviderProps {
      * app that turns it on also handles a null `conversationId` from `useAcceptInvitation`: the person now waits.
      */
     allowJoinApproval?: boolean;
+    /**
+     * Offers "Select" in a message's menu, and a bar to copy, forward or delete everything selected
+     * (`/conversations/:id/forwarded-messages` and `/conversations/:id/messages/delete`). Off by default, for the same
+     * reason as `allowStars`.
+     */
+    allowSelection?: boolean;
+    /**
+     * Offers, in the details of a conversation with one of my contacts, a name for them only I see
+     * (`PUT /contacts/:userId/name`). Off by default, for the same reason as `allowStars`. A name given anywhere shows
+     * whether or not this is on, since `chat-api` sends it.
+     */
+    allowContactNames?: boolean;
     /** For specs and the gallery: stands in for `socket.io-client`. */
     socketFactory?: ChatSocketFactory;
     children?: ReactNode;
@@ -114,6 +126,8 @@ export function ChatProvider({
     allowSharedMedia = false,
     allowScheduledMessages = false,
     allowJoinApproval = false,
+    allowSelection = false,
+    allowContactNames = false,
     socketFactory,
     children,
 }: Readonly<ChatProviderProps>): React.JSX.Element {
@@ -195,6 +209,8 @@ export function ChatProvider({
             allowSharedMedia,
             allowScheduledMessages,
             allowJoinApproval,
+            allowSelection,
+            allowContactNames,
         }),
         [
             client,
@@ -212,6 +228,8 @@ export function ChatProvider({
             allowSharedMedia,
             allowScheduledMessages,
             allowJoinApproval,
+            allowSelection,
+            allowContactNames,
         ],
     );
 

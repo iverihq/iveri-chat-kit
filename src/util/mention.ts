@@ -2,6 +2,7 @@ import type { Nullable } from '@iveri/contracts';
 import { ChatParticipantStatus, type ChatMention, type ChatParticipant } from '@iveri/contracts/chat';
 
 import { linkify, type ChatTextPart } from './linkify.js';
+import { publicName } from './people.js';
 
 /** The `@` being typed: where it starts, and what follows it up to the caret. */
 export interface ChatMentionQuery {
@@ -46,9 +47,13 @@ export function mentionCandidates(
         .filter((participant) => !participant.isMe && participant.status === ChatParticipantStatus.ACTIVE)
         .filter((participant) => {
             if (wanted.length === 0) return true;
-            const name = fold(participant.displayName);
 
-            return name.startsWith(wanted) || name.split(/\s+/u).some((word) => word.startsWith(wanted));
+            // My own name for a contact and the name everybody knows them by both find them.
+            return [participant.displayName, publicName(participant)].some((value) => {
+                const name = fold(value);
+
+                return name.startsWith(wanted) || name.split(/\s+/u).some((word) => word.startsWith(wanted));
+            });
         })
         .slice(0, limit);
 }

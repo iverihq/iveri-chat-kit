@@ -33,15 +33,19 @@ import type {
     ChatTypingResponse,
     CreateChatProfileRequest,
     CreateChatReportRequest,
+    DeleteChatMessagesRequest,
     CreateGroupChatRequest,
     EditChatMessageRequest,
     ForwardChatMessageRequest,
     ForwardChatMessageResult,
+    ForwardChatMessagesRequest,
+    ForwardChatMessagesResult,
     MarkChatReadRequest,
     ReactToChatMessageRequest,
     RegisterChatDeviceRequest,
     ScheduleChatMessageRequest,
     SendChatMessageRequest,
+    SetChatContactNameRequest,
     StartChatCallRequest,
     StartDirectChatRequest,
     UpdateChatMemberRequest,
@@ -193,6 +197,8 @@ export interface ChatClient {
     listContacts(options?: ChatRequestOptions): Promise<ChatContact[]>;
     addContact(body: AddChatContactRequest): Promise<ChatContact>;
     removeContact(userId: UUID): Promise<void>;
+    /** My own name for a contact, which only I see; null gives their own name back. */
+    nameContact(userId: UUID, body: SetChatContactNameRequest): Promise<ChatContact>;
     listBlocks(options?: ChatRequestOptions): Promise<ChatBlock[]>;
     block(userId: UUID): Promise<void>;
     unblock(userId: UUID): Promise<void>;
@@ -237,6 +243,8 @@ export interface ChatClient {
     sendMessage(conversationId: UUID, body: SendChatMessageRequest): Promise<ChatMessage>;
     editMessage(messageId: UUID, body: EditChatMessageRequest): Promise<ChatMessage>;
     deleteMessage(messageId: UUID, scope: ChatDeleteScope): Promise<void>;
+    /** Several messages of one conversation, under the same rules as one: for everyone, all of them or none. */
+    deleteMessages(conversationId: UUID, body: DeleteChatMessagesRequest): Promise<void>;
     react(messageId: UUID, body: ReactToChatMessageRequest): Promise<ChatMessage>;
     unreact(messageId: UUID): Promise<ChatMessage>;
     /** Who reacted to a message with what, each emoji with the people behind its count. */
@@ -268,6 +276,8 @@ export interface ChatClient {
     unpinMessage(messageId: UUID): Promise<ChatMessage>;
     /** Into up to five one-to-one or group conversations; each target answers its message or a refusal. */
     forwardMessage(messageId: UUID, body: ForwardChatMessageRequest): Promise<ForwardChatMessageResult>;
+    /** Several messages of one conversation into this one, in the order they were said: all of them or none. */
+    forwardMessages(conversationId: UUID, body: ForwardChatMessagesRequest): Promise<ForwardChatMessagesResult>;
     /** Replaces my vote in a poll; an empty list takes it back. */
     votePoll(messageId: UUID, body: VoteChatPollRequest): Promise<ChatMessage>;
     /** Its author, or a group's owners and admins. */

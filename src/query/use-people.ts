@@ -1,4 +1,4 @@
-import type { Maybe, UUID } from '@iveri/contracts';
+import type { Maybe, Nullable, UUID } from '@iveri/contracts';
 import type {
     AcceptChatInvitationResponse,
     ChatBlock,
@@ -18,6 +18,7 @@ import {
 
 import type { ChatApiError } from '../client/index.js';
 import { useChatContext } from '../provider/index.js';
+import { renameSender, type ChatMessageWindow } from '../util/index.js';
 
 import { chatQueryKeys, NO_ID } from './query-keys.js';
 import { useDebouncedValue } from './use-debounced-value.js';
@@ -148,6 +149,32 @@ export function useContactChange(): UseMutationResult<void, ChatApiError, ChatCo
             else await client.removeContact(userId);
         },
         onSettled: () => queryClient.invalidateQueries({ queryKey: chatQueryKeys.contacts() }),
+    });
+}
+
+export interface ChatContactNaming {
+    userId: UUID;
+    /** Null gives their own name back. */
+    name: Nullable<string>;
+}
+
+/**
+ * Gives a contact a name only I see. It shows wherever they are named to me, so everything the kit holds is read again;
+ * a held conversation re-reads only its newest messages, so what is further back is renamed here.
+ */
+export function useNameContact(): UseMutationResult<ChatContact, ChatApiError, ChatContactNaming> {
+    const { client } = useChatContext();
+    const queryClient = useQueryClient();
+
+    return useMutation<ChatContact, ChatApiError, ChatContactNaming>({
+        mutationFn: ({ userId, name }) => client.nameContact(userId, { name }),
+        onSuccess: ({ person }) => {
+            queryClient.setQueriesData<ChatMessageWindow>({ queryKey: chatQueryKeys.messagesAll() }, (window) =>
+                window === undefined ? window : renameSender(window, person.userId, person.displayName),
+            );
+
+            return queryClient.invalidateQueries({ queryKey: chatQueryKeys.all });
+        },
     });
 }
 

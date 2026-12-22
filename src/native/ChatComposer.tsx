@@ -32,6 +32,7 @@ import {
     mentionQueryAt,
     mentionsInText,
     personName,
+    publicName,
     replyExcerpt,
     toReplyPreview,
 } from '../util/index.js';
@@ -315,7 +316,7 @@ export function ChatComposer({
                             key={person.userId}
                             accessibilityRole="button"
                             onPress={() => {
-                                const mention: ChatMention = { userId: person.userId, displayName: person.displayName };
+                                const mention: ChatMention = { userId: person.userId, displayName: publicName(person) };
                                 const next = insertMention(text, mentionQuery, Math.min(caret, text.length), mention);
                                 setText(next.text);
                                 if (!isEditing) draft.change(next.text);

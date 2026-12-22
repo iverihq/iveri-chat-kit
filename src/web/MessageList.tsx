@@ -1,5 +1,5 @@
 import type { Nullable, UUID } from '@iveri/contracts';
-import { ChatParticipantStatus } from '@iveri/contracts/chat';
+import { CHAT_SELECTED_MESSAGES, ChatParticipantStatus } from '@iveri/contracts/chat';
 import type { ChatAttachment, ChatConversation, ChatMessage } from '@iveri/contracts/chat';
 import type { RefObject } from 'react';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -15,11 +15,12 @@ import {
     readStateOf,
     systemNoticeText,
     type ChatMessageRun,
+    type ChatThreadItem,
 } from '../util/index.js';
 
 import { ChatAvatar } from './ChatAvatar.js';
 import { ArrowDownIcon, ChatBubblesIcon } from './icons.js';
-import { MessageBubble, type BubblePosition } from './MessageBubble.js';
+import { MessageBubble, type BubblePosition, type BubbleSelection } from './MessageBubble.js';
 import { cn, FOCUS_RING, QUIET_BUTTON } from './style.js';
 
 /** Within this many pixels of the end counts as "at the bottom": new messages keep the view pinned there. */
@@ -44,6 +45,11 @@ export interface MessageListProps {
     onOpenPhoto: (photos: ChatAttachment[], index: number, senderName: string) => void;
     onRetry: (clientMessageId: UUID) => void;
     onDiscard: (clientMessageId: UUID) => void;
+    /** Starts choosing several messages with this one. Absent, it is not offered. */
+    onSelect?: (messageId: UUID) => void;
+    /** What is chosen, while messages are being chosen; null otherwise. */
+    selectedIds?: Nullable<readonly UUID[]>;
+    onToggleSelected?: (messageId: UUID) => void;
 }
 
 function positionIn(run: ChatMessageRun, index: number): BubblePosition {
@@ -79,6 +85,9 @@ export function MessageList({
     onOpenPhoto,
     onRetry,
     onDiscard,
+    onSelect,
+    selectedIds = null,
+    onToggleSelected,
 }: Readonly<MessageListProps>): React.JSX.Element {
     const t = useChatText();
     const { translate, locale, timeZone, currentUserId } = useChatContext();
@@ -165,6 +174,17 @@ export function MessageList({
         if (node.scrollTop < 160 && messages.hasOlder && !messages.isLoadingOlder) void messages.loadOlder();
     };
 
+    const selectionOf = (item: ChatThreadItem): BubbleSelection | undefined => {
+        if (selectedIds === null || onToggleSelected === undefined || item.type !== 'message') return undefined;
+        const isSelected = selectedIds.includes(item.message.id);
+
+        return {
+            isSelected,
+            isDisabled: !isSelected && selectedIds.length >= CHAT_SELECTED_MESSAGES,
+            onToggle: onToggleSelected,
+        };
+    };
+
     const renderRun = (run: ChatMessageRun): React.JSX.Element => {
         const first = run.items[0];
 
@@ -225,6 +245,8 @@ export function MessageList({
                             onRetry={onRetry}
                             onDiscard={onDiscard}
                             onMediaLoad={pinToBottom}
+                            onSelect={onSelect}
+                            selection={selectionOf(item)}
                         />
                     ))}
                 </div>

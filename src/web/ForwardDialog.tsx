@@ -3,7 +3,7 @@ import { CHAT_FORWARD_TARGETS, type ChatMessage } from '@iveri/contracts/chat';
 import { useState } from 'react';
 
 import { useChatContext, useChatText } from '../provider/index.js';
-import { useForwardMessage, useInbox } from '../query/index.js';
+import { useForwardMessage, useForwardMessages, useInbox } from '../query/index.js';
 import { conversationHeading, describeError, describeRefusal, isForwardable, messageExcerpt } from '../util/index.js';
 
 import { ChatAvatar } from './ChatAvatar.js';
@@ -12,19 +12,27 @@ import { CheckIcon, SearchIcon } from './icons.js';
 import { cn, FOCUS_RING, PRIMARY_BUTTON, QUIET_BUTTON, TEXT_INPUT } from './style.js';
 
 export interface ForwardDialogProps {
-    message: ChatMessage;
+    /** One message, or several of one conversation. */
+    messages: readonly ChatMessage[];
+    /** Once everything has gone everywhere it was sent, before `onClose`. */
+    onSent?: () => void;
     onClose: () => void;
 }
 
+/** How many of the chosen messages are quoted above the list; the title says how many there are. */
+const QUOTED_MESSAGES = 3;
+
 /**
- * Choosing where a message goes: up to five of my one-to-one and group conversations that take a message now.
- * It goes as mine, marked forwarded, never naming who first wrote it, which the dialog says before it is sent.
+ * Choosing where messages go: up to five of my one-to-one and group conversations that take a message now.
+ * They go as mine, marked forwarded, never naming who first wrote them, which the dialog says before it is sent.
  */
-export function ForwardDialog({ message, onClose }: Readonly<ForwardDialogProps>): React.JSX.Element {
+export function ForwardDialog({ messages, onSent, onClose }: Readonly<ForwardDialogProps>): React.JSX.Element {
     const t = useChatText();
     const { translate } = useChatContext();
     const inbox = useInbox('inbox');
-    const forward = useForwardMessage();
+    const forwardOne = useForwardMessage();
+    const forwardSeveral = useForwardMessages();
+    const isPending = forwardOne.isPending || forwardSeveral.isPending;
     const [query, setQuery] = useState('');
     const [selected, setSelected] = useState<UUID[]>([]);
     const [refusals, setRefusals] = useState<string[]>([]);
@@ -43,9 +51,16 @@ export function ForwardDialog({ message, onClose }: Readonly<ForwardDialogProps>
     const send = async (): Promise<void> => {
         setProblem(null);
         try {
-            const result = await forward.mutateAsync({ messageId: message.id, conversationIds: selected });
-            const refused = result.results.filter((outcome) => outcome.refusal !== null);
+            const outcomes =
+                messages.length === 1
+                    ? (await forwardOne.mutateAsync({ messageId: messages[0].id, conversationIds: selected })).results
+                    : await forwardSeveral.mutateAsync({
+                          messageIds: messages.map((message) => message.id),
+                          conversationIds: selected,
+                      });
+            const refused = outcomes.filter((outcome) => outcome.refusal !== null);
             if (refused.length === 0) {
+                onSent?.();
                 onClose();
 
                 return;
@@ -71,7 +86,11 @@ export function ForwardDialog({ message, onClose }: Readonly<ForwardDialogProps>
 
     return (
         <ChatDialog
-            title={t('chat.forward.title')}
+            title={
+                messages.length === 1
+                    ? t('chat.forward.title')
+                    : t('chat.forward.title-many', { count: messages.length })
+            }
             onClose={onClose}
             footer={
                 <>
@@ -81,7 +100,7 @@ export function ForwardDialog({ message, onClose }: Readonly<ForwardDialogProps>
                     <button
                         type="button"
                         className={PRIMARY_BUTTON}
-                        disabled={selected.length === 0 || forward.isPending}
+                        disabled={selected.length === 0 || isPending}
                         onClick={() => {
                             void send();
                         }}
@@ -93,7 +112,15 @@ export function ForwardDialog({ message, onClose }: Readonly<ForwardDialogProps>
         >
             <div className="flex flex-col gap-3">
                 <blockquote className="rounded-chat-control border-s-[3px] border-chat-line-strong bg-chat-canvas px-3 py-2 text-small text-chat-ink-soft">
-                    <span className="line-clamp-3 break-words">{messageExcerpt(message, translate)}</span>
+                    {messages.slice(0, QUOTED_MESSAGES).map((message) => (
+                        <span
+                            key={message.id}
+                            className={cn('break-words', messages.length === 1 ? 'line-clamp-3' : 'line-clamp-1')}
+                        >
+                            {messageExcerpt(message, translate)}
+                        </span>
+                    ))}
+                    {messages.length > QUOTED_MESSAGES && <span aria-hidden="true">…</span>}
                 </blockquote>
                 <p className="text-caption text-chat-muted">{t('chat.forward.hint', { max: CHAT_FORWARD_TARGETS })}</p>
                 <div className="relative">

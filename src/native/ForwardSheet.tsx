@@ -4,25 +4,30 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { useChatContext, useChatText } from '../provider/index.js';
-import { useForwardMessage, useInbox } from '../query/index.js';
+import { useForwardMessage, useForwardMessages, useInbox } from '../query/index.js';
 import { conversationHeading, describeError, describeRefusal, isForwardable } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
 import { useChatNative } from './native-context.js';
 
 export interface ForwardSheetProps {
-    message: ChatMessage;
+    /** One message, or several of one conversation. */
+    messages: readonly ChatMessage[];
+    /** Once everything has gone everywhere it was sent, before `onClose`. */
+    onSent?: () => void;
     onClose: () => void;
 }
 
-/** Choosing up to five conversations to forward a message into, inside the thread's sheet. */
-export function ForwardSheet({ message, onClose }: Readonly<ForwardSheetProps>): React.JSX.Element {
+/** Choosing up to five conversations to forward messages into, inside the thread's sheet. */
+export function ForwardSheet({ messages, onSent, onClose }: Readonly<ForwardSheetProps>): React.JSX.Element {
     const t = useChatText();
     const { translate } = useChatContext();
     const { theme } = useChatNative();
     const c = theme.color;
     const inbox = useInbox('inbox');
-    const forward = useForwardMessage();
+    const forwardOne = useForwardMessage();
+    const forwardSeveral = useForwardMessages();
+    const isPending = forwardOne.isPending || forwardSeveral.isPending;
     const [query, setQuery] = useState('');
     const [selected, setSelected] = useState<UUID[]>([]);
     const [problem, setProblem] = useState<string | null>(null);
@@ -35,9 +40,16 @@ export function ForwardSheet({ message, onClose }: Readonly<ForwardSheetProps>):
     const send = async (): Promise<void> => {
         setProblem(null);
         try {
-            const result = await forward.mutateAsync({ messageId: message.id, conversationIds: selected });
-            const refused = result.results.filter((outcome) => outcome.refusal !== null);
+            const outcomes =
+                messages.length === 1
+                    ? (await forwardOne.mutateAsync({ messageId: messages[0].id, conversationIds: selected })).results
+                    : await forwardSeveral.mutateAsync({
+                          messageIds: messages.map((message) => message.id),
+                          conversationIds: selected,
+                      });
+            const refused = outcomes.filter((outcome) => outcome.refusal !== null);
             if (refused.length === 0) {
+                onSent?.();
                 onClose();
 
                 return;
@@ -63,7 +75,11 @@ export function ForwardSheet({ message, onClose }: Readonly<ForwardSheetProps>):
 
     return (
         <View style={styles.sheet}>
-            <ChatText style={[styles.title, { color: c.ink }]}>{t('chat.forward.title')}</ChatText>
+            <ChatText style={[styles.title, { color: c.ink }]}>
+                {messages.length === 1
+                    ? t('chat.forward.title')
+                    : t('chat.forward.title-many', { count: messages.length })}
+            </ChatText>
             <ChatText style={[styles.caption, { color: c.muted }]}>
                 {t('chat.forward.hint', { max: CHAT_FORWARD_TARGETS })}
             </ChatText>
@@ -88,6 +104,7 @@ export function ForwardSheet({ message, onClose }: Readonly<ForwardSheetProps>):
                             key={conversation.id}
                             accessibilityRole="checkbox"
                             accessibilityState={{ checked: chosen, disabled: isFull }}
+                            aria-checked={chosen}
                             disabled={isFull}
                             onPress={() => {
                                 setSelected((current) =>
@@ -121,13 +138,13 @@ export function ForwardSheet({ message, onClose }: Readonly<ForwardSheetProps>):
                 </Pressable>
                 <Pressable
                     accessibilityRole="button"
-                    disabled={selected.length === 0 || forward.isPending}
+                    disabled={selected.length === 0 || isPending}
                     onPress={() => {
                         void send();
                     }}
                     style={[
                         styles.button,
-                        { backgroundColor: c.accent, opacity: selected.length === 0 || forward.isPending ? 0.5 : 1 },
+                        { backgroundColor: c.accent, opacity: selected.length === 0 || isPending ? 0.5 : 1 },
                     ]}
                 >
                     <ChatText style={{ color: c.accentInk, fontSize: 16, fontWeight: '600' }}>

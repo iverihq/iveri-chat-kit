@@ -35,6 +35,10 @@ export interface ChatContextValue {
     allowScheduledMessages: boolean;
     /** Whether a group's owners and admins can let people in one by one. See `ChatProviderProps.allowJoinApproval`. */
     allowJoinApproval: boolean;
+    /** Whether several messages can be chosen and acted on together. See `ChatProviderProps.allowSelection`. */
+    allowSelection: boolean;
+    /** Whether a contact can be given a name only I see. See `ChatProviderProps.allowContactNames`. */
+    allowContactNames: boolean;
 }
 
 /**

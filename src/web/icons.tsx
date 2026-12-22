@@ -468,6 +468,16 @@ export function PeopleIcon(props: IconProps): React.JSX.Element {
     );
 }
 
+/** A ticked circle: choosing several messages. */
+export function SelectIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <circle cx="10" cy="10" r="6.8" />
+            <path d="m7 10.2 2.1 2.1 4-4.4" />
+        </Glyph>
+    );
+}
+
 /** A clock: a message that goes out later. */
 export function ClockIcon(props: IconProps): React.JSX.Element {
     return (

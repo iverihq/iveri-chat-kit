@@ -24,6 +24,8 @@ export const chatQueryKeys = {
     conversation: (conversationId: UUID) => [ROOT, 'conversation', conversationId] as const,
     conversationByContext: (context: ChatContextRef) =>
         [ROOT, 'conversation-by-context', context.product, context.type, context.id] as const,
+    /** Every held window, for a change that reaches into all of them. */
+    messagesAll: () => [ROOT, 'messages'] as const,
     messages: (conversationId: UUID) => [ROOT, 'messages', conversationId] as const,
     people: (query: string) => [ROOT, 'people', query] as const,
     person: (userId: UUID) => [ROOT, 'person', userId] as const,

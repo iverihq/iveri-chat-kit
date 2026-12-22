@@ -317,6 +317,15 @@ Both are off until the app turns them on, on `ChatProvider`:
   `DELETE /invitations/:code/accept`. An app that offers either needs `@iveri/contracts` 0.222.0 and a `chat-api`
   with both; one that does not can stay on 0.219.0.
 
+## Choosing several messages, and my own name for a contact
+
+- **Choosing several messages** (`allowSelection`, off by default): "Select" in a message's menu, then copy, forward or
+  delete up to 30 together. Needs a `chat-api` with `POST /conversations/:id/forwarded-messages` and
+  `POST /conversations/:id/messages/delete`.
+- **My own name for a contact** (`allowContactNames`, off by default): in a two-person conversation's details, and as
+  `NameContactDialog` (web) or `NameContactModal` (native) for an app's own people page. Only its author sees the name.
+  Needs a `chat-api` with `PUT /contacts/:userId/name`. Both need `@iveri/contracts` 0.227.0.
+
 ## Realtime and the poll
 
 `useChatRealtime()` (called by `ChatInbox` and `ChatThread`) holds one socket per provider to `<realtimeUrl>/chat`,

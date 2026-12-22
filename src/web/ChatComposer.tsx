@@ -33,6 +33,7 @@ import {
     mentionQueryAt,
     mentionsInText,
     personName,
+    publicName,
     replyExcerpt,
     toReplyPreview,
     type ChatMentionQuery,
@@ -345,7 +346,7 @@ export function ChatComposer({
     const pickMention = (person: ChatParticipant): void => {
         const node = field.current;
         if (mentionQuery === null || node === null) return;
-        const mention: ChatMention = { userId: person.userId, displayName: person.displayName };
+        const mention: ChatMention = { userId: person.userId, displayName: publicName(person) };
         const next = insertMention(text, mentionQuery, node.selectionStart, mention);
         setText(next.text);
         if (!isEditing) draft.change(next.text);

@@ -15,6 +15,8 @@ import { useChatContext, useChatText } from '../provider/index.js';
 import {
     describeError,
     formatMessageTime,
+    isSelectable,
+    messageExcerpt,
     messageParts,
     messagePermissions,
     personName,
@@ -24,7 +26,7 @@ import {
     type ChatThreadItem,
 } from '../util/index.js';
 
-import { BlockIcon, ForwardMessageIcon, StarFilledIcon } from './icons.js';
+import { BlockIcon, CheckIcon, ForwardMessageIcon, StarFilledIcon } from './icons.js';
 import { MessageActions } from './MessageActions.js';
 import { MessageAttachments } from './MessageAttachments.js';
 import { PollCard } from './PollCard.js';
@@ -93,6 +95,17 @@ export interface MessageBubbleProps {
     onRetry: (clientMessageId: UUID) => void;
     onDiscard: (clientMessageId: UUID) => void;
     onMediaLoad?: () => void;
+    /** Starts choosing several messages with this one. Absent, it is not offered. */
+    onSelect?: (messageId: UUID) => void;
+    /** Set while messages are being chosen: a press chooses this one or lets it go, and does nothing else. */
+    selection?: BubbleSelection;
+}
+
+export interface BubbleSelection {
+    isSelected: boolean;
+    /** The selection is full, and this one is not in it. */
+    isDisabled: boolean;
+    onToggle: (messageId: UUID) => void;
 }
 
 function MessageText({
@@ -167,6 +180,53 @@ function ReplyQuote({
 }
 
 /**
+ * Covers the bubble and the empty gutter beside it while messages are being chosen, so a link, a photo or a vote under
+ * the finger chooses the message instead. The tick sits in the gutter, which every message has, so nothing moves.
+ */
+function SelectTarget({
+    label,
+    isOwn,
+    selection,
+    messageId,
+}: Readonly<{
+    label: string;
+    isOwn: boolean;
+    selection: BubbleSelection;
+    messageId: UUID;
+}>): React.JSX.Element {
+    return (
+        <button
+            type="button"
+            role="checkbox"
+            aria-checked={selection.isSelected}
+            aria-label={label}
+            disabled={selection.isDisabled}
+            onClick={() => {
+                selection.onToggle(messageId);
+            }}
+            className={cn(
+                'absolute inset-y-0 z-10 flex cursor-pointer items-center rounded-chat-card disabled:cursor-default',
+                isOwn ? '-start-9 end-0 justify-start ps-1' : 'start-0 -end-9 justify-end pe-1',
+                FOCUS_RING,
+            )}
+        >
+            <span
+                aria-hidden="true"
+                className={cn(
+                    'flex h-5.5 w-5.5 items-center justify-center rounded-full border-2 transition-colors duration-fast',
+                    selection.isSelected
+                        ? 'border-chat-accent bg-chat-accent text-chat-accent-ink'
+                        : 'border-chat-line-strong bg-chat-surface',
+                    selection.isDisabled && 'opacity-40',
+                )}
+            >
+                {selection.isSelected && <CheckIcon className="h-3 w-3" />}
+            </span>
+        </button>
+    );
+}
+
+/**
  * One message in a thread, confirmed or still on its way.
  *
  * Mine sit on the end side in the accent's soft wash; everybody else's on the start side, white with a
@@ -192,6 +252,8 @@ export function MessageBubble({
     onRetry,
     onDiscard,
     onMediaLoad,
+    onSelect,
+    selection,
 }: Readonly<MessageBubbleProps>): React.JSX.Element {
     const t = useChatText();
     const { translate, locale, timeZone, currentUserId, allowStars, showWhoReacted } = useChatContext();
@@ -224,6 +286,8 @@ export function MessageBubble({
         attachments.length > 0 &&
         attachments.every((attachment) => attachment.kind === ChatAttachmentKind.PHOTO);
     const permissions = message === null ? null : messagePermissions(message, conversation, now);
+    const isSelecting = selection !== undefined;
+    const canSelect = message !== null && isSelectable(message);
 
     // Measured whenever the toolbar is about to show: beside the bubble (to the left of mine, to the right of
     // everybody else's) where the thread has room for it, otherwise above the bubble, or below it when the bubble is
@@ -253,7 +317,7 @@ export function MessageBubble({
     };
 
     const onPointerDown = (event: ReactPointerEvent): void => {
-        if (permissions === null || !pressCannotHover(event.pointerType)) return;
+        if (permissions === null || isSelecting || !pressCannotHover(event.pointerType)) return;
         cancelPress();
         isTapping.current = true;
         if (event.pointerType === 'touch') pressTimer.current = setTimeout(openMenu, LONG_PRESS_MS);
@@ -316,7 +380,7 @@ export function MessageBubble({
                 isOwn ? 'items-end self-end' : 'items-start',
             )}
             onContextMenu={(event) => {
-                if (permissions === null) return;
+                if (permissions === null || isSelecting) return;
                 event.preventDefault();
                 openMenu();
             }}
@@ -348,6 +412,7 @@ export function MessageBubble({
                     pending?.status === 'sending' && 'opacity-75',
                     pending?.status === 'failed' && 'border-critical/50',
                     (isOwn ? OWN_CORNERS : OTHER_CORNERS)[position],
+                    selection?.isSelected === true && 'border-chat-accent',
                     isHighlighted && 'ring-2 ring-chat-accent ring-offset-2 ring-offset-chat-canvas',
                 )}
             >
@@ -389,7 +454,15 @@ export function MessageBubble({
                     </>
                 )}
                 {meta}
-                {message !== null && permissions !== null && !isDeleted && (
+                {selection !== undefined && message !== null && canSelect && (
+                    <SelectTarget
+                        label={`${senderName}. ${messageExcerpt(message, translate)}`}
+                        isOwn={isOwn}
+                        selection={selection}
+                        messageId={message.id}
+                    />
+                )}
+                {message !== null && permissions !== null && !isDeleted && !isSelecting && (
                     // The padding, not a margin, bridges the toolbar to the bubble, so a pointer travelling from one
                     // to the other never leaves the message and the toolbar stays.
                     <div
@@ -425,6 +498,14 @@ export function MessageBubble({
                             onReport={() => {
                                 onReport(message);
                             }}
+                            onSelect={
+                                onSelect === undefined || !canSelect
+                                    ? undefined
+                                    : (): void => {
+                                          setIsRevealed(false);
+                                          onSelect(message.id);
+                                      }
+                            }
                             onShowReactors={() => {
                                 setIsShowingReactors(true);
                             }}
@@ -444,12 +525,12 @@ export function MessageBubble({
                 <ReactionBar
                     reactions={message.reactions}
                     isOwn={isOwn}
-                    disabled={permissions?.canReact !== true}
+                    disabled={permissions?.canReact !== true || isSelecting}
                     onReact={(emoji) => {
                         onReact(message.id, emoji);
                     }}
                     onShowReactors={
-                        showWhoReacted && !isDeleted
+                        showWhoReacted && !isDeleted && !isSelecting
                             ? (): void => {
                                   setIsShowingReactors(true);
                               }

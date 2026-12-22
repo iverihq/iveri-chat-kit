@@ -72,6 +72,35 @@ export function useDeleteMessage(
     });
 }
 
+export interface DeleteChatMessagesInput {
+    messageIds: UUID[];
+    scope: ChatDeleteScope;
+}
+
+/** Deletes several messages of a conversation at once. For everyone it is all of them or none, as `chat-api` answers. */
+export function useDeleteMessages(
+    conversationId: UUID,
+): UseMutationResult<void, ChatApiError, DeleteChatMessagesInput> {
+    const { client } = useChatContext();
+    const queryClient = useQueryClient();
+
+    return useMutation<void, ChatApiError, DeleteChatMessagesInput>({
+        mutationFn: ({ messageIds, scope }) => client.deleteMessages(conversationId, { messageIds, for: scope }),
+        onSuccess: (_, { messageIds, scope }) => {
+            updateWindow(queryClient, conversationId, (window) =>
+                messageIds.reduce(
+                    (current, messageId) =>
+                        scope === 'me'
+                            ? removeMessage(current, messageId)
+                            : updateMessage(current, messageId, markDeleted),
+                    window,
+                ),
+            );
+            void queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() });
+        },
+    });
+}
+
 export interface ReactToChatMessageInput {
     messageId: UUID;
     /** `null` takes my reaction away. */
