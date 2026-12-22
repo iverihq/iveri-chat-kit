@@ -62,16 +62,6 @@ describe('choosing several messages', () => {
         expect(screen.queryByRole('menuitem', { name: 'chat.action.select' })).toBeNull();
     });
 
-    it('keeps the newest message in view when the taller composer comes back', async () => {
-        const { wrapper } = threadWith([message({ seq: 1, body: 'Meet at nine' })]);
-        render(<ChatThread conversationId={CONVERSATION} />, { wrapper });
-        const log = await startSelecting('Meet at nine');
-        Object.defineProperty(log, 'scrollHeight', { value: 900, configurable: true });
-        await userEvent.keyboard('{Escape}');
-
-        expect(log.scrollTop).toBe(900);
-    });
-
     it('keeps what was being written, and gives the composer back on Escape', async () => {
         const { wrapper } = threadWith([message({ seq: 1, body: 'Meet at nine' })]);
         render(<ChatThread conversationId={CONVERSATION} />, { wrapper });

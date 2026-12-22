@@ -157,12 +157,20 @@ export function MessageList({
         previous.current = { firstKey, lastKey, height: node.scrollHeight, top: node.scrollTop };
     }, [items, scrollerRef]);
 
-    // The bar for what is chosen is lower than the composer it stands in for, so the thread's height changes both ways.
-    const isSelecting = selectedIds !== null;
+    // What stands around the thread changes height after it was scrolled: the header's status line arrives and wraps, the
+    // composer grows as somebody types, the bar for chosen messages takes its place. Each would hide the newest message.
     useLayoutEffect(() => {
         const node = scrollerRef.current;
-        if (node !== null && atBottom.current) node.scrollTop = node.scrollHeight;
-    }, [isSelecting, scrollerRef]);
+        if (node === null || typeof ResizeObserver === 'undefined') return undefined;
+        const observer = new ResizeObserver(() => {
+            if (atBottom.current) node.scrollTop = node.scrollHeight;
+        });
+        observer.observe(node);
+
+        return (): void => {
+            observer.disconnect();
+        };
+    }, [scrollerRef]);
 
     useLayoutEffect(() => {
         reportReadIfAtEnd();
