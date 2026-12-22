@@ -2,16 +2,18 @@ import { ChatConversationKind } from '@iveri/contracts/chat';
 import type { ChatConversationSummary } from '@iveri/contracts/chat';
 import { useState } from 'react';
 
-import { useChatText, useNow } from '../provider/index.js';
+import { useChatContext, useChatText, useNow } from '../provider/index.js';
 import { isMuted, useConversationSettings } from '../query/index.js';
-import { isConversationUnread } from '../util/index.js';
+import { canChooseFolders, isConversationUnread } from '../util/index.js';
 
 import { ChatMenu, type ChatMenuItem } from './ChatMenu.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
+import { ConversationFoldersDialog } from './FolderDialogs.js';
 import {
     ArchiveIcon,
     BellIcon,
     CheckIcon,
+    FolderIcon,
     InfoIcon,
     LeaveIcon,
     MarkUnreadIcon,
@@ -51,8 +53,10 @@ export function ConversationMenu({
     offerReadToggle = false,
 }: Readonly<ConversationMenuProps>): React.JSX.Element {
     const t = useChatText();
+    const { allowFolders } = useChatContext();
     const now = useNow();
     const settings = useConversationSettings(conversation.id);
+    const [isFiling, setIsFiling] = useState(false);
     const [confirming, setConfirming] = useState<'delete' | 'leave' | null>(null);
     const muted = isMuted(conversation.mutedUntil, now);
 
@@ -90,6 +94,18 @@ export function ConversationMenu({
                 void settings.pin(!conversation.isPinned).catch(() => undefined);
             },
         },
+        ...(allowFolders && canChooseFolders(conversation)
+            ? [
+                  {
+                      key: 'folders',
+                      label: t('chat.folders.file'),
+                      icon: <FolderIcon />,
+                      onSelect: (): void => {
+                          setIsFiling(true);
+                      },
+                  },
+              ]
+            : []),
         ...(muted
             ? [
                   {
@@ -159,6 +175,14 @@ export function ConversationMenu({
     return (
         <>
             <ChatMenu label={label} items={items} triggerClassName={triggerClassName} />
+            {isFiling && (
+                <ConversationFoldersDialog
+                    conversation={conversation}
+                    onClose={() => {
+                        setIsFiling(false);
+                    }}
+                />
+            )}
             {confirming === 'delete' && (
                 <ConfirmDialog
                     title={t('chat.delete-conversation.title')}

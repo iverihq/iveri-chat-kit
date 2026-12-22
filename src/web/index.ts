@@ -8,6 +8,7 @@ export * from './ChatThemeScope.js';
 export * from './ChatThread.js';
 export * from './ConfirmDialog.js';
 export * from './ConversationMenu.js';
+export * from './FolderDialogs.js';
 export * from './GroupInfo.js';
 export * from './JoinRequests.js';
 export * from './MessageActions.js';

@@ -13,6 +13,8 @@ import type {
     ChatConversation,
     ChatConversationSummary,
     ChatCurrentCall,
+    ChatFolder,
+    ChatFolders,
     ChatInboxFolder,
     ChatInboxPage,
     ChatInvitationPreview,
@@ -31,6 +33,7 @@ import type {
     ChatStarredMessagePage,
     ChatStarredMessagesQuery,
     ChatTypingResponse,
+    CreateChatFolderRequest,
     CreateChatProfileRequest,
     CreateChatReportRequest,
     DeleteChatMessagesRequest,
@@ -41,6 +44,7 @@ import type {
     ForwardChatMessagesRequest,
     ForwardChatMessagesResult,
     MarkChatReadRequest,
+    OrderChatFoldersRequest,
     ReactToChatMessageRequest,
     RegisterChatDeviceRequest,
     ScheduleChatMessageRequest,
@@ -48,6 +52,7 @@ import type {
     SetChatContactNameRequest,
     StartChatCallRequest,
     StartDirectChatRequest,
+    UpdateChatFolderRequest,
     UpdateChatMemberRequest,
     UpdateChatProfileRequest,
     UpdateGroupChatRequest,
@@ -131,6 +136,8 @@ export interface ChatRequestOptions {
 export interface ChatSearchOptions extends ChatRequestOptions {
     /** Only this conversation: "search in this conversation". */
     conversationId?: UUID;
+    /** Only what one of my folders shows. */
+    folderId?: UUID;
 }
 
 export interface ChatUploadOptions extends ChatRequestOptions {
@@ -140,6 +147,8 @@ export interface ChatUploadOptions extends ChatRequestOptions {
 
 export interface ListConversationsParams {
     folder?: ChatInboxFolder;
+    /** Only what one of my own folders holds. A folder that is gone answers 404. */
+    folderId?: Maybe<UUID>;
     cursor?: Maybe<string>;
     /** Narrows to one product's context conversations: how Ezo's Messages page lists only Ezo's. */
     product?: Maybe<string>;
@@ -209,6 +218,15 @@ export interface ChatClient {
     withdrawInvitation(code: string): Promise<void>;
 
     listConversations(params: ListConversationsParams, options?: ChatRequestOptions): Promise<ChatInboxPage>;
+    /** My folders in my order, each with what is unread in it, and the whole inbox's. Network only. */
+    listFolders(options?: ChatRequestOptions): Promise<ChatFolders>;
+    createFolder(body: CreateChatFolderRequest): Promise<ChatFolder>;
+    renameFolder(folderId: UUID, body: UpdateChatFolderRequest): Promise<ChatFolder>;
+    orderFolders(body: OrderChatFoldersRequest): Promise<ChatFolders>;
+    /** The folder alone: its conversations stay where they are. */
+    deleteFolder(folderId: UUID): Promise<void>;
+    addToFolder(folderId: UUID, conversationId: UUID): Promise<void>;
+    removeFromFolder(folderId: UUID, conversationId: UUID): Promise<void>;
     getConversationByContext(context: ChatContextRef, options?: ChatRequestOptions): Promise<ChatConversation>;
     getConversation(conversationId: UUID, options?: ChatRequestOptions): Promise<ChatConversation>;
     startDirect(body: StartDirectChatRequest): Promise<ChatConversation>;

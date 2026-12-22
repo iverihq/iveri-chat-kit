@@ -471,3 +471,28 @@ at run time) and chat-api #42. The rules are chat-api's; the kit draws them.
   the window and its words wrap ("Report {name}" is as long as the name); and the web thread keeps its newest message in
   view whenever its own height changes (a `ResizeObserver`), for a reader who was at the end.
 - **Not seen on a phone**: the native screens are proven in specs and in an app's browser export only.
+
+## Folders of my own (2026-12-22)
+
+`@iveri/contracts` 0.235.0 (peer floor raised to it: the limits and `ChatFolderRefusal` are read at run time) and
+chat-api's `/me/folders`. What a folder holds and counts is chat-api's; the kit draws it.
+
+- **`allowFolders` is a `ChatProvider` option, off by default**, for the reason the stars are. With it off nothing is asked
+  for. An inbox narrowed to a `product` has no folders either, since a folder's count is over the whole inbox.
+- **The row never scrolls sideways** (Roma's rule for menus). Every entry is measured once out of sight and `fitFolders`
+  decides which are drawn; the rest are behind "More", which carries a dot when something in there is unread. "All" and the
+  open folder are always drawn, and only the open one is ever cut, when its name alone is longer than the row.
+- **Both platforms draw the same two hooks**: `useConversationFolders` (one conversation's folders) and `useFoldersEditor`
+  (arranging them, as steps of one dialog or sheet).
+- **A choice is applied on Save, not on every tick.** Taking a conversation out of the folder being looked at removes its
+  row, and a dialog mounted by that row would go with it half way through. Additions go first, since only they can be
+  refused; saving again repeats nothing.
+- **One dialog with steps, never one over another**: Escape and the focus trap belong to one of them. On a phone it is also
+  the only thing that works, as iOS opens no `Modal` while another is closing.
+- **`invalidateInboxes` is how an inbox is read again**, everywhere: whatever moves a conversation or its unread count moves
+  its folders'. `invalidateQueries(inboxes())` alone would leave the counts behind.
+- **An open folder that is gone** (deleted here or on another device) shows everything. Until the list has loaded the
+  wanted id is taken on trust, so an address naming a folder does not flash the whole inbox first.
+- **Up and down are `aria-disabled`, not disabled, at the ends** on the web, so the key that moved a folder to the end does
+  not lose its place.
+- **Not built**: search on a phone's inbox, which has none at all, so none inside a folder.

@@ -12,7 +12,7 @@ import { createClientMessageId, type ChatApiError } from '../client/index.js';
 import { useChatContext } from '../provider/index.js';
 import { applyMyVote, updateMessage, upsertMessage, type ChatMessageWindow } from '../util/index.js';
 
-import { updateWindow } from './cache.js';
+import { invalidateInboxes, updateWindow } from './cache.js';
 import { chatQueryKeys, NO_ID } from './query-keys.js';
 
 /**
@@ -33,7 +33,7 @@ export function useSendPoll(
             }),
         onSuccess: (message) => {
             updateWindow(queryClient, message.conversationId, (window) => upsertMessage(window, message));
-            void queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() });
+            void invalidateInboxes(queryClient);
         },
     });
 }

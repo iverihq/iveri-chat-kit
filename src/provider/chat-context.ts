@@ -39,6 +39,8 @@ export interface ChatContextValue {
     allowSelection: boolean;
     /** Whether a contact can be given a name only I see. See `ChatProviderProps.allowContactNames`. */
     allowContactNames: boolean;
+    /** Whether I sort conversations into folders of my own. See `ChatProviderProps.allowFolders`. */
+    allowFolders: boolean;
 }
 
 /**

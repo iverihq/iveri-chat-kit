@@ -1,11 +1,23 @@
 import type { Maybe, UUID } from '@iveri/contracts';
 import type { ChatConversationSummary, ChatInboxFolder } from '@iveri/contracts/chat';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Modal, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import {
+    ActivityIndicator,
+    FlatList,
+    Image,
+    KeyboardAvoidingView,
+    Modal,
+    Platform,
+    Pressable,
+    RefreshControl,
+    StyleSheet,
+    View,
+} from 'react-native';
 
 import { useChatContext, useChatRealtime, useChatText, useNow } from '../provider/index.js';
-import { isMuted, useConversationSettings, useInbox } from '../query/index.js';
+import { isMuted, useConversationSettings, useFolders, useInbox } from '../query/index.js';
 import {
+    canChooseFolders,
     conversationHeading,
     formatInboxTime,
     formatUnreadBadge,
@@ -15,12 +27,16 @@ import {
     inboxDraftText,
     scheduledCounts,
     lastMessageExcerpt,
+    type FolderEntry,
 } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { FolderBar } from './FolderBar.js';
+import { ConversationFoldersSheet, FoldersSheet, FolderSheetModal } from './FolderSheets.js';
 import { NameWithLabel } from './NameWithLabel.js';
 import { useChatNative } from './native-context.js';
 import { StarredListScreen } from './StarredListScreen.js';
+import { useFolderEntryLabel } from './use-folder-entry-label.js';
 
 const FOLDERS: readonly ChatInboxFolder[] = ['inbox', 'requests', 'archived'];
 
@@ -156,7 +172,7 @@ function Row({
 }
 
 /**
- * What a long press on a row offers: read or unread, pin, archive. The rest of a conversation's settings
+ * What a long press on a row offers: read or unread, pin, my folders, archive. The rest of a conversation's settings
  * are on its details screen; this is the handful worth doing without opening it.
  */
 function RowSheet({
@@ -166,7 +182,8 @@ function RowSheet({
     const t = useChatText();
     const { theme } = useChatNative();
     const c = theme.color;
-    const { translate } = useChatContext();
+    const { translate, allowFolders } = useChatContext();
+    const [isFiling, setIsFiling] = useState(false);
     const settings = useConversationSettings(conversation.id);
     const heading = conversationHeading(conversation, translate);
     const act = (key: string, label: string, run: () => Promise<void>): React.JSX.Element => (
@@ -182,6 +199,9 @@ function RowSheet({
             <ChatText style={{ fontSize: 16, color: c.ink }}>{label}</ChatText>
         </Pressable>
     );
+
+    // In the same modal rather than a second one: iOS opens none while another is still closing.
+    if (isFiling) return <ConversationFoldersSheet conversation={conversation} onClose={onClose} />;
 
     return (
         <View
@@ -204,6 +224,17 @@ function RowSheet({
             {act('pin', t(conversation.isPinned ? 'chat.action.unpin' : 'chat.action.pin'), () =>
                 settings.pin(!conversation.isPinned),
             )}
+            {allowFolders && canChooseFolders(conversation) && (
+                <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                        setIsFiling(true);
+                    }}
+                    style={({ pressed }) => [styles.sheetItem, pressed && { backgroundColor: c.raised }]}
+                >
+                    <ChatText style={{ fontSize: 16, color: c.ink }}>{t('chat.folders.file')}</ChatText>
+                </Pressable>
+            )}
             {act('archive', t(conversation.isArchived ? 'chat.action.unarchive' : 'chat.action.archive'), () =>
                 settings.archive(!conversation.isArchived),
             )}
@@ -211,7 +242,54 @@ function RowSheet({
     );
 }
 
-/** The inbox on a phone: three folders, pull to refresh, more on reaching the end, a long press for actions. */
+/** The folders that did not fit in the row, to open one of them. */
+function MoreFoldersSheet({
+    entries,
+    onSelect,
+}: Readonly<{ entries: FolderEntry[]; onSelect: (folderId: UUID | null) => void }>): React.JSX.Element {
+    const t = useChatText();
+    const { theme } = useChatNative();
+    const c = theme.color;
+    const { locale } = useChatContext();
+    const labelOf = useFolderEntryLabel();
+
+    return (
+        <View
+            style={[
+                styles.sheet,
+                {
+                    backgroundColor: c.surface,
+                    borderTopLeftRadius: theme.radius.panel,
+                    borderTopRightRadius: theme.radius.panel,
+                },
+            ]}
+        >
+            <ChatText style={[styles.sheetTitle, { color: c.ink }]}>{t('chat.folders.more-label')}</ChatText>
+            {entries.map((entry) => (
+                <Pressable
+                    key={entry.id ?? 'all'}
+                    accessibilityRole="button"
+                    accessibilityLabel={labelOf(entry)}
+                    onPress={() => {
+                        onSelect(entry.id);
+                    }}
+                    style={({ pressed }) => [styles.sheetItem, styles.line, pressed && { backgroundColor: c.raised }]}
+                >
+                    <ChatText style={{ flex: 1, fontSize: 16, color: c.ink }}>{entry.name}</ChatText>
+                    <ChatText style={{ fontSize: 14, fontWeight: '600', color: c.accent }}>
+                        {entry.unreadCount > 0
+                            ? formatUnreadBadge(entry.unreadCount, locale)
+                            : entry.hasMarkedUnread
+                              ? '●'
+                              : ''}
+                    </ChatText>
+                </Pressable>
+            ))}
+        </View>
+    );
+}
+
+/** The inbox on a phone: three folders, with `allowFolders` my own over the first, pull to refresh, more on reaching the end, a long press for actions. */
 export function ChatInboxScreen({
     onSelectConversation,
     product,
@@ -219,36 +297,67 @@ export function ChatInboxScreen({
 }: Readonly<ChatInboxScreenProps>): React.JSX.Element {
     const t = useChatText();
     const { theme } = useChatNative();
-    const { allowStars } = useChatContext();
+    const { allowStars, allowFolders } = useChatContext();
     const c = theme.color;
     const now = useNow();
     useChatRealtime();
     const [isShowingStarred, setIsShowingStarred] = useState(false);
     const showsStarred = allowStars && isShowingStarred;
     const [folder, setFolder] = useState<ChatInboxFolder>('inbox');
-    const inbox = useInbox(folder, { product });
+    // Folders are kept over the whole of my inbox, so a screen narrowed to one product has none.
+    const hasFolders = allowFolders && showFolders && (product === null || product === undefined);
+    const folders = useFolders({ enabled: hasFolders });
+    const [wantedFolderId, setWantedFolderId] = useState<UUID | null>(null);
+    const [arranging, setArranging] = useState<'all' | 'choose' | null>(null);
+    const [moreFolders, setMoreFolders] = useState<FolderEntry[] | null>(null);
+    const myFolders = folders.data?.folders ?? [];
+    // One deleted here or on another device shows the whole inbox.
+    const openFolder =
+        hasFolders && folder === 'inbox' ? myFolders.find((entry) => entry.id === wantedFolderId) : undefined;
+    const inbox = useInbox(folder, { product, folderId: openFolder?.id });
     const [actionsFor, setActionsFor] = useState<Maybe<UUID>>(null);
     // Read from the list each render, so the sheet shows the row as it is now, not as it was when pressed.
     const actionsConversation = inbox.conversations.find((conversation) => conversation.id === actionsFor);
     const closeActions = (): void => {
         setActionsFor(null);
     };
+    const closeArranging = (): void => {
+        setArranging(null);
+    };
+    const closeMore = (): void => {
+        setMoreFolders(null);
+    };
 
     return (
         <View style={[styles.screen, { backgroundColor: c.surface }]}>
-            {allowStars && (
-                <Pressable
-                    accessibilityRole="button"
-                    onPress={() => {
-                        setIsShowingStarred(!isShowingStarred);
-                    }}
-                    style={({ pressed }) => [styles.starredLink, pressed && { backgroundColor: c.raised }]}
-                >
-                    <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
-                        {showsStarred ? `‹ ${t('chat.starred.back')}` : `★ ${t('chat.starred.title')}`}
-                    </ChatText>
-                </Pressable>
-            )}
+            <View style={styles.links}>
+                {allowStars && (
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                            setIsShowingStarred(!isShowingStarred);
+                        }}
+                        style={({ pressed }) => [styles.starredLink, pressed && { backgroundColor: c.raised }]}
+                    >
+                        <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
+                            {showsStarred ? `‹ ${t('chat.starred.back')}` : `★ ${t('chat.starred.title')}`}
+                        </ChatText>
+                    </Pressable>
+                )}
+                {hasFolders && !showsStarred && (
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                            setArranging('all');
+                        }}
+                        style={({ pressed }) => [styles.starredLink, pressed && { backgroundColor: c.raised }]}
+                    >
+                        <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
+                            {t('chat.folders.title')}
+                        </ChatText>
+                    </Pressable>
+                )}
+            </View>
             {showsStarred && (
                 <StarredListScreen
                     product={product}
@@ -286,6 +395,18 @@ export function ChatInboxScreen({
                     })}
                 </View>
             )}
+            {!showsStarred &&
+                hasFolders &&
+                folder === 'inbox' &&
+                folders.data !== undefined &&
+                myFolders.length > 0 && (
+                    <FolderBar
+                        folders={folders.data}
+                        selectedId={openFolder?.id}
+                        onSelect={setWantedFolderId}
+                        onMore={setMoreFolders}
+                    />
+                )}
             {showsStarred ? null : inbox.isLoading ? (
                 <ActivityIndicator
                     accessibilityLabel={t('chat.common.loading')}
@@ -317,12 +438,31 @@ export function ChatInboxScreen({
                     ListEmptyComponent={
                         <View style={styles.empty}>
                             <ChatText style={[styles.emptyTitle, { color: c.ink }]}>
-                                {inbox.isError ? t('chat.inbox.error') : t(`chat.inbox.empty.${folder}`)}
+                                {inbox.isError
+                                    ? t('chat.inbox.error')
+                                    : openFolder === undefined
+                                      ? t(`chat.inbox.empty.${folder}`)
+                                      : t('chat.folders.nothing-in')}
                             </ChatText>
                             {!inbox.isError && (
                                 <ChatText style={[styles.excerpt, { color: c.muted, textAlign: 'center' }]}>
-                                    {t(`chat.inbox.empty.${folder}-hint`)}
+                                    {openFolder === undefined
+                                        ? t(`chat.inbox.empty.${folder}-hint`)
+                                        : t('chat.folders.nothing-in-hint')}
                                 </ChatText>
+                            )}
+                            {!inbox.isError && openFolder !== undefined && (
+                                <Pressable
+                                    accessibilityRole="button"
+                                    onPress={() => {
+                                        setArranging('choose');
+                                    }}
+                                    style={styles.emptyLink}
+                                >
+                                    <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
+                                        {t('chat.folders.choose')}
+                                    </ChatText>
+                                </Pressable>
                             )}
                         </View>
                     }
@@ -334,17 +474,48 @@ export function ChatInboxScreen({
                 animationType="slide"
                 onRequestClose={closeActions}
             >
-                <Pressable accessibilityLabel={t('chat.common.close')} style={styles.scrim} onPress={closeActions} />
-                {actionsConversation !== undefined && (
-                    <RowSheet conversation={actionsConversation} onClose={closeActions} />
-                )}
+                <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.screen}>
+                    <Pressable
+                        accessibilityLabel={t('chat.common.close')}
+                        style={styles.scrim}
+                        onPress={closeActions}
+                    />
+                    {actionsConversation !== undefined && (
+                        <RowSheet conversation={actionsConversation} onClose={closeActions} />
+                    )}
+                </KeyboardAvoidingView>
             </Modal>
+            {arranging !== null && (
+                <FolderSheetModal onClose={closeArranging}>
+                    <FoldersSheet
+                        chooseFor={arranging === 'choose' ? openFolder : undefined}
+                        onMade={(made) => {
+                            setFolder('inbox');
+                            setWantedFolderId(made.id);
+                        }}
+                        onClose={closeArranging}
+                    />
+                </FolderSheetModal>
+            )}
+            {moreFolders !== null && (
+                <FolderSheetModal onClose={closeMore}>
+                    <MoreFoldersSheet
+                        entries={moreFolders}
+                        onSelect={(folderId) => {
+                            setWantedFolderId(folderId);
+                            closeMore();
+                        }}
+                    />
+                </FolderSheetModal>
+            )}
         </View>
     );
 }
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
+    links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
+    emptyLink: { paddingVertical: 10 },
     starredLink: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2, alignSelf: 'flex-start' },
     tabs: { flexDirection: 'row', margin: 12, padding: 2, borderRadius: 8, gap: 2 },
     tab: { flex: 1, minHeight: 34, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },

@@ -36,9 +36,10 @@ import {
     useUpdateGroupChat,
     type ChatMuteDuration,
 } from '../query/index.js';
-import { conversationHeading, describeError, personName } from '../util/index.js';
+import { canChooseFolders, conversationHeading, describeError, personName } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { ConversationFoldersSheet, FolderSheetModal } from './FolderSheets.js';
 import { JoinRequestList } from './JoinRequests.js';
 import { NameContactModal } from './NameContactModal.js';
 import { useChatNative } from './native-context.js';
@@ -80,7 +81,7 @@ export function ChatConversationDetailsScreen({
     onOpenMessage,
 }: Readonly<ChatConversationDetailsScreenProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, allowSharedMedia, allowJoinApproval, allowContactNames } = useChatContext();
+    const { translate, allowSharedMedia, allowJoinApproval, allowContactNames, allowFolders } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const c = theme.color;
     const now = useNow();
@@ -100,6 +101,7 @@ export function ChatConversationDetailsScreen({
     const [copied, setCopied] = useState(false);
     const [isShowingMedia, setIsShowingMedia] = useState(false);
     const [isNaming, setIsNaming] = useState(false);
+    const [isFiling, setIsFiling] = useState(false);
     const profile = useChatProfile();
     const contacts = useContacts({ enabled: allowContactNames && profile.data?.isNetwork === true });
     const search = usePeopleSearch(isAdding ? query : '');
@@ -498,6 +500,11 @@ export function ChatConversationDetailsScreen({
                         {row(t(data.isPinned ? 'chat.action.unpin' : 'chat.action.pin'), () => {
                             attempt(settings.pin(!data.isPinned));
                         })}
+                        {allowFolders &&
+                            canChooseFolders(data) &&
+                            row(t('chat.folders.file'), () => {
+                                setIsFiling(true);
+                            })}
                         {row(t(data.isArchived ? 'chat.action.unarchive' : 'chat.action.archive'), () => {
                             attempt(settings.archive(!data.isArchived));
                         })}
@@ -678,6 +685,20 @@ export function ChatConversationDetailsScreen({
                     </ScrollView>
                 </View>
             </Modal>
+            {isFiling && (
+                <FolderSheetModal
+                    onClose={() => {
+                        setIsFiling(false);
+                    }}
+                >
+                    <ConversationFoldersSheet
+                        conversation={data}
+                        onClose={() => {
+                            setIsFiling(false);
+                        }}
+                    />
+                </FolderSheetModal>
+            )}
         </View>
     );
 }

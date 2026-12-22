@@ -99,6 +99,12 @@ export interface ChatProviderProps {
      * whether or not this is on, since `chat-api` sends it.
      */
     allowContactNames?: boolean;
+    /**
+     * Offers folders of my own for conversations: a row of them over the inbox, making and arranging them, and choosing
+     * a conversation's (`/me/folders`). Off by default, for the same reason as `allowStars`. Only Baasi's own apps have
+     * them: `chat-api` refuses a product's people.
+     */
+    allowFolders?: boolean;
     /** For specs and the gallery: stands in for `socket.io-client`. */
     socketFactory?: ChatSocketFactory;
     children?: ReactNode;
@@ -128,6 +134,7 @@ export function ChatProvider({
     allowJoinApproval = false,
     allowSelection = false,
     allowContactNames = false,
+    allowFolders = false,
     socketFactory,
     children,
 }: Readonly<ChatProviderProps>): React.JSX.Element {
@@ -211,6 +218,7 @@ export function ChatProvider({
             allowJoinApproval,
             allowSelection,
             allowContactNames,
+            allowFolders,
         }),
         [
             client,
@@ -230,6 +238,7 @@ export function ChatProvider({
             allowJoinApproval,
             allowSelection,
             allowContactNames,
+            allowFolders,
         ],
     );
 

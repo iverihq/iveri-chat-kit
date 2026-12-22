@@ -13,7 +13,7 @@ import {
     type ChatMessageWindow,
 } from '../util/index.js';
 
-import { updateWindow } from './cache.js';
+import { invalidateInboxes, updateWindow } from './cache.js';
 import { chatQueryKeys, NO_ID } from './query-keys.js';
 
 export interface EditChatMessageInput {
@@ -40,7 +40,7 @@ export function useEditMessage(
             updateWindow(queryClient, conversationId ?? message.conversationId, (window) =>
                 upsertMessage(window, message),
             );
-            void queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() });
+            void invalidateInboxes(queryClient);
         },
     });
 }
@@ -67,7 +67,7 @@ export function useDeleteMessage(
             updateWindow(queryClient, conversationId, (window) =>
                 scope === 'me' ? removeMessage(window, messageId) : updateMessage(window, messageId, markDeleted),
             );
-            void queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() });
+            void invalidateInboxes(queryClient);
         },
     });
 }
@@ -96,7 +96,7 @@ export function useDeleteMessages(
                     window,
                 ),
             );
-            void queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() });
+            void invalidateInboxes(queryClient);
         },
     });
 }
