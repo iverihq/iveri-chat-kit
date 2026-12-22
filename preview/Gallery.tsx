@@ -7,7 +7,7 @@ import { namespace } from 'virtual:chat-kit-namespace';
 import { ChatProvider, type ChatTranslate } from '../src/index.js';
 import { ME } from '../src/testing/fixtures.js';
 import { createMemoryClient, type GalleryCopy } from '../src/testing/memory-client.js';
-import { ChatInbox, ChatThread, GroupInfo } from '../src/web/index.js';
+import { ChatInbox, ChatThread, GroupInfo, StatusLineButton } from '../src/web/index.js';
 
 const COPY: Record<'en' | 'ka', GalleryCopy> = {
     en: {
@@ -28,6 +28,13 @@ const COPY: Record<'en' | 'ka', GalleryCopy> = {
             'I am at the corner by the pharmacy.',
             'Hello! Ana from the climbing club here.',
         ],
+        event: [
+            'Dinner at the bakery',
+            '12 Vertskhli Street, https://maps.example/bakery',
+            'Bring an umbrella, we walk home.',
+            'Bowling',
+        ],
+        status: 'On holiday',
     },
     ka: {
         nino: 'ნინო ბერიძე',
@@ -47,6 +54,13 @@ const COPY: Record<'en' | 'ka', GalleryCopy> = {
             'აფთიაქთან, კუთხეში ვარ.',
             'გამარჯობა! ანა ვარ, ცოცვის კლუბიდან.',
         ],
+        event: [
+            'ვახშამი საცხობთან',
+            'ვერცხლის ქუჩა 12, https://maps.example/bakery',
+            'ქოლგა წამოიღეთ, ფეხით დავბრუნდებით.',
+            'ბოულინგი',
+        ],
+        status: 'შვებულებაში',
     },
 };
 
@@ -84,7 +98,10 @@ function Messenger({ locale }: Readonly<{ locale: 'en' | 'ka' }>): React.JSX.Ele
                 allowScheduledMessages
                 allowSelection
                 allowFolders
+                allowEvents
+                allowStatusLine
             >
+                <StatusLineButton className="mb-3 max-w-sm" />
                 <div className="flex h-[min(780px,100dvh)] overflow-hidden rounded-panel border border-line bg-surface shadow-md">
                     <div
                         className={

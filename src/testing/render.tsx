@@ -39,6 +39,8 @@ export function createHarness(
         allowSelection?: boolean;
         allowContactNames?: boolean;
         allowFolders?: boolean;
+        allowEvents?: boolean;
+        allowStatusLine?: boolean;
     } = {},
 ): TestHarness {
     const stub = createFetchStub();
@@ -72,6 +74,8 @@ export function createHarness(
                 allowSelection={options.allowSelection}
                 allowContactNames={options.allowContactNames}
                 allowFolders={options.allowFolders}
+                allowEvents={options.allowEvents}
+                allowStatusLine={options.allowStatusLine}
                 {...(options.currentUserId === 'omit' ? {} : { currentUserId: options.currentUserId ?? ME })}
             >
                 {children}

@@ -8,6 +8,7 @@ import { useFolders, useInbox, useMessageSearch } from '../query/index.js';
 import { conversationHeading, formatInboxTime, productText } from '../util/index.js';
 
 import { ChatThemeScope } from './ChatThemeScope.js';
+import { EventList } from './EventList.js';
 import { FolderBar } from './FolderBar.js';
 import { FoldersDialog } from './FolderDialogs.js';
 import {
@@ -15,6 +16,7 @@ import {
     BackIcon,
     ChatBubblesIcon,
     CloseIcon,
+    EventIcon,
     FolderIcon,
     PlusIcon,
     SearchIcon,
@@ -123,11 +125,16 @@ function ChatInboxView({
     className,
 }: Readonly<ChatInboxProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, allowStars, allowFolders } = useChatContext();
+    const { translate, locale, timeZone, allowStars, allowFolders, allowEvents } = useChatContext();
     const now = useNow();
     useChatRealtime();
-    const [isShowingStarred, setIsShowingStarred] = useState(false);
-    const showsStarred = allowStars && isShowingStarred;
+    // Lists of my own that stand in place of the inbox, each behind a button beside the search.
+    const [wantedList, setWantedList] = useState<'starred' | 'events' | null>(null);
+    const showsStarred = allowStars && wantedList === 'starred';
+    // Events are only in Baasi's own groups, so a page narrowed to one product has none.
+    const hasEvents = allowEvents && (product === null || product === undefined);
+    const showsEvents = hasEvents && wantedList === 'events';
+    const showsOwnList = showsStarred || showsEvents;
 
     const [ownFolder, setOwnFolder] = useState<ChatInboxFolder>('inbox');
     const folder = controlledFolder ?? ownFolder;
@@ -353,24 +360,24 @@ function ChatInboxView({
                         )}
                     </div>
                 )}
-                {showsStarred && (
+                {showsOwnList && (
                     <div className="flex min-h-10 items-center gap-2">
                         <button
                             type="button"
                             aria-label={t('chat.starred.back')}
                             onClick={() => {
-                                setIsShowingStarred(false);
+                                setWantedList(null);
                             }}
                             className={cn(ICON_BUTTON, 'h-9 w-9')}
                         >
                             <BackIcon className="h-5 w-5" />
                         </button>
                         <h2 className="min-w-0 font-chat-display text-h3 font-semibold break-words text-chat-ink">
-                            {t('chat.starred.title')}
+                            {t(showsStarred ? 'chat.starred.title' : 'chat.event.mine-title')}
                         </h2>
                     </div>
                 )}
-                {showSearch && !showsStarred && (
+                {showSearch && !showsOwnList && (
                     <div className="flex items-center gap-1.5">
                         <div className="relative min-w-0 flex-1">
                             <SearchIcon className="pointer-events-none absolute start-3 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-chat-faint" />
@@ -419,6 +426,20 @@ function ChatInboxView({
                                 <FolderIcon className="h-5 w-5" />
                             </button>
                         )}
+                        {hasEvents && (
+                            <button
+                                type="button"
+                                aria-label={t('chat.event.mine-title')}
+                                title={t('chat.event.mine-title')}
+                                onClick={() => {
+                                    setSearch('');
+                                    setWantedList('events');
+                                }}
+                                className={cn(ICON_BUTTON, 'h-9 w-9 shrink-0')}
+                            >
+                                <EventIcon className="h-5 w-5" />
+                            </button>
+                        )}
                         {allowStars && (
                             <button
                                 type="button"
@@ -426,7 +447,7 @@ function ChatInboxView({
                                 title={t('chat.starred.title')}
                                 onClick={() => {
                                     setSearch('');
-                                    setIsShowingStarred(true);
+                                    setWantedList('starred');
                                 }}
                                 className={cn(ICON_BUTTON, 'h-9 w-9 shrink-0')}
                             >
@@ -435,7 +456,7 @@ function ChatInboxView({
                         )}
                     </div>
                 )}
-                {showFolders && !isSearching && !showsStarred && (
+                {showFolders && !isSearching && !showsOwnList && (
                     <div
                         role="tablist"
                         aria-label={t('chat.inbox.tabs')}
@@ -479,7 +500,7 @@ function ChatInboxView({
                 {hasFolders &&
                     folder === 'inbox' &&
                     !isSearching &&
-                    !showsStarred &&
+                    !showsOwnList &&
                     folders.data !== undefined &&
                     folders.data.folders.length > 0 && (
                         <FolderBar folders={folders.data} selectedId={openFolder?.id} onSelect={chooseCustomFolder} />
@@ -487,8 +508,8 @@ function ChatInboxView({
             </header>
             <div
                 id={`${tabsId}-panel`}
-                role={showFolders && !isSearching && !showsStarred ? 'tabpanel' : undefined}
-                aria-labelledby={showFolders && !isSearching && !showsStarred ? `${tabsId}-${folder}` : undefined}
+                role={showFolders && !isSearching && !showsOwnList ? 'tabpanel' : undefined}
+                aria-labelledby={showFolders && !isSearching && !showsOwnList ? `${tabsId}-${folder}` : undefined}
                 className="min-h-0 flex-1 overflow-y-auto"
             >
                 {showsStarred ? (
@@ -498,6 +519,14 @@ function ChatInboxView({
                             onSelectConversation(entry.conversationId, { seq: entry.seq });
                         }}
                     />
+                ) : showsEvents ? (
+                    <div className="px-2 py-2">
+                        <EventList
+                            onOpen={(entry) => {
+                                onSelectConversation(entry.conversationId, { seq: entry.seq });
+                            }}
+                        />
+                    </div>
                 ) : (
                     renderBody()
                 )}

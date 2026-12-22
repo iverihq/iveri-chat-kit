@@ -498,3 +498,28 @@ chat-api's `/me/folders`. What a folder holds and counts is chat-api's; the kit 
 - **Up and down are `aria-disabled`, not disabled, at the ends** on the web, so the key that moved a folder to the end does
   not lose its place.
 - **Not built**: search on a phone's inbox, which has none at all, so none inside a folder.
+
+## Events in a group, and a status line that ends by itself (2026-12-23)
+
+`@iveri/contracts` 0.241.0 (peer floor raised to it: the limits and refusals are read at run time) and chat-api #45. The
+rules are chat-api's; the kit draws them.
+
+- **`allowEvents` and `allowStatusLine` are `ChatProvider` options, off by default**, for the reason the stars are. Off
+  means nothing is offered and nothing is asked for, but **an event already in a thread is always drawn**: it is a message,
+  and an empty bubble would be worse than a card.
+- **An event's title is the message's `body`**, so quotes, previews and search read it with no rule of their own.
+- **An edit sends only what changed** (`eventChangesOf`), and never a start nobody touched: the field shows minutes, so an
+  event made elsewhere with seconds would otherwise "move" and tell everybody.
+- **An answer is optimistic** (`applyMyAnswer`) and put back on a refusal. Whether it still takes answers is read from the
+  clock (`eventState`), not only from `canAnswer`, which was true when the thread was loaded.
+- **A notice about an event carries `startsAt` as an instant**, written out by the reader's clock before translating
+  (`systemNoticeText`), and quotes the event, so the thread draws its present title as a button that goes to it
+  (`quotedEvent`).
+- **A notice marks the group unread without adding to the count**, so an open thread reports it read by its `seq`, and
+  `useMarkRead` clears the mark at once.
+- **A status line is over by the reader's own clock** (`activeStatusLine`): the server sends no frame when one ends.
+  "Today" and "this week" end at midnight and on Sunday night where the reader is.
+- **`isNetwork` decides whether mine can be set**: an outside app's user has no status line, and the button draws nothing.
+- **A card keeps its width with a zero-height line, not `min-width`** (`CARD_WIDTH`, `ROW_TEXT_WIDTH`): `min-w-56` made a
+  file card 13 px wider than a received bubble in a group at 375. The line asks for the width and gives way to the bubble.
+- **Not seen on a phone**: the native screens are proven in specs and in an app's browser export only.

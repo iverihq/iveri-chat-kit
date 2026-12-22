@@ -49,6 +49,7 @@ import {
     messagePermissions,
     myReaction,
     personName,
+    quotedEvent,
     readStateOf,
     requestBanner,
     replyExcerpt,
@@ -74,6 +75,7 @@ import { useChatNative } from './native-context.js';
 import { ReactorsSheet } from './ReactorsSheet.js';
 import { ScheduledBar } from './ScheduledMessages.js';
 import { SelectionBar } from './SelectionBar.js';
+import { StatusLineText } from './StatusLineText.js';
 import { ThreadSearchBar } from './ThreadSearchBar.js';
 
 /** How long a message somebody jumped to stays tinted. */
@@ -334,7 +336,26 @@ export function ChatThreadScreen({
                     ? ''
                     : systemNoticeText(message.systemKey ?? '', message.systemVariables, translate, {
                           myUserId: currentUserId,
+                          time: { locale, timeZone, now },
                       });
+            const quoted = message === null ? null : quotedEvent(message);
+            if (quoted !== null) {
+                return (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`${t('chat.event.show', { title: quoted.title })}. ${notice}`}
+                        onPress={() => {
+                            void jumpTo(quoted.seq);
+                        }}
+                        style={styles.notice}
+                    >
+                        <ChatText style={[styles.noticeText, { color: c.inkSoft, backgroundColor: c.sunken }]}>
+                            <ChatText style={{ color: c.link, fontWeight: '600' }}>{quoted.title}</ChatText>
+                            {`\n${notice}`}
+                        </ChatText>
+                    </Pressable>
+                );
+            }
 
             // One element with a role and the sentence as its name, so a screen reader reaches a notice the way
             // it reaches a message; inside an inverted list on the web the bare text was missing from the tree.
@@ -457,6 +478,7 @@ export function ChatThreadScreen({
                             nameStyle={styles.headerTitle}
                             labelStyle={[styles.label, { backgroundColor: c.raised, color: c.inkSoft }]}
                         />
+                        <StatusLineText line={data.other?.statusLine} />
                         {subtitle !== null && (
                             <ChatText style={[styles.caption, { color: c.muted }]} numberOfLines={1}>
                                 {subtitle}

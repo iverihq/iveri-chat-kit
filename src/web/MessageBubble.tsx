@@ -1,12 +1,6 @@
 import type { Nullable, UUID } from '@iveri/contracts';
 import { ChatAttachmentKind } from '@iveri/contracts/chat';
-import type {
-    ChatAttachment,
-    ChatConversation,
-    ChatMention,
-    ChatMessage,
-    ChatReplyPreview,
-} from '@iveri/contracts/chat';
+import type { ChatAttachment, ChatConversation, ChatMessage, ChatReplyPreview } from '@iveri/contracts/chat';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -17,7 +11,6 @@ import {
     formatMessageTime,
     isSelectable,
     messageExcerpt,
-    messageParts,
     messagePermissions,
     personName,
     replyExcerpt,
@@ -26,9 +19,11 @@ import {
     type ChatThreadItem,
 } from '../util/index.js';
 
+import { EventCard } from './EventCard.js';
 import { BlockIcon, CheckIcon, ForwardMessageIcon, StarFilledIcon } from './icons.js';
 import { MessageActions } from './MessageActions.js';
 import { MessageAttachments } from './MessageAttachments.js';
+import { MessageText } from './MessageText.js';
 import { PollCard } from './PollCard.js';
 import { clippingBox, roomBeside } from './popover-fit.js';
 import { ReactionBar } from './ReactionBar.js';
@@ -106,42 +101,6 @@ export interface BubbleSelection {
     /** The selection is full, and this one is not in it. */
     isDisabled: boolean;
     onToggle: (messageId: UUID) => void;
-}
-
-function MessageText({
-    text,
-    mentions,
-    meId,
-}: Readonly<{ text: string; mentions: readonly ChatMention[]; meId: Nullable<UUID> }>): React.JSX.Element {
-    return (
-        <p className="text-body break-words whitespace-pre-wrap text-chat-ink [overflow-wrap:anywhere]">
-            {messageParts(text, mentions).map((part, index) =>
-                part.type === 'mention' ? (
-                    <span
-                        key={`mention-${index}`}
-                        className={cn(
-                            'font-semibold text-chat-accent',
-                            part.userId === meId && 'rounded-sm bg-chat-accent-soft px-0.5',
-                        )}
-                    >
-                        {part.text}
-                    </span>
-                ) : part.type === 'link' ? (
-                    <a
-                        key={`link-${index}`}
-                        href={part.href}
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        className={cn('text-chat-link underline underline-offset-2 hover:text-chat-accent', FOCUS_RING)}
-                    >
-                        {part.text}
-                    </a>
-                ) : (
-                    <span key={`text-${index}`}>{part.text}</span>
-                ),
-            )}
-        </p>
-    );
 }
 
 function ReplyQuote({
@@ -279,6 +238,7 @@ export function MessageBubble({
     const senderName = sender === null ? t('chat.common.you') : personName(sender, translate);
     const isDeleted = message?.isDeleted ?? false;
     const poll = message?.poll ?? null;
+    const event = message?.event ?? null;
     const isPhotoOnly =
         !isDeleted &&
         (body === null || body.length === 0) &&
@@ -444,7 +404,8 @@ export function MessageBubble({
                         {message !== null && poll !== null && (
                             <PollCard message={{ ...message, poll }} canVote={permissions?.canReact === true} />
                         )}
-                        {body !== null && body.length > 0 && poll === null && (
+                        {message !== null && event !== null && <EventCard message={{ ...message, event }} />}
+                        {body !== null && body.length > 0 && poll === null && event === null && (
                             <MessageText
                                 text={body}
                                 mentions={message?.mentions ?? pending?.mentions ?? []}

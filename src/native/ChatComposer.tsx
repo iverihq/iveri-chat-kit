@@ -37,9 +37,11 @@ import {
     toReplyPreview,
 } from '../util/index.js';
 
+import { CalendarGlyph } from './CalendarGlyph.js';
 import { ChatText } from './ChatText.js';
 import { ClockGlyph } from './ClockGlyph.js';
 import { CreatePollModal } from './CreatePollModal.js';
+import { EventSheet } from './EventSheet.js';
 import { toUploadFile, useChatNative, type ChatPickedFile, type ChatVoiceRecording } from './native-context.js';
 import { ScheduleSheet } from './ScheduleSheet.js';
 
@@ -65,11 +67,13 @@ export function ChatComposer({
     allowPolls = false,
 }: Readonly<ChatComposerProps>): React.JSX.Element {
     const t = useChatText();
-    const { client, translate, locale, allowScheduledMessages } = useChatContext();
+    const { client, translate, locale, allowScheduledMessages, allowEvents } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const [isWritingPoll, setIsWritingPoll] = useState(false);
+    const [isWritingEvent, setIsWritingEvent] = useState(false);
     const [isScheduling, setIsScheduling] = useState(false);
     const offersPoll = allowPolls && conversation.kind === ChatConversationKind.GROUP;
+    const offersEvent = allowEvents && conversation.kind === ChatConversationKind.GROUP;
     const sender = useSendMessage(conversation.id);
     const edit = useEditMessage(conversation.id);
     const typing = useTyping(conversation.id);
@@ -447,6 +451,26 @@ export function ChatComposer({
                     >
                         <ChatText style={{ color: c.muted, fontSize: 17 }}>☰</ChatText>
                     </Pressable>
+                )}
+                {!isEditing && offersEvent && (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t('chat.composer.attach-event')}
+                        onPress={() => {
+                            setIsWritingEvent(true);
+                        }}
+                        style={styles.iconButton}
+                    >
+                        <CalendarGlyph color={c.muted} />
+                    </Pressable>
+                )}
+                {isWritingEvent && (
+                    <EventSheet
+                        conversationId={conversation.id}
+                        onClose={() => {
+                            setIsWritingEvent(false);
+                        }}
+                    />
                 )}
                 {isWritingPoll && (
                     <CreatePollModal

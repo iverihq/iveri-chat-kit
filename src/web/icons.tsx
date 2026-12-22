@@ -55,6 +55,26 @@ export function ForwardMessageIcon(props: IconProps): React.JSX.Element {
     );
 }
 
+/** A calendar page with one day marked: an event. */
+export function EventIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <rect x="3.5" y="4.5" width="13" height="12" rx="2" />
+            <path d="M3.5 8.5h13M7 3v3M13 3v3M12.5 12.5h.01" />
+        </Glyph>
+    );
+}
+
+/** Where something happens. */
+export function PlaceIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <path d="M10 17s5-4.6 5-8.5a5 5 0 0 0-10 0C5 12.4 10 17 10 17Z" />
+            <circle cx="10" cy="8.5" r="1.6" />
+        </Glyph>
+    );
+}
+
 /** Three bars of different lengths: a poll. */
 export function PollIcon(props: IconProps): React.JSX.Element {
     return (

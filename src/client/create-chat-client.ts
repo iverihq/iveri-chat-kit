@@ -342,6 +342,16 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
             request({ method: 'PUT', path: `/messages/${encode(messageId)}/poll/vote`, body }),
         closePoll: (messageId) => request({ method: 'POST', path: `/messages/${encode(messageId)}/poll/close` }),
         pollVoters: (messageId, opts) => get(`/messages/${encode(messageId)}/poll/voters`, {}, opts),
+        updateEvent: (messageId, body) =>
+            request({ method: 'PATCH', path: `/messages/${encode(messageId)}/event`, body }),
+        cancelEvent: (messageId) => request({ method: 'POST', path: `/messages/${encode(messageId)}/event/cancel` }),
+        answerEvent: (messageId, body) =>
+            request({ method: 'PUT', path: `/messages/${encode(messageId)}/event/answer`, body }),
+        listEventAnswers: (messageId, opts) => get(`/messages/${encode(messageId)}/event/answers`, {}, opts),
+        listEvents: (id, opts) => get(`/conversations/${encode(id)}/events`, {}, opts),
+        listMyEvents: (opts) => get('/me/events', {}, opts),
+        setStatusLine: (body) => request({ method: 'PUT', path: '/me/status-line', body }),
+        clearStatusLine: () => request({ method: 'DELETE', path: '/me/status-line' }),
         searchMessages: (query, opts) =>
             get('/search/messages', { q: query, conversationId: opts?.conversationId, folderId: opts?.folderId }, opts),
 

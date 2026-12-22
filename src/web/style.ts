@@ -66,3 +66,13 @@ export const LABEL_BADGE = 'min-w-[3.5rem] max-w-[45%] shrink-[100] truncate @ma
  * at 375 has about 95px for it beside its buttons, and a long Georgian job title used to leave the name no width at all.
  */
 export const NAME_BESIDE_LABEL = 'min-w-[min(100%,7.5rem)]';
+
+/**
+ * A card inside a bubble keeps a readable width, and gives it up where the bubble has less. A plain `min-w-56` did not
+ * give way: in a bubble beside an avatar at 375 the card stuck out past its edge. The width comes from an empty line of
+ * that width, which `max-w-full` can shorten. `CARD_WIDTH` is for a column with `gap-2`; the parts of a row use
+ * `ROW_TEXT_WIDTH` on the column that holds their text.
+ */
+export const CARD_WIDTH =
+    "min-w-0 before:-mb-2 before:block before:h-0 before:w-56 before:max-w-full before:content-['']";
+export const ROW_TEXT_WIDTH = "min-w-0 before:block before:h-0 before:w-36 before:max-w-full before:content-['']";
