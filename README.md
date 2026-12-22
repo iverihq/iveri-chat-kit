@@ -326,6 +326,20 @@ Both are off until the app turns them on, on `ChatProvider`:
   `NameContactDialog` (web) or `NameContactModal` (native) for an app's own people page. Only its author sees the name.
   Needs a `chat-api` with `PUT /contacts/:userId/name`. Both need `@iveri/contracts` 0.227.0.
 
+### Folders of my own
+
+- **`allowFolders`** on `ChatProvider` (off by default) lets somebody sort their conversations into folders only they see:
+  a row over the inbox ("All" and each folder, with what is unread in it), a dialog or sheet to make, name, order and
+  delete them, and "Choose folders" in a conversation's menu and, on a phone, its details. Search works inside the open
+  one. Needs `@iveri/contracts` 0.235.0 and a `chat-api` with `/me/folders`, which only Baasi's own apps may use.
+- **`ChatInbox`** takes `customFolderId` and `onCustomFolderChange`, so an app can keep the open folder in its address. One
+  that no longer exists shows everything.
+- An inbox narrowed to one `product` never offers folders: they are kept over the whole inbox.
+- An app that draws its own uses `useFolders`, `useConversationFolders` and `useFoldersEditor`.
+- Behind a BFF, relay `GET` and `POST /me/folders`, `PUT /me/folders/order`, `PATCH` and `DELETE /me/folders/:folderId`,
+  `PUT` and `DELETE /me/folders/:folderId/conversations/:conversationId`, and let `folderId` through on
+  `GET /conversations` and `GET /search/messages`.
+
 ## Realtime and the poll
 
 `useChatRealtime()` (called by `ChatInbox` and `ChatThread`) holds one socket per provider to `<realtimeUrl>/chat`,

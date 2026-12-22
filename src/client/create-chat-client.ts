@@ -250,9 +250,24 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         listConversations: (params, opts) =>
             get(
                 '/conversations',
-                { folder: params.folder, cursor: params.cursor, product: params.product, limit: params.limit },
+                {
+                    folder: params.folder,
+                    folderId: params.folderId,
+                    cursor: params.cursor,
+                    product: params.product,
+                    limit: params.limit,
+                },
                 opts,
             ),
+        listFolders: (opts) => get('/me/folders', undefined, opts),
+        createFolder: (body) => request({ method: 'POST', path: '/me/folders', body }),
+        renameFolder: (folderId, body) => request({ method: 'PATCH', path: `/me/folders/${encode(folderId)}`, body }),
+        orderFolders: (body) => request({ method: 'PUT', path: '/me/folders/order', body }),
+        deleteFolder: (folderId) => request({ method: 'DELETE', path: `/me/folders/${encode(folderId)}` }),
+        addToFolder: (folderId, id) =>
+            request({ method: 'PUT', path: `/me/folders/${encode(folderId)}/conversations/${encode(id)}` }),
+        removeFromFolder: (folderId, id) =>
+            request({ method: 'DELETE', path: `/me/folders/${encode(folderId)}/conversations/${encode(id)}` }),
         getConversationByContext: (context, opts) =>
             get('/conversations/by-context', { product: context.product, type: context.type, id: context.id }, opts),
         getConversation: (id, opts) => get(`/conversations/${encode(id)}`, undefined, opts),
@@ -328,7 +343,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         closePoll: (messageId) => request({ method: 'POST', path: `/messages/${encode(messageId)}/poll/close` }),
         pollVoters: (messageId, opts) => get(`/messages/${encode(messageId)}/poll/voters`, {}, opts),
         searchMessages: (query, opts) =>
-            get('/search/messages', { q: query, conversationId: opts?.conversationId }, opts),
+            get('/search/messages', { q: query, conversationId: opts?.conversationId, folderId: opts?.folderId }, opts),
 
         uploadAttachment: async (file, fields, opts): Promise<ChatAttachment> => {
             let outcome = await uploadOnce(file, fields, opts);

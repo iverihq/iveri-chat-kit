@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ChatApiError } from '../client/index.js';
 import { useChatContext } from '../provider/index.js';
 
-import { updateConversationEverywhere } from './cache.js';
+import { invalidateInboxes, updateConversationEverywhere } from './cache.js';
 import { chatQueryKeys, NO_ID } from './query-keys.js';
 
 export type ChatMuteDuration = '8h' | 'week' | 'always';
@@ -124,7 +124,7 @@ export function useConversationSettings(conversationId: Maybe<UUID>): ChatConver
             if (summary !== null) updateConversationEverywhere(queryClient, id, () => summary);
         },
         onSettled: async (_data, _error, action) => {
-            await queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() });
+            await invalidateInboxes(queryClient);
             if (action.type === 'delete') {
                 queryClient.removeQueries({ queryKey: chatQueryKeys.messages(id) });
             } else {

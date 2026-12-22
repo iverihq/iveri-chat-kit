@@ -8,6 +8,8 @@ export * from './use-calls.js';
 export * from './use-conversation-draft.js';
 export * from './use-conversation-settings.js';
 export * from './use-debounced-value.js';
+export * from './use-folder-editing.js';
+export * from './use-folders.js';
 export * from './use-group.js';
 export * from './use-inbox.js';
 export * from './use-join-requests.js';

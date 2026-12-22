@@ -4,11 +4,22 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { useId, useRef, useState } from 'react';
 
 import { useChatContext, useChatRealtime, useChatText, useNow } from '../provider/index.js';
-import { useInbox, useMessageSearch } from '../query/index.js';
+import { useFolders, useInbox, useMessageSearch } from '../query/index.js';
 import { conversationHeading, formatInboxTime, productText } from '../util/index.js';
 
 import { ChatThemeScope } from './ChatThemeScope.js';
-import { ArchiveIcon, BackIcon, ChatBubblesIcon, CloseIcon, PlusIcon, SearchIcon, StarIcon } from './icons.js';
+import { FolderBar } from './FolderBar.js';
+import { FoldersDialog } from './FolderDialogs.js';
+import {
+    ArchiveIcon,
+    BackIcon,
+    ChatBubblesIcon,
+    CloseIcon,
+    FolderIcon,
+    PlusIcon,
+    SearchIcon,
+    StarIcon,
+} from './icons.js';
 import { InboxRow } from './InboxRow.js';
 import { StarredList } from './StarredList.js';
 import { cn, FOCUS_RING, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from './style.js';
@@ -46,6 +57,12 @@ export interface ChatInboxProps {
     /** Controlled folder; uncontrolled (starting at the inbox) when absent. */
     folder?: ChatInboxFolder;
     onFolderChange?: (folder: ChatInboxFolder) => void;
+    /**
+     * Which of my own folders is open, with `allowFolders`: null for the whole inbox, uncontrolled when absent. One that
+     * is gone, deleted here or on another device, shows the whole inbox.
+     */
+    customFolderId?: Maybe<UUID>;
+    onCustomFolderChange?: (folderId: UUID | null) => void;
     /** Shows a "New conversation" button. Only in the Baasi network, where a person can start one. */
     onNewConversation?: () => void;
     /** Off for a product page that only ever has one kind of conversation. */
@@ -76,7 +93,8 @@ function EmptyState({
     title,
     hint,
     icon,
-}: Readonly<{ title: string; hint: string; icon: ReactNode }>): React.JSX.Element {
+    children,
+}: Readonly<{ title: string; hint: string; icon: ReactNode; children?: ReactNode }>): React.JSX.Element {
     return (
         <div className="flex flex-col items-center px-8 py-14 text-center">
             <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-chat-accent-soft text-chat-accent">
@@ -84,6 +102,7 @@ function EmptyState({
             </span>
             <p className="font-chat-display text-h3 font-semibold text-chat-ink">{title}</p>
             <p className="mt-1 max-w-xs text-small text-chat-muted">{hint}</p>
+            {children}
         </div>
     );
 }
@@ -95,6 +114,8 @@ function ChatInboxView({
     product,
     folder: controlledFolder,
     onFolderChange,
+    customFolderId,
+    onCustomFolderChange,
     onNewConversation,
     showFolders = true,
     showSearch = true,
@@ -102,7 +123,7 @@ function ChatInboxView({
     className,
 }: Readonly<ChatInboxProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, allowStars } = useChatContext();
+    const { translate, locale, timeZone, allowStars, allowFolders } = useChatContext();
     const now = useNow();
     useChatRealtime();
     const [isShowingStarred, setIsShowingStarred] = useState(false);
@@ -111,14 +132,29 @@ function ChatInboxView({
     const [ownFolder, setOwnFolder] = useState<ChatInboxFolder>('inbox');
     const folder = controlledFolder ?? ownFolder;
     const [search, setSearch] = useState('');
-    const inbox = useInbox(folder, { product });
-    const messageSearch = useMessageSearch(showSearch ? search : '');
+    // Folders are kept over the whole of my inbox, so a page narrowed to one product has none.
+    const hasFolders = allowFolders && showFolders && (product === null || product === undefined);
+    const folders = useFolders({ enabled: hasFolders });
+    const [ownFolderId, setOwnFolderId] = useState<UUID | null>(null);
+    const [arranging, setArranging] = useState<'all' | 'choose' | null>(null);
+    const wantedFolderId = customFolderId === undefined ? ownFolderId : customFolderId;
+    const openFolder = folders.data?.folders.find((entry) => entry.id === wantedFolderId);
+    // Until the list is here the wanted one is taken on trust, so an address naming a folder opens on it at once.
+    const openFolderId =
+        hasFolders && folder === 'inbox' ? (folders.data === undefined ? wantedFolderId : openFolder?.id) : undefined;
+    const inbox = useInbox(folder, { product, folderId: openFolderId });
+    const messageSearch = useMessageSearch(showSearch ? search : '', openFolderId);
     const tabsId = useId();
     const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
     const chooseFolder = (next: ChatInboxFolder): void => {
         setOwnFolder(next);
         onFolderChange?.(next);
+    };
+
+    const chooseCustomFolder = (next: UUID | null): void => {
+        setOwnFolderId(next);
+        onCustomFolderChange?.(next);
     };
 
     const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
@@ -229,11 +265,44 @@ function ChatInboxView({
                         </section>
                     )}
                     {hasNothing && (
-                        <p className="px-6 py-10 text-center text-small text-chat-muted">
-                            {t('chat.inbox.search.empty', { query: search.trim() })}
+                        <p className="px-6 pt-10 pb-2 text-center text-small text-chat-muted">
+                            {openFolder === undefined
+                                ? t('chat.inbox.search.empty', { query: search.trim() })
+                                : t('chat.folders.search-empty', { query: search.trim(), folder: openFolder.name })}
                         </p>
                     )}
+                    {openFolder !== undefined && (
+                        <button
+                            type="button"
+                            className={cn(QUIET_BUTTON, 'self-center')}
+                            onClick={() => {
+                                chooseCustomFolder(null);
+                            }}
+                        >
+                            {t('chat.folders.search-all')}
+                        </button>
+                    )}
                 </div>
+            );
+        }
+
+        if (matches.length === 0 && openFolder !== undefined) {
+            return (
+                <EmptyState
+                    title={t('chat.folders.nothing-in')}
+                    hint={t('chat.folders.nothing-in-hint')}
+                    icon={<FolderIcon />}
+                >
+                    <button
+                        type="button"
+                        className={cn(QUIET_BUTTON, 'mt-4')}
+                        onClick={() => {
+                            setArranging('choose');
+                        }}
+                    >
+                        {t('chat.folders.choose')}
+                    </button>
+                </EmptyState>
             );
         }
 
@@ -312,9 +381,13 @@ function ChatInboxView({
                                     setSearch(event.target.value);
                                 }}
                                 aria-label={t('chat.inbox.search.label')}
-                                placeholder={t('chat.inbox.search.placeholder')}
+                                placeholder={
+                                    openFolder === undefined
+                                        ? t('chat.inbox.search.placeholder')
+                                        : t('chat.folders.search-in', { folder: openFolder.name })
+                                }
                                 className={cn(
-                                    'block w-full rounded-chat-control border border-transparent bg-chat-sunken py-2 ps-9 pe-9 text-body text-chat-ink placeholder:text-chat-faint',
+                                    'block w-full rounded-chat-control border border-transparent bg-chat-sunken py-2 ps-9 pe-9 text-body text-ellipsis text-chat-ink placeholder:text-chat-faint',
                                     'transition-colors duration-fast hover:border-chat-line focus:border-chat-accent focus:bg-chat-surface',
                                     '[&::-webkit-search-cancel-button]:hidden',
                                     FOCUS_RING,
@@ -333,6 +406,19 @@ function ChatInboxView({
                                 </button>
                             )}
                         </div>
+                        {hasFolders && (
+                            <button
+                                type="button"
+                                aria-label={t('chat.folders.title')}
+                                title={t('chat.folders.title')}
+                                onClick={() => {
+                                    setArranging('all');
+                                }}
+                                className={cn(ICON_BUTTON, 'h-9 w-9 shrink-0')}
+                            >
+                                <FolderIcon className="h-5 w-5" />
+                            </button>
+                        )}
                         {allowStars && (
                             <button
                                 type="button"
@@ -390,6 +476,14 @@ function ChatInboxView({
                         })}
                     </div>
                 )}
+                {hasFolders &&
+                    folder === 'inbox' &&
+                    !isSearching &&
+                    !showsStarred &&
+                    folders.data !== undefined &&
+                    folders.data.folders.length > 0 && (
+                        <FolderBar folders={folders.data} selectedId={openFolder?.id} onSelect={chooseCustomFolder} />
+                    )}
             </header>
             <div
                 id={`${tabsId}-panel`}
@@ -408,12 +502,25 @@ function ChatInboxView({
                     renderBody()
                 )}
             </div>
+            {arranging !== null && (
+                <FoldersDialog
+                    chooseFor={arranging === 'choose' ? openFolder : undefined}
+                    onMade={(made) => {
+                        // Shown once it is made, so what is chosen for it is seen arriving.
+                        if (folder !== 'inbox') chooseFolder('inbox');
+                        chooseCustomFolder(made.id);
+                    }}
+                    onClose={() => {
+                        setArranging(null);
+                    }}
+                />
+            )}
         </section>
     );
 }
 
 /**
- * The list of conversations: three folders, a search over them and over my own messages, and a row per
+ * The list of conversations: three folders and, with `allowFolders`, my own over the first, a search over them and over my own messages, and a row per
  * conversation with what is unread. A component on its own, so a desktop page can show it beside
  * `ChatThread` and a phone can show one at a time.
  *

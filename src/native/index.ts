@@ -5,6 +5,7 @@ export * from './ChatInboxScreen.js';
 export * from './ChatNativeProvider.js';
 export * from './ChatText.js';
 export * from './ChatThreadScreen.js';
+export * from './FolderSheets.js';
 export * from './MessageBubble.js';
 export * from './NameContactModal.js';
 export * from './native-context.js';

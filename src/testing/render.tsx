@@ -38,6 +38,7 @@ export function createHarness(
         allowJoinApproval?: boolean;
         allowSelection?: boolean;
         allowContactNames?: boolean;
+        allowFolders?: boolean;
     } = {},
 ): TestHarness {
     const stub = createFetchStub();
@@ -70,6 +71,7 @@ export function createHarness(
                 allowJoinApproval={options.allowJoinApproval}
                 allowSelection={options.allowSelection}
                 allowContactNames={options.allowContactNames}
+                allowFolders={options.allowFolders}
                 {...(options.currentUserId === 'omit' ? {} : { currentUserId: options.currentUserId ?? ME })}
             >
                 {children}

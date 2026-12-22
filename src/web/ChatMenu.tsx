@@ -11,6 +11,9 @@ export type ChatMenuItem =
           key: string;
           label: string;
           icon?: ReactNode;
+          /** Drawn after the label, such as a count. `accessibleName` then says the whole of it. */
+          mark?: ReactNode;
+          accessibleName?: string;
           tone?: 'default' | 'danger';
           disabled?: boolean;
           onSelect: () => void;
@@ -213,6 +216,7 @@ export function ChatMenu({
                                 key={item.key}
                                 type="button"
                                 role="menuitem"
+                                aria-label={item.accessibleName}
                                 disabled={item.disabled}
                                 onClick={() => {
                                     setOpen(false);
@@ -232,6 +236,7 @@ export function ChatMenu({
                                     </span>
                                 )}
                                 <span className="min-w-0 flex-1 break-words">{item.label}</span>
+                                {item.mark}
                             </button>
                         );
                     })}

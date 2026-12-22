@@ -20,7 +20,7 @@ import { useChatContext, useChatRealtimeStatus } from '../provider/index.js';
 import { conversationPollInterval } from '../realtime/index.js';
 import { upsertMessage } from '../util/index.js';
 
-import { updateWindow } from './cache.js';
+import { invalidateInboxes, updateWindow } from './cache.js';
 import { chatQueryKeys } from './query-keys.js';
 
 /** The list, and the counts the thread and the inbox read off the conversation. */
@@ -28,7 +28,7 @@ async function refreshScheduled(queryClient: QueryClient, conversationId: UUID):
     await Promise.all([
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.scheduled(conversationId) }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversation(conversationId) }),
-        queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() }),
+        invalidateInboxes(queryClient),
     ]);
 }
 

@@ -12,6 +12,8 @@ import { chatQueryKeys, NO_ID } from './query-keys.js';
 export interface UseInboxOptions {
     /** Narrows to one product's context conversations: `'social'` for Ezo's Messages page. */
     product?: Maybe<string>;
+    /** Narrows to one of my own folders (`useFolders`). */
+    folderId?: Maybe<UUID>;
     /** Page size. The server's default when absent. */
     limit?: number;
 }
@@ -35,10 +37,16 @@ export function useInbox(folder: ChatInboxFolder, options: UseInboxOptions = {})
     const { client } = useChatContext();
     const status = useChatRealtimeStatus();
     const query = useInfiniteQuery({
-        queryKey: chatQueryKeys.inbox(folder, options.product),
+        queryKey: chatQueryKeys.inbox(folder, options.product, options.folderId),
         queryFn: ({ pageParam, signal }) =>
             client.listConversations(
-                { folder, cursor: pageParam, product: options.product, limit: options.limit },
+                {
+                    folder,
+                    folderId: options.folderId,
+                    cursor: pageParam,
+                    product: options.product,
+                    limit: options.limit,
+                },
                 { signal },
             ),
         initialPageParam: null as Maybe<string>,

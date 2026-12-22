@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { useChatContext } from '../provider/index.js';
 
 import { updateConversationEverywhere } from './cache.js';
+import { chatQueryKeys } from './query-keys.js';
 
 /** How long the newest visible message must stay the newest before it is reported read. */
 export const MARK_READ_DEBOUNCE_MS = 500;
@@ -48,10 +49,17 @@ export function useMarkRead(conversationId: Maybe<UUID>): (seq: number) => void 
                     ...summary,
                     unreadCount: target >= summary.lastSeq ? 0 : summary.unreadCount,
                 }));
-                client.markRead(conversationId, { seq: target }).catch(() => {
-                    // The poll reconciles: a failed read report costs a badge for a few seconds.
-                    if (readMarks.get(conversationId) === target) readMarks.delete(conversationId);
-                });
+                const report = async (): Promise<void> => {
+                    try {
+                        await client.markRead(conversationId, { seq: target });
+                        // What is unread in my folders is the server's sum, so it is asked for again.
+                        await queryClient.invalidateQueries({ queryKey: chatQueryKeys.folders() });
+                    } catch {
+                        // The poll reconciles: a failed read report costs a badge for a few seconds.
+                        if (readMarks.get(conversationId) === target) readMarks.delete(conversationId);
+                    }
+                };
+                void report();
             }, MARK_READ_DEBOUNCE_MS);
         },
         [client, conversationId, queryClient, readMarks],

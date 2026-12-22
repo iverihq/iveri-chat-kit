@@ -3,6 +3,7 @@ import { ChatRealtimeEvent } from '@iveri/contracts/chat';
 import type { ChatConversation, ChatRealtimeFrame } from '@iveri/contracts/chat';
 import type { QueryClient } from '@tanstack/react-query';
 
+import { invalidateInboxes } from '../query/cache.js';
 import { chatQueryKeys } from '../query/query-keys.js';
 
 import type { ChatTypingStore } from './typing-store.js';
@@ -36,10 +37,11 @@ async function invalidateConversation(queryClient: QueryClient, conversationId: 
  *
  * - `conversation.updated` → that conversation's messages (the window fetches what is after the newest
  *   `seq` it holds and re-reads its tail, which is where an edit or a reaction lands), its detail
- *   (another participant's read state moves the ticks), and every inbox.
+ *   (another participant's read state moves the ticks), and every inbox with what my folders count as unread.
  * - `inbox.updated` → every inbox, and the conversation's detail when one is named (my read state,
  *   moved by another of my devices; a scheduled message of mine added, changed or refused at its time). With none
- *   named, every conversation's detail and my contacts: another device of mine may have named one of them.
+ *   named, every conversation's detail and my contacts too: another device of mine may have named one of them, or
+ *   changed my folders.
  * - `call.updated` → every call query: the call, a conversation's current call, what is ringing for me.
  * - `conversation.typing` → the typing line: a start adds the person, a stop (`isTyping: false`) drops them. My own devices' frames are stored too and filtered where
  *   the line is read (`useTypingPeople`), which is the one place that knows who "me" is right now.
@@ -49,14 +51,14 @@ export async function applyRealtimeFrame(frame: ChatRealtimeFrame, context: Fram
 
     switch (frame.event) {
         case ChatRealtimeEvent.CONVERSATION_UPDATED: {
-            const work: Promise<void>[] = [queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() })];
+            const work: Promise<void>[] = [invalidateInboxes(queryClient)];
             if (frame.conversationId !== null) work.push(invalidateConversation(queryClient, frame.conversationId));
             await Promise.all(work);
 
             return;
         }
         case ChatRealtimeEvent.INBOX_UPDATED: {
-            const work: Promise<void>[] = [queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() })];
+            const work: Promise<void>[] = [invalidateInboxes(queryClient)];
             if (frame.conversationId !== null) {
                 work.push(
                     queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversation(frame.conversationId) }),
@@ -94,7 +96,7 @@ export async function applyRealtimeFrame(frame: ChatRealtimeFrame, context: Fram
 /** After a (re)connect: everything a missed frame could have changed is looked at again. */
 export async function recoverAfterConnect(queryClient: QueryClient): Promise<void> {
     await Promise.all([
-        queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() }),
+        invalidateInboxes(queryClient),
         queryClient.invalidateQueries({ queryKey: [chatQueryKeys.all[0], 'messages'] }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversations() }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.calls() }),

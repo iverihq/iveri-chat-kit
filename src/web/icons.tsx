@@ -441,6 +441,14 @@ export function DevicesIcon(props: IconProps): React.JSX.Element {
 
 const STAR_PATH = 'M10 3.2l2 4.2 4.6.6-3.4 3.2.9 4.6L10 13.6l-4.1 2.2.9-4.6L3.4 8l4.6-.6Z';
 
+export function FolderIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <path d="M3 6.2c0-.9.7-1.7 1.7-1.7h3l1.8 2h5.8c1 0 1.7.8 1.7 1.7v5.6c0 1-.7 1.7-1.7 1.7H4.7c-1 0-1.7-.7-1.7-1.7z" />
+        </Glyph>
+    );
+}
+
 export function StarIcon(props: IconProps): React.JSX.Element {
     return (
         <Glyph {...props}>

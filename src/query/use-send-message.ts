@@ -7,8 +7,8 @@ import { ChatApiError, createClientMessageId } from '../client/index.js';
 import { useChatContext } from '../provider/index.js';
 import { mentionsInText, upsertMessage, type ChatPendingMessage } from '../util/index.js';
 
-import { updateWindow } from './cache.js';
-import { chatQueryKeys, NO_ID } from './query-keys.js';
+import { invalidateInboxes, updateWindow } from './cache.js';
+import { NO_ID } from './query-keys.js';
 
 export interface SendChatMessageInput {
     body?: Nullable<string>;
@@ -54,7 +54,7 @@ export function useSendMessage(conversationId: Maybe<UUID>): ChatSendActions {
                 });
                 updateWindow(queryClient, entry.conversationId, (window) => upsertMessage(window, message));
                 pending.remove(entry.conversationId, entry.clientMessageId);
-                void queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() });
+                void invalidateInboxes(queryClient);
 
                 return message;
             } catch (error: unknown) {

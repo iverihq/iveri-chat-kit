@@ -21,6 +21,7 @@ import type { ChatApiError } from '../client/index.js';
 import { useChatContext } from '../provider/index.js';
 import { renameSender, type ChatMessageWindow } from '../util/index.js';
 
+import { invalidateInboxes } from './cache.js';
 import { chatQueryKeys, NO_ID } from './query-keys.js';
 import { useDebouncedValue } from './use-debounced-value.js';
 
@@ -68,12 +69,12 @@ export function usePeopleSearch(input: string): ChatSearchState<ChatPersonCard> 
 }
 
 /** The text of my own messages, in my own conversations only. Debounced, at least two characters. */
-export function useMessageSearch(input: string): ChatSearchState<ChatMessageSearchHit> {
+export function useMessageSearch(input: string, folderId?: Maybe<UUID>): ChatSearchState<ChatMessageSearchHit> {
     const { client } = useChatContext();
     const { query, isActive } = useDebouncedSearch(input);
     const result = useQuery<ChatMessageSearchHit[], ChatApiError>({
-        queryKey: chatQueryKeys.messageSearch(query),
-        queryFn: ({ signal }) => client.searchMessages(query, { signal }),
+        queryKey: chatQueryKeys.messageSearch(query, folderId),
+        queryFn: ({ signal }) => client.searchMessages(query, { signal, folderId: folderId ?? undefined }),
         enabled: isActive,
         staleTime: 10_000,
     });
@@ -243,7 +244,7 @@ export function useAcceptInvitation(): UseMutationResult<AcceptChatInvitationRes
         mutationFn: (code) => client.acceptInvitation(code),
         onSuccess: (_answer, code) =>
             Promise.all([
-                queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() }),
+                invalidateInboxes(queryClient),
                 queryClient.invalidateQueries({ queryKey: chatQueryKeys.invitation(code) }),
             ]),
     });

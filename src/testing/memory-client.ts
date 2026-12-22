@@ -10,7 +10,14 @@ import {
     ChatRefusal,
     ChatScheduledMessageStatus,
 } from '@iveri/contracts/chat';
-import type { ChatAttachment, ChatConversation, ChatMessage, ChatScheduledMessage } from '@iveri/contracts/chat';
+import type {
+    ChatAttachment,
+    ChatConversation,
+    ChatFolder,
+    ChatFolders,
+    ChatMessage,
+    ChatScheduledMessage,
+} from '@iveri/contracts/chat';
 
 import type { ChatClient } from '../client/index.js';
 
@@ -22,6 +29,8 @@ export interface GalleryCopy {
     giorgi: string;
     me: string;
     group: string;
+    /** What my own folders are called, enough of them that they do not fit in one row. */
+    folders: string[];
     lines: string[];
 }
 
@@ -334,6 +343,12 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
         }),
     );
 
+    const folders = copy.folders.map((name, index) => ({
+        id: `ffffffff-0000-4000-8000-${String(index).padStart(12, '0')}` as UUID,
+        name,
+        holds: new Set<UUID>([[GROUP], [DIRECT, GROUP], [], [RIDE], [GROUP]][index] ?? []),
+    }));
+
     /** What waits to go out, per conversation: one waiting and one refused in the direct conversation. */
     const scheduled = new Map<UUID, ChatScheduledMessage[]>([
         [
@@ -356,7 +371,33 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
         const mine = scheduled.get(entry.id) ?? [];
         const failedCount = mine.filter((message) => message.status === ChatScheduledMessageStatus.FAILED).length;
 
-        return { ...entry, scheduled: { failedCount, waitingCount: mine.length - failedCount } };
+        return {
+            ...entry,
+            scheduled: { failedCount, waitingCount: mine.length - failedCount },
+            folderIds: folders.filter((folder) => folder.holds.has(entry.id)).map((folder) => folder.id),
+        };
+    };
+    const shownIn = (holds?: ReadonlySet<UUID>): ChatConversation[] =>
+        conversations.filter((entry) => !entry.isRequest && !entry.isArchived && holds?.has(entry.id) !== false);
+    const unreadIn = (entries: ChatConversation[]): number =>
+        entries.reduce((total, entry) => total + (entry.mutedUntil === null ? entry.unreadCount : 0), 0);
+    const presentFolder = ({ id, name, holds }: (typeof folders)[number]): ChatFolder => ({
+        id,
+        name,
+        conversationCount: shownIn(holds).length,
+        unreadCount: unreadIn(shownIn(holds)),
+        hasMarkedUnread: false,
+    });
+    const allFolders = (): ChatFolders => ({
+        folders: folders.map(presentFolder),
+        unreadCount: unreadIn(shownIn()),
+        hasMarkedUnread: false,
+    });
+    const folderOf = (id: UUID): (typeof folders)[number] => {
+        const folder = folders.find((entry) => entry.id === id);
+        if (folder === undefined) throw new Error('No such folder');
+
+        return folder;
     };
     const changeScheduled = (
         id: UUID,
@@ -407,11 +448,15 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                 settings: { showLastActive: true, sendReadReceipts: true, groupAdds: ChatGroupAddPolicy.EVERYONE },
                 inviteCode: 'me-123',
             }),
-        listConversations: ({ folder }) =>
+        listConversations: ({ folder, folderId }) =>
             ok({
                 conversations: conversations
                     .filter((entry) =>
                         folder === 'requests' ? entry.isRequest : !entry.isRequest && !entry.isArchived,
+                    )
+                    .filter(
+                        (entry) =>
+                            folderId === undefined || folderId === null || folderOf(folderId).holds.has(entry.id),
                     )
                     .map(withCounts),
                 nextCursor: null,
@@ -435,6 +480,38 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                     .filter((item) => kind === undefined || item.attachment.kind === kind)
                     .reverse(),
             }),
+        listFolders: () => ok(allFolders()),
+        createFolder: ({ name, conversationId }) => {
+            const made = { id: crypto.randomUUID(), name, holds: new Set(conversationId ? [conversationId] : []) };
+            folders.push(made);
+
+            return ok(presentFolder(made));
+        },
+        renameFolder: (id, { name }) => {
+            folderOf(id).name = name;
+
+            return ok(presentFolder(folderOf(id)));
+        },
+        orderFolders: ({ folderIds }) => {
+            folders.sort((a, b) => folderIds.indexOf(a.id) - folderIds.indexOf(b.id));
+
+            return ok(allFolders());
+        },
+        deleteFolder: (id) => {
+            folders.splice(folders.indexOf(folderOf(id)), 1);
+
+            return ok(undefined);
+        },
+        addToFolder: (id, conversationId) => {
+            folderOf(id).holds.add(conversationId);
+
+            return ok(undefined);
+        },
+        removeFromFolder: (id, conversationId) => {
+            folderOf(id).holds.delete(conversationId);
+
+            return ok(undefined);
+        },
         listScheduledMessages: (id) => ok({ messages: scheduled.get(id) ?? [] }),
         scheduleMessage: (id, body) => {
             const added = scheduledMessage({

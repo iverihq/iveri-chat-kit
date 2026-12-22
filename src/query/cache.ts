@@ -37,10 +37,21 @@ export function updateConversationEverywhere(
     );
 }
 
+/**
+ * Every inbox, and my folders beside them: whatever moves a conversation or its unread count moves theirs. Nothing is
+ * fetched for a list that is not on screen, so an app without folders asks for none.
+ */
+export async function invalidateInboxes(queryClient: QueryClient): Promise<void> {
+    await Promise.all([
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.folders() }),
+    ]);
+}
+
 /** Stores a conversation the server returned in full, and refreshes every inbox it may have moved in. */
 export async function storeConversation(queryClient: QueryClient, conversation: ChatConversation): Promise<void> {
     queryClient.setQueryData(chatQueryKeys.conversation(conversation.id), conversation);
-    await queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() });
+    await invalidateInboxes(queryClient);
 }
 
 /** Changes a held window, and only one that exists: a conversation never opened has nothing to change. */

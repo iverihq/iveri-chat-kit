@@ -7,8 +7,7 @@ import { createClientMessageId, isChatApiError, type ChatApiError } from '../cli
 import { useChatContext } from '../provider/index.js';
 import { upsertMessage } from '../util/index.js';
 
-import { updateWindow } from './cache.js';
-import { chatQueryKeys } from './query-keys.js';
+import { invalidateInboxes, updateWindow } from './cache.js';
 
 export interface ForwardChatMessageInput {
     messageId: UUID;
@@ -57,7 +56,7 @@ export function useForwardMessage(): UseMutationResult<
                 const message = outcome.message;
                 updateWindow(queryClient, outcome.conversationId, (window) => upsertMessage(window, message));
             }
-            void queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() });
+            void invalidateInboxes(queryClient);
         },
     });
 }
@@ -110,6 +109,6 @@ export function useForwardMessages(): UseMutationResult<
 
             return outcomes;
         },
-        onSettled: () => queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() }),
+        onSettled: () => invalidateInboxes(queryClient),
     });
 }
