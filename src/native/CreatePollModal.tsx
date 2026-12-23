@@ -15,6 +15,7 @@ import { describeError, pollDraftAnswers, pollDraftProblem } from '../util/index
 
 import { ChatText } from './ChatText.js';
 import { useChatNative } from './native-context.js';
+import { SheetAction } from './Sheet.js';
 
 interface DraftAnswer {
     key: string;
@@ -164,21 +165,15 @@ export function CreatePollModal({ conversationId, onClose }: Readonly<CreatePoll
                         </ChatText>
                     )}
                     <View style={styles.actions}>
-                        <Pressable accessibilityRole="button" onPress={onClose} style={styles.button}>
-                            <ChatText style={{ color: c.ink, fontSize: 16 }}>{t('chat.common.cancel')}</ChatText>
-                        </Pressable>
-                        <Pressable
-                            accessibilityRole="button"
+                        <SheetAction label={t('chat.common.cancel')} onPress={onClose} />
+                        <SheetAction
+                            label={t('chat.poll.create.send')}
+                            tone="primary"
                             disabled={send.isPending}
                             onPress={() => {
                                 void submit();
                             }}
-                            style={[styles.button, { backgroundColor: c.accent, opacity: send.isPending ? 0.5 : 1 }]}
-                        >
-                            <ChatText style={{ color: c.accentInk, fontSize: 16, fontWeight: '600' }}>
-                                {t('chat.poll.create.send')}
-                            </ChatText>
-                        </Pressable>
+                        />
                     </View>
                 </ScrollView>
             </View>
@@ -200,5 +195,4 @@ const styles = StyleSheet.create({
     switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     switchText: { flex: 1 },
     actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingTop: 6 },
-    button: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
 });

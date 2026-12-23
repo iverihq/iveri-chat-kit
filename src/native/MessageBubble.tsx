@@ -1,17 +1,21 @@
 import type { Nullable, UUID } from '@iveri/contracts';
 import { ChatAttachmentKind, ChatMessageKind } from '@iveri/contracts/chat';
 import type { ChatAttachment, ChatConversation, ChatMessage } from '@iveri/contracts/chat';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { useChatContext, useChatText, useNow } from '../provider/index.js';
+import { useVoicePlayback } from '../query/index.js';
 import {
+    contactMessage,
     describeError,
     downsampleWaveform,
     formatByteSize,
     formatDuration,
     formatMessageTime,
     formatScheduledTime,
+    formatVoiceSpeed,
+    heardText,
     messageExcerpt,
     messagePermissions,
     personName,
@@ -26,6 +30,7 @@ import {
 import { ChatText } from './ChatText.js';
 import { ChecklistCard } from './ChecklistCard.js';
 import { ClockGlyph } from './ClockGlyph.js';
+import { ContactCard } from './ContactCard.js';
 import { EventCard } from './EventCard.js';
 import { MessageText } from './MessageText.js';
 import { useChatNative, type ChatAudioPlayback, type ChatNativeTheme } from './native-context.js';
@@ -42,6 +47,8 @@ export interface MessageBubbleProps {
     onShowReactors?: (message: ChatMessage) => void;
     onJumpTo: (seq: number) => void;
     onOpenPhoto: (photo: ChatAttachment) => void;
+    /** Opens the screen of a person somebody passed on. Absent, theirs is only drawn. */
+    onOpenPerson?: (userId: UUID) => void;
     onRetry: (clientMessageId: UUID) => void;
     onDiscard: (clientMessageId: UUID) => void;
     /**
@@ -99,50 +106,98 @@ function ReadDot({ state, theme }: Readonly<{ state: ChatReadState; theme: ChatN
     );
 }
 
-/** A voice note to play, in a bubble and in the shared media list. */
+/** The note playing now. Another one starting stops it. */
+let playing: { stop: () => Promise<void> } | null = null;
+
+/**
+ * A voice note to play, in a bubble and in the shared media list. `message` is absent where only the recording is held;
+ * see the web `VoiceNotePlayer` for what `allowVoiceExtras` adds.
+ */
 export function VoiceNote({
     attachment,
     isOwn,
-}: Readonly<{ attachment: ChatAttachment; isOwn: boolean }>): React.JSX.Element {
+    message = null,
+    heard = null,
+}: Readonly<{
+    attachment: ChatAttachment;
+    isOwn: boolean;
+    message?: Nullable<ChatMessage>;
+    heard?: Nullable<string>;
+}>): React.JSX.Element {
     const t = useChatText();
+    const { locale } = useChatContext();
     const { capabilities, theme } = useChatNative();
+    const { speed, cycleSpeed, isUnheard, isRequested, onStarted, onFinished, onRefused } = useVoicePlayback(message);
     const [isPlaying, setIsPlaying] = useState(false);
     const playback = useRef<ChatAudioPlayback | null>(null);
+    const isStarting = useRef(false);
     const bars = downsampleWaveform(attachment.waveform ?? [], 28);
+    const { playAudio } = capabilities;
+    const speedLabel = formatVoiceSpeed(speed, locale);
+
+    const stop = useCallback(async (): Promise<void> => {
+        const current = playback.current;
+        playback.current = null;
+        setIsPlaying(false);
+        await current?.stop();
+    }, []);
 
     useEffect(
         () => (): void => {
             void playback.current?.stop();
+            playback.current = null;
         },
         [],
     );
 
-    const toggle = async (): Promise<void> => {
-        if (capabilities.playAudio === undefined) return;
-        if (playback.current !== null) {
-            await playback.current.stop();
-            playback.current = null;
-            setIsPlaying(false);
+    useEffect(() => {
+        playback.current?.setRate?.(speed);
+    }, [speed]);
 
-            return;
+    const play = useCallback(async (): Promise<void> => {
+        if (playAudio === undefined || playback.current !== null || isStarting.current) return;
+        isStarting.current = true;
+        const mine = { stop };
+        try {
+            if (playing !== null) await playing.stop();
+            playing = mine;
+            playback.current = await playAudio(attachment.url, {
+                rate: speed,
+                onFinish: () => {
+                    if (playing === mine) playing = null;
+                    playback.current = null;
+                    setIsPlaying(false);
+                    onFinished();
+                },
+            });
+            setIsPlaying(true);
+            onStarted();
+        } catch {
+            onRefused();
+        } finally {
+            isStarting.current = false;
         }
-        playback.current = await capabilities.playAudio(attachment.url, {
-            onFinish: () => {
-                playback.current = null;
-                setIsPlaying(false);
-            },
-        });
-        setIsPlaying(true);
-    };
+    }, [playAudio, attachment.url, speed, stop, onStarted, onFinished, onRefused]);
+
+    useEffect(() => {
+        if (!isRequested) return undefined;
+        const timer = setTimeout(() => {
+            void play();
+        }, 0);
+
+        return (): void => {
+            clearTimeout(timer);
+        };
+    }, [isRequested, play]);
 
     return (
         <View style={styles.voice}>
             <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={t(isPlaying ? 'chat.voice.pause' : 'chat.voice.play')}
-                disabled={capabilities.playAudio === undefined}
+                disabled={playAudio === undefined}
                 onPress={() => {
-                    void toggle();
+                    void (playback.current === null ? play() : stop());
                 }}
                 style={[styles.voiceButton, { backgroundColor: isOwn ? theme.color.accent : theme.color.accentSoft }]}
             >
@@ -168,10 +223,49 @@ export function VoiceNote({
                         />
                     ))}
                 </View>
-                <ChatText style={[styles.meta, { color: theme.color.muted }]}>
-                    {formatDuration(attachment.durationMs ?? 0)}
-                </ChatText>
+                <View style={styles.voiceMeta}>
+                    <ChatText style={[styles.meta, { color: theme.color.muted }]}>
+                        {formatDuration(attachment.durationMs ?? 0)}
+                    </ChatText>
+                    {isUnheard && (
+                        <View
+                            accessible
+                            role="img"
+                            accessibilityLabel={t('chat.voice.unheard')}
+                            style={[styles.unheard, { backgroundColor: theme.color.accent }]}
+                        />
+                    )}
+                    {heard !== null && (
+                        <ChatText style={[styles.meta, styles.heard, { color: theme.color.muted }]}>{heard}</ChatText>
+                    )}
+                </View>
             </View>
+            {cycleSpeed !== null && playAudio !== undefined && (
+                <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={t('chat.voice.speed', { speed: speedLabel })}
+                    hitSlop={8}
+                    onPress={() => {
+                        cycleSpeed();
+                    }}
+                    style={[
+                        styles.speed,
+                        speed === 1
+                            ? { borderColor: theme.color.lineStrong }
+                            : { borderColor: theme.color.accent, backgroundColor: theme.color.accent },
+                    ]}
+                >
+                    <ChatText
+                        style={{
+                            color: speed === 1 ? theme.color.inkSoft : theme.color.accentInk,
+                            fontSize: 13,
+                            fontWeight: '600',
+                        }}
+                    >
+                        {speedLabel}
+                    </ChatText>
+                </Pressable>
+            )}
         </View>
     );
 }
@@ -190,12 +284,14 @@ export function MessageBubble({
     onShowReactors,
     onJumpTo,
     onOpenPhoto,
+    onOpenPerson,
     onRetry,
     onDiscard,
     isHighlighted = false,
 }: Readonly<MessageBubbleProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, allowStars, allowReminders, showWhoReacted } = useChatContext();
+    const { translate, locale, timeZone, allowStars, allowReminders, showWhoReacted, allowVoiceExtras } =
+        useChatContext();
     const now = useNow();
     const { theme, capabilities } = useChatNative();
     const message = item.type === 'message' ? item.message : null;
@@ -209,6 +305,7 @@ export function MessageBubble({
     const poll = message?.poll ?? null;
     const event = message?.event ?? null;
     const checklist = message?.checklist ?? null;
+    const contact = contactMessage(message);
     const remindAt = allowReminders ? (message?.remindAt ?? null) : null;
     const readState = readStateOf(item, conversation);
     // A pending message has no kind yet; what it carries says what it is.
@@ -323,7 +420,17 @@ export function MessageBubble({
                         )}
                         {others.map((attachment) =>
                             attachment.kind === ChatAttachmentKind.VOICE ? (
-                                <VoiceNote key={attachment.id} attachment={attachment} isOwn={isOwn} />
+                                <VoiceNote
+                                    key={attachment.id}
+                                    attachment={attachment}
+                                    isOwn={isOwn}
+                                    message={message}
+                                    heard={
+                                        allowVoiceExtras && message !== null
+                                            ? heardText(message, conversation, translate)
+                                            : null
+                                    }
+                                />
                             ) : (
                                 <Pressable
                                     key={attachment.id}
@@ -355,13 +462,19 @@ export function MessageBubble({
                         {message !== null && checklist !== null && (
                             <ChecklistCard message={{ ...message, checklist }} />
                         )}
-                        {body !== null && body.length > 0 && poll === null && event === null && checklist === null && (
-                            <MessageText
-                                text={body}
-                                mentions={message?.mentions ?? pending?.mentions ?? []}
-                                style={styles.body}
-                            />
-                        )}
+                        {contact !== null && <ContactCard message={contact} onOpenPerson={onOpenPerson} />}
+                        {body !== null &&
+                            body.length > 0 &&
+                            poll === null &&
+                            event === null &&
+                            checklist === null &&
+                            contact === null && (
+                                <MessageText
+                                    text={body}
+                                    mentions={message?.mentions ?? pending?.mentions ?? []}
+                                    style={styles.body}
+                                />
+                            )}
                     </>
                 )}
                 <View style={styles.metaRow}>
@@ -459,6 +572,18 @@ export function MessageBubble({
 }
 
 const styles = StyleSheet.create({
+    voiceMeta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
+    unheard: { width: 8, height: 8, borderRadius: 4 },
+    heard: { flexShrink: 1 },
+    speed: {
+        minWidth: 42,
+        height: 28,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderWidth: 1,
+        borderRadius: 14,
+        paddingHorizontal: 7,
+    },
     column: { maxWidth: '85%', gap: 2 },
     own: { alignSelf: 'flex-end', alignItems: 'flex-end' },
     other: { alignSelf: 'flex-start', alignItems: 'flex-start' },

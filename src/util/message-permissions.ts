@@ -36,7 +36,7 @@ export interface ChatMessagePermissions {
     /** A group's owners and admins, anybody who may send elsewhere (`canPinMessages`); never a notice. */
     canPin: boolean;
     /**
-     * Something somebody wrote (never a notice, a poll, an event or a list), in a one-to-one or group conversation people made: a
+     * Something somebody wrote (never a notice, a poll, an event, a list or a person passed on), in a one-to-one or group conversation people made: a
      * product's conversation is the product's. `chat-api` refuses the rest with `not-in-this-conversation`.
      */
     canForward: boolean;
@@ -52,6 +52,13 @@ const FORWARDABLE_KINDS: ReadonlySet<ChatMessageKind> = new Set([
     ChatMessageKind.PHOTO,
     ChatMessageKind.FILE,
     ChatMessageKind.VOICE,
+]);
+
+/** What only names itself in words: its votes, its items or its person are the message, and do not copy. */
+const UNCOPIED_KINDS: ReadonlySet<ChatMessageKind> = new Set([
+    ChatMessageKind.POLL,
+    ChatMessageKind.CHECKLIST,
+    ChatMessageKind.CONTACT,
 ]);
 
 /**
@@ -98,8 +105,7 @@ export function messagePermissions(
         canReply: isLive && conversation.canSend,
         // A group only its admins write in still takes everybody's reactions.
         canReact: isLive && (conversation.canSend || conversation.refusal === ChatRefusal.ADMINS_ONLY),
-        canCopy:
-            isLive && hasText && message.kind !== ChatMessageKind.POLL && message.kind !== ChatMessageKind.CHECKLIST,
+        canCopy: isLive && hasText && !UNCOPIED_KINDS.has(message.kind),
         canEdit:
             isLive &&
             message.isOwn &&

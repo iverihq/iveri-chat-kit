@@ -19,6 +19,7 @@ import {
 import { ChatText } from './ChatText.js';
 import { DateTimeSteps } from './DateTimeSteps.js';
 import { useChatNative } from './native-context.js';
+import { SheetAction } from './Sheet.js';
 
 export type ScheduleSheetProps = {
     conversationId: UUID;
@@ -159,25 +160,15 @@ export function ScheduleSheet(props: Readonly<ScheduleSheetProps>): React.JSX.El
                         </ChatText>
                     )}
                     <View style={styles.actions}>
-                        <Pressable accessibilityRole="button" onPress={onClose} style={styles.button}>
-                            <ChatText style={{ color: c.ink, fontSize: 16 }}>{t('chat.common.cancel')}</ChatText>
-                        </Pressable>
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityState={{ disabled: isPending || isEmpty }}
+                        <SheetAction label={t('chat.common.cancel')} onPress={onClose} />
+                        <SheetAction
+                            label={t(editing === undefined ? 'chat.schedule.confirm' : 'chat.common.save')}
+                            tone="primary"
                             disabled={isPending || isEmpty}
                             onPress={() => {
                                 void submit();
                             }}
-                            style={[
-                                styles.button,
-                                { backgroundColor: c.accent, opacity: isPending || isEmpty ? 0.5 : 1 },
-                            ]}
-                        >
-                            <ChatText style={{ color: c.accentInk, fontSize: 16, fontWeight: '600' }}>
-                                {t(editing === undefined ? 'chat.schedule.confirm' : 'chat.common.save')}
-                            </ChatText>
-                        </Pressable>
+                        />
                     </View>
                 </ScrollView>
             </View>
@@ -204,5 +195,4 @@ const styles = StyleSheet.create({
     },
     preset: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, gap: 2 },
     actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingTop: 6 },
-    button: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: 10 },
 });

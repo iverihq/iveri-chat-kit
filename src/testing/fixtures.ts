@@ -14,6 +14,7 @@ import type {
     ChatEvent,
     ChatMessage,
     ChatParticipant,
+    ChatPersonCard,
     ChatReminder,
     ChatScheduledMessage,
     ChatSharedMediaItem,
@@ -219,6 +220,59 @@ export function checklistMessage(
             ...checklist,
         },
     };
+}
+
+export function personCard(overrides: Partial<ChatPersonCard> = {}): ChatPersonCard {
+    return {
+        userId: GIORGI,
+        externalId: null,
+        displayName: 'Giorgi Maisuradze',
+        handle: 'giorgi',
+        avatar: null,
+        lastActiveAt: null,
+        isErased: false,
+        ...overrides,
+    };
+}
+
+/** Giorgi, passed on by Nino. */
+export function contactMessage(
+    person: ChatPersonCard | null = personCard(),
+    overrides: Partial<ChatMessage> = {},
+): ChatMessage {
+    return message({
+        kind: ChatMessageKind.CONTACT,
+        body: 'Giorgi Maisuradze',
+        contact: { person },
+        ...overrides,
+    });
+}
+
+/** A voice note from Nino that I have not listened to. */
+export function voiceMessage(overrides: Partial<ChatMessage> = {}): ChatMessage {
+    const seq = overrides.seq ?? 1;
+
+    return message({
+        kind: ChatMessageKind.VOICE,
+        body: null,
+        attachments: [
+            {
+                id: uuid(),
+                kind: ChatAttachmentKind.VOICE,
+                url: `http://media.test/note-${seq}.m4a`,
+                thumbnailUrl: null,
+                fileName: 'voice.m4a',
+                contentType: 'audio/mp4',
+                sizeBytes: 24_000,
+                width: null,
+                height: null,
+                durationMs: 8_000,
+                waveform: [10, 60, 30],
+            },
+        ],
+        voice: { isHeard: false },
+        ...overrides,
+    });
 }
 
 export function checklistItem(overrides: Partial<ChatChecklistItem> = {}): ChatChecklistItem {

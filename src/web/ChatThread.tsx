@@ -30,6 +30,7 @@ import { ChatThemeScope } from './ChatThemeScope.js';
 import { JoinRequestBar } from './JoinRequests.js';
 import { Lightbox } from './Lightbox.js';
 import { MessageList } from './MessageList.js';
+import { PersonDialog } from './PersonDialog.js';
 import { PinnedBar } from './PinnedBar.js';
 import { ReportDialog, type ReportTarget } from './ReportDialog.js';
 import { ScheduledBar } from './ScheduledMessages.js';
@@ -55,6 +56,11 @@ export interface ChatThreadProps {
     onOpenDetails?: () => void;
     /** After leaving or deleting for me, so the app moves away from a conversation that is gone. */
     onGone?: () => void;
+    /**
+     * Goes to another conversation: from the card of a person somebody passed on. Absent, such a person is drawn and does
+     * not open.
+     */
+    onOpenConversation?: (conversationId: UUID) => void;
     /** A message to open at, highlighted: a search hit. Older pages are loaded until it is found. */
     focusSeq?: number;
     /**
@@ -89,6 +95,7 @@ function ChatThreadView({
     allowPolls,
     onOpenDetails,
     onGone,
+    onOpenConversation,
     focusSeq,
     focusKey,
     showHeader = true,
@@ -111,6 +118,7 @@ function ChatThreadView({
 
     const [mode, setMode] = useState<Nullable<ComposerMode>>(null);
     const [reporting, setReporting] = useState<Nullable<ReportTarget>>(null);
+    const [openPersonId, setOpenPersonId] = useState<Nullable<UUID>>(null);
     const [lightbox, setLightbox] =
         useState<Nullable<{ photos: ChatAttachment[]; index: number; senderName: string }>>(null);
     const [highlightedSeq, setHighlightedSeq] = useState<Nullable<number>>(null);
@@ -319,6 +327,7 @@ function ChatThreadView({
                     onOpenPhoto={(photos, index, senderName) => {
                         setLightbox({ photos, index, senderName });
                     }}
+                    onOpenPerson={onOpenConversation === undefined ? undefined : setOpenPersonId}
                     onRetry={(clientMessageId) => {
                         void sender.retry(clientMessageId);
                     }}
@@ -359,6 +368,18 @@ function ChatThreadView({
                     target={reporting}
                     onClose={() => {
                         setReporting(null);
+                    }}
+                />
+            )}
+            {openPersonId !== null && onOpenConversation !== undefined && (
+                <PersonDialog
+                    userId={openPersonId}
+                    onOpenConversation={(id) => {
+                        setOpenPersonId(null);
+                        onOpenConversation(id);
+                    }}
+                    onClose={() => {
+                        setOpenPersonId(null);
                     }}
                 />
             )}

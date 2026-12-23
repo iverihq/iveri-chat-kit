@@ -108,6 +108,7 @@ function kindLabel(kind: ChatMessageKind, t: ChatTranslate): Nullable<string> {
     if (kind === ChatMessageKind.POLL) return t('chat.preview.poll-label');
     if (kind === ChatMessageKind.EVENT) return t('chat.event.label');
     if (kind === ChatMessageKind.CHECKLIST) return t('chat.checklist.label');
+    if (kind === ChatMessageKind.CONTACT) return t('chat.contact.label');
 
     return null;
 }
@@ -118,6 +119,8 @@ function withKind(kind: ChatMessageKind, text: string, t: ChatTranslate): string
     if (kind === ChatMessageKind.POLL) return t('chat.preview.poll', { question: text });
 
     if (kind === ChatMessageKind.EVENT) return t('chat.preview.event', { title: text });
+
+    if (kind === ChatMessageKind.CONTACT) return t('chat.preview.contact', { name: text });
 
     return kind === ChatMessageKind.CHECKLIST ? t('chat.preview.checklist', { title: text }) : text;
 }

@@ -1,5 +1,6 @@
+import type { Nullable } from '@iveri/contracts';
 import { ChatAttachmentKind } from '@iveri/contracts/chat';
-import type { ChatAttachment } from '@iveri/contracts/chat';
+import type { ChatAttachment, ChatMessage } from '@iveri/contracts/chat';
 
 import { useChatContext, useChatText } from '../provider/index.js';
 import { formatByteSize } from '../util/index.js';
@@ -16,6 +17,10 @@ export interface MessageAttachmentsProps {
     senderName: string;
     isOwn: boolean;
     onOpenPhoto: (photos: ChatAttachment[], index: number) => void;
+    /** The message they came in; null while it is being sent. */
+    message?: Nullable<ChatMessage>;
+    /** Who has listened to my voice note, in words. */
+    heard?: Nullable<string>;
     /** A photo finished loading and the list may need to stay pinned to the bottom. */
     onMediaLoad?: () => void;
 }
@@ -29,6 +34,8 @@ export function MessageAttachments({
     senderName,
     isOwn,
     onOpenPhoto,
+    message = null,
+    heard = null,
     onMediaLoad,
 }: Readonly<MessageAttachmentsProps>): React.JSX.Element {
     const t = useChatText();
@@ -127,7 +134,7 @@ export function MessageAttachments({
                 </a>
             ))}
             {voices.map((voice) => (
-                <VoiceNotePlayer key={voice.id} attachment={voice} isOwn={isOwn} />
+                <VoiceNotePlayer key={voice.id} attachment={voice} isOwn={isOwn} message={message} heard={heard} />
             ))}
         </div>
     );

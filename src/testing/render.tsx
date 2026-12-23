@@ -43,6 +43,8 @@ export function createHarness(
         allowStatusLine?: boolean;
         allowChecklists?: boolean;
         allowReminders?: boolean;
+        allowContacts?: boolean;
+        allowVoiceExtras?: boolean;
     } = {},
 ): TestHarness {
     const stub = createFetchStub();
@@ -80,6 +82,8 @@ export function createHarness(
                 allowStatusLine={options.allowStatusLine}
                 allowChecklists={options.allowChecklists}
                 allowReminders={options.allowReminders}
+                allowContacts={options.allowContacts}
+                allowVoiceExtras={options.allowVoiceExtras}
                 {...(options.currentUserId === 'omit' ? {} : { currentUserId: options.currentUserId ?? ME })}
             >
                 {children}

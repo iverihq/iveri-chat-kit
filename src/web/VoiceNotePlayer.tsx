@@ -1,8 +1,10 @@
-import type { ChatAttachment } from '@iveri/contracts/chat';
-import { useEffect, useRef, useState } from 'react';
+import type { Nullable } from '@iveri/contracts';
+import type { ChatAttachment, ChatMessage } from '@iveri/contracts/chat';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { useChatText } from '../provider/index.js';
-import { downsampleWaveform, formatDuration } from '../util/index.js';
+import { useChatContext, useChatText } from '../provider/index.js';
+import { useVoicePlayback } from '../query/index.js';
+import { downsampleWaveform, formatDuration, formatVoiceSpeed } from '../util/index.js';
 
 import { PauseIcon, PlayIcon } from './icons.js';
 import { cn, FOCUS_RING, ROW_TEXT_WIDTH } from './style.js';
@@ -15,6 +17,10 @@ let playing: HTMLAudioElement | null = null;
 export interface VoiceNotePlayerProps {
     attachment: ChatAttachment;
     isOwn: boolean;
+    /** The message it came in, for telling its author it was heard and for what plays next. */
+    message?: Nullable<ChatMessage>;
+    /** Who has listened to mine, in words. */
+    heard?: Nullable<string>;
 }
 
 /**
@@ -23,9 +29,20 @@ export interface VoiceNotePlayerProps {
  * The slider is a real `<input type="range">` laid over the waveform, so it is reachable by keyboard and
  * announced with the position in words; the bars beneath it are decoration. The audio loads only when
  * played (`preload="none"`), because a long conversation is full of notes nobody will play again.
+ *
+ * With `allowVoiceExtras` it also has a speed every voice note shares, a dot until I have listened, and starts by itself
+ * when the one before it ends (`useVoicePlayback`).
  */
-export function VoiceNotePlayer({ attachment, isOwn }: Readonly<VoiceNotePlayerProps>): React.JSX.Element {
+export function VoiceNotePlayer({
+    attachment,
+    isOwn,
+    message = null,
+    heard = null,
+}: Readonly<VoiceNotePlayerProps>): React.JSX.Element {
     const t = useChatText();
+    const { locale } = useChatContext();
+    const playback = useVoicePlayback(message);
+    const { speed, cycleSpeed, isRequested, onRefused } = playback;
     const audio = useRef<HTMLAudioElement>(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [position, setPosition] = useState(0);
@@ -42,18 +59,32 @@ export function VoiceNotePlayer({ attachment, isOwn }: Readonly<VoiceNotePlayerP
         };
     }, []);
 
-    const toggle = (): void => {
+    // Loading a sound puts its rate back to the default one, so both are set.
+    useEffect(() => {
+        if (audio.current === null) return;
+        audio.current.defaultPlaybackRate = speed;
+        audio.current.playbackRate = speed;
+    }, [speed]);
+
+    const play = useCallback(async (): Promise<void> => {
         const node = audio.current;
         if (node === null) return;
-        if (node.paused) {
-            if (playing !== null && playing !== node) playing.pause();
-            playing = node;
-            void node.play().catch(() => {
-                setIsPlaying(false);
-            });
-        } else {
-            node.pause();
+        if (playing !== null && playing !== node) playing.pause();
+        playing = node;
+        try {
+            await node.play();
+        } catch {
+            onRefused();
         }
+    }, [onRefused]);
+
+    useEffect(() => {
+        if (isRequested) void play();
+    }, [isRequested, play]);
+
+    const toggle = (): void => {
+        if (audio.current?.paused === false) audio.current.pause();
+        else void play();
     };
 
     return (
@@ -64,13 +95,18 @@ export function VoiceNotePlayer({ attachment, isOwn }: Readonly<VoiceNotePlayerP
                 preload="none"
                 onPlay={() => {
                     setIsPlaying(true);
+                    playback.onStarted();
                 }}
                 onPause={() => {
+                    setIsPlaying(false);
+                }}
+                onError={() => {
                     setIsPlaying(false);
                 }}
                 onEnded={() => {
                     setIsPlaying(false);
                     setPosition(0);
+                    playback.onFinished();
                 }}
                 onTimeUpdate={(event) => {
                     setPosition(event.currentTarget.currentTime * 1000);
@@ -121,10 +157,38 @@ export function VoiceNotePlayer({ attachment, isOwn }: Readonly<VoiceNotePlayerP
                         className={cn('absolute inset-0 h-full w-full cursor-pointer opacity-0', FOCUS_RING)}
                     />
                 </div>
-                <span className="text-2xs text-chat-muted tabular-nums">
-                    {formatDuration(isPlaying || position > 0 ? position : durationMs)}
+                <span className="flex flex-wrap items-center gap-x-1.5 text-2xs text-chat-muted">
+                    <span className="tabular-nums">
+                        {formatDuration(isPlaying || position > 0 ? position : durationMs)}
+                    </span>
+                    {playback.isUnheard && (
+                        <span
+                            role="img"
+                            aria-label={t('chat.voice.unheard')}
+                            title={t('chat.voice.unheard')}
+                            className="h-2 w-2 shrink-0 rounded-full bg-chat-accent"
+                        />
+                    )}
+                    {heard !== null && <span className="min-w-0 break-words">{heard}</span>}
                 </span>
             </div>
+            {cycleSpeed !== null && (
+                <button
+                    type="button"
+                    onClick={cycleSpeed}
+                    aria-label={t('chat.voice.speed', { speed: formatVoiceSpeed(speed, locale) })}
+                    title={t('chat.voice.speed', { speed: formatVoiceSpeed(speed, locale) })}
+                    className={cn(
+                        'h-7 min-w-11 shrink-0 rounded-full border px-2 text-caption font-semibold tabular-nums transition-colors duration-fast',
+                        speed === 1
+                            ? 'border-chat-line-strong text-chat-ink-soft hover:bg-chat-raised'
+                            : 'border-chat-accent bg-chat-accent text-chat-accent-ink hover:bg-chat-accent-hover',
+                        FOCUS_RING,
+                    )}
+                >
+                    {formatVoiceSpeed(speed, locale)}
+                </button>
+            )}
         </div>
     );
 }

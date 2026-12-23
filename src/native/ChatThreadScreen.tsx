@@ -100,6 +100,8 @@ export interface ChatThreadScreenProps {
     showHeader?: boolean;
     /** Opens the conversation's details (members, settings), drawn by the app as its own screen. */
     onOpenDetails?: () => void;
+    /** Opens the app's own screen of a person somebody passed on. Absent, such a person is drawn and does not open. */
+    onOpenPerson?: (userId: UUID) => void;
     /** Whether a group's composer offers a poll. Off by default: `chat-api` takes polls only in Baasi's groups. */
     allowPolls?: boolean;
     /** A message to open the conversation at: a starred message, a search hit, a shared photograph. */
@@ -128,6 +130,7 @@ export function ChatThreadScreen({
     backLabel,
     showHeader = true,
     onOpenDetails,
+    onOpenPerson,
     allowPolls = false,
     focusSeq,
     focusKey,
@@ -407,6 +410,7 @@ export function ChatThreadScreen({
                         onJumpTo={(seq) => {
                             void jumpTo(seq);
                         }}
+                        onOpenPerson={onOpenPerson}
                         onOpenPhoto={(photo) => {
                             setSheet({ type: 'photo', photo });
                         }}

@@ -48,6 +48,7 @@ import {
     AttachIcon,
     CheckIcon,
     ChecklistIcon,
+    ContactIcon,
     ClockIcon,
     CloseIcon,
     EditIcon,
@@ -61,6 +62,7 @@ import {
     TrashIcon,
 } from './icons.js';
 import { MentionPicker } from './MentionPicker.js';
+import { PersonPicker } from './PersonPicker.js';
 import { ScheduleDialog } from './ScheduleDialog.js';
 import { cn, FOCUS_RING, ICON_BUTTON, PRIMARY_BUTTON } from './style.js';
 import { useVoiceRecorder } from './use-voice-recorder.js';
@@ -111,7 +113,8 @@ export function ChatComposer({
     allowPolls = false,
 }: Readonly<ChatComposerProps>): React.JSX.Element {
     const t = useChatText();
-    const { client, translate, locale, allowScheduledMessages, allowEvents, allowChecklists } = useChatContext();
+    const { client, translate, locale, allowScheduledMessages, allowEvents, allowChecklists, allowContacts } =
+        useChatContext();
     const sender = useSendMessage(conversation.id);
     const edit = useEditMessage(conversation.id);
     const typing = useTyping(conversation.id);
@@ -132,10 +135,12 @@ export function ChatComposer({
     const [isWritingPoll, setIsWritingPoll] = useState(false);
     const [isWritingEvent, setIsWritingEvent] = useState(false);
     const [isWritingChecklist, setIsWritingChecklist] = useState(false);
+    const [isChoosingContact, setIsChoosingContact] = useState(false);
     const [isScheduling, setIsScheduling] = useState(false);
     const offersPoll = allowPolls && conversation.kind === ChatConversationKind.GROUP;
     const offersEvent = allowEvents && conversation.kind === ChatConversationKind.GROUP;
     const offersChecklist = allowChecklists && isForwardable(conversation);
+    const offersContact = allowContacts && isForwardable(conversation);
     const [seenModeKey, setSeenModeKey] = useState(modeKeyOf(mode));
     const field = useRef<HTMLTextAreaElement>(null);
     const photoInput = useRef<HTMLInputElement>(null);
@@ -574,73 +579,86 @@ export function ChatComposer({
             )}
 
             <div className="flex items-end gap-1.5">
-                {!isEditing && (attachmentKinds.length > 0 || offersPoll || offersEvent || offersChecklist) && (
-                    <ChatMenu
-                        label={t('chat.composer.attach')}
-                        icon={<AttachIcon />}
-                        align="start"
-                        placement="above"
-                        triggerClassName="h-11 w-11"
-                        items={[
-                            ...(attachmentKinds.includes(ChatAttachmentKind.PHOTO)
-                                ? [
-                                      {
-                                          key: 'photo',
-                                          label: t('chat.composer.attach-photo'),
-                                          icon: <PhotoIcon />,
-                                          onSelect: (): void => photoInput.current?.click(),
-                                      },
-                                  ]
-                                : []),
-                            ...(attachmentKinds.includes(ChatAttachmentKind.FILE)
-                                ? [
-                                      {
-                                          key: 'file',
-                                          label: t('chat.composer.attach-file'),
-                                          icon: <FileIcon />,
-                                          onSelect: (): void => fileInput.current?.click(),
-                                      },
-                                  ]
-                                : []),
-                            ...(offersPoll
-                                ? [
-                                      {
-                                          key: 'poll',
-                                          label: t('chat.composer.attach-poll'),
-                                          icon: <PollIcon />,
-                                          onSelect: (): void => {
-                                              setIsWritingPoll(true);
+                {!isEditing &&
+                    (attachmentKinds.length > 0 || offersPoll || offersEvent || offersChecklist || offersContact) && (
+                        <ChatMenu
+                            label={t('chat.composer.attach')}
+                            icon={<AttachIcon />}
+                            align="start"
+                            placement="above"
+                            triggerClassName="h-11 w-11"
+                            items={[
+                                ...(attachmentKinds.includes(ChatAttachmentKind.PHOTO)
+                                    ? [
+                                          {
+                                              key: 'photo',
+                                              label: t('chat.composer.attach-photo'),
+                                              icon: <PhotoIcon />,
+                                              onSelect: (): void => photoInput.current?.click(),
                                           },
-                                      },
-                                  ]
-                                : []),
-                            ...(offersEvent
-                                ? [
-                                      {
-                                          key: 'event',
-                                          label: t('chat.composer.attach-event'),
-                                          icon: <EventIcon />,
-                                          onSelect: (): void => {
-                                              setIsWritingEvent(true);
+                                      ]
+                                    : []),
+                                ...(attachmentKinds.includes(ChatAttachmentKind.FILE)
+                                    ? [
+                                          {
+                                              key: 'file',
+                                              label: t('chat.composer.attach-file'),
+                                              icon: <FileIcon />,
+                                              onSelect: (): void => fileInput.current?.click(),
                                           },
-                                      },
-                                  ]
-                                : []),
-                            ...(offersChecklist
-                                ? [
-                                      {
-                                          key: 'checklist',
-                                          label: t('chat.composer.attach-checklist'),
-                                          icon: <ChecklistIcon />,
-                                          onSelect: (): void => {
-                                              setIsWritingChecklist(true);
+                                      ]
+                                    : []),
+                                ...(offersPoll
+                                    ? [
+                                          {
+                                              key: 'poll',
+                                              label: t('chat.composer.attach-poll'),
+                                              icon: <PollIcon />,
+                                              onSelect: (): void => {
+                                                  setIsWritingPoll(true);
+                                              },
                                           },
-                                      },
-                                  ]
-                                : []),
-                        ]}
-                    />
-                )}
+                                      ]
+                                    : []),
+                                ...(offersEvent
+                                    ? [
+                                          {
+                                              key: 'event',
+                                              label: t('chat.composer.attach-event'),
+                                              icon: <EventIcon />,
+                                              onSelect: (): void => {
+                                                  setIsWritingEvent(true);
+                                              },
+                                          },
+                                      ]
+                                    : []),
+                                ...(offersChecklist
+                                    ? [
+                                          {
+                                              key: 'checklist',
+                                              label: t('chat.composer.attach-checklist'),
+                                              icon: <ChecklistIcon />,
+                                              onSelect: (): void => {
+                                                  setIsWritingChecklist(true);
+                                              },
+                                          },
+                                      ]
+                                    : []),
+                                ...(offersContact
+                                    ? [
+                                          {
+                                              key: 'contact',
+                                              label: t('chat.composer.attach-contact'),
+                                              icon: <ContactIcon />,
+                                              onSelect: (): void => {
+                                                  setIsChoosingContact(true);
+                                              },
+                                          },
+                                      ]
+                                    : []),
+                            ]}
+                        />
+                    )}
                 <div className="flex min-w-0 flex-1 items-end rounded-chat-panel border border-chat-line bg-chat-canvas transition-colors duration-fast focus-within:border-chat-accent focus-within:bg-chat-surface hover:border-chat-line-strong">
                     <textarea
                         ref={field}
@@ -793,6 +811,18 @@ export function ChatComposer({
                     conversationId={conversation.id}
                     onClose={() => {
                         setIsWritingChecklist(false);
+                    }}
+                />
+            )}
+            {isChoosingContact && (
+                <PersonPicker
+                    mode="contact"
+                    conversationId={conversation.id}
+                    onDone={() => {
+                        setIsChoosingContact(false);
+                    }}
+                    onClose={() => {
+                        setIsChoosingContact(false);
                     }}
                 />
             )}

@@ -12,6 +12,7 @@ import type {
     ChatCallHistoryQuery,
     ChatCallJoin,
     ChatChecklistList,
+    ChatCommonGroupList,
     ChatContact,
     ChatConversation,
     ChatConversationSummary,
@@ -212,6 +213,8 @@ export interface ChatClient {
 
     searchPeople(query: string, options?: ChatRequestOptions): Promise<ChatPersonCard[]>;
     getPerson(userId: UUID, options?: ChatRequestOptions): Promise<ChatPersonCard>;
+    /** The groups we are both in, by name. Network only. */
+    listCommonGroups(userId: UUID, options?: ChatRequestOptions): Promise<ChatCommonGroupList>;
     listContacts(options?: ChatRequestOptions): Promise<ChatContact[]>;
     addContact(body: AddChatContactRequest): Promise<ChatContact>;
     removeContact(userId: UUID): Promise<void>;
@@ -305,6 +308,8 @@ export interface ChatClient {
     forwardMessage(messageId: UUID, body: ForwardChatMessageRequest): Promise<ForwardChatMessageResult>;
     /** Several messages of one conversation into this one, in the order they were said: all of them or none. */
     forwardMessages(conversationId: UUID, body: ForwardChatMessagesRequest): Promise<ForwardChatMessagesResult>;
+    /** Says I listened to somebody's voice note. Saying it again changes nothing. */
+    hearVoiceNote(messageId: UUID): Promise<ChatMessage>;
     /** Replaces my vote in a poll; an empty list takes it back. */
     votePoll(messageId: UUID, body: VoteChatPollRequest): Promise<ChatMessage>;
     /** Its author, or a group's owners and admins. */

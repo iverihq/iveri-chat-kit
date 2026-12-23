@@ -41,6 +41,7 @@ import {
     NINO,
     ownMessage,
     participant,
+    personCard,
     scheduledMessage,
 } from './fixtures.js';
 
@@ -95,6 +96,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
     const INVITED = 'aaaaaaaa-aaaa-4aaa-8aaa-000000000005' as UUID;
     const nino = { userId: NINO, displayName: copy.nino, avatar: null, isErased: false };
     const giorgi = { userId: GIORGI, displayName: copy.giorgi, avatar: null, isErased: false };
+    const contact = personCard({ displayName: copy.giorgi, bio: copy.lines[1], lastActiveAt: at(20) });
 
     const directMessages: ChatMessage[] = [
         message({ seq: 1, conversationId: DIRECT, sender: nino, body: copy.lines[0], sentAt: at(60 * 26) }),
@@ -138,6 +140,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
             conversationId: DIRECT,
             sender: nino,
             kind: ChatMessageKind.VOICE,
+            voice: { isHeard: false },
             body: null,
             sentAt: at(6),
             attachments: [
@@ -738,6 +741,9 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                               ),
                           },
                       }),
+                ...(body.contactUserId === undefined
+                    ? {}
+                    : { kind: ChatMessageKind.CONTACT, body: copy.giorgi, contact: { person: contact } }),
                 ...(body.event === undefined
                     ? {}
                     : {
@@ -810,6 +816,22 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
         tickChecklistItem: (id, itemId) => tick(id, itemId, true),
         untickChecklistItem: (id, itemId) => tick(id, itemId, false),
         removeChecklistItem: (id, itemId) => changeItems(id, (current) => current.filter((item) => item.id !== itemId)),
+        hearVoiceNote: (id) =>
+            changeMessage(id, ({ voice }) =>
+                voice === undefined || voice === null ? {} : { voice: { ...voice, isHeard: true } },
+            ),
+        listCommonGroups: () =>
+            ok({
+                groups: conversations
+                    .filter((held) => held.kind === ChatConversationKind.GROUP)
+                    .map((held) => ({
+                        conversationId: held.id,
+                        title: held.title,
+                        avatar: held.avatar,
+                        memberCount: held.memberCount,
+                    })),
+            }),
+        getPerson: () => ok(contact),
         setReminder: (id, { remindAt }) => changeMessage(id, () => ({ remindAt })),
         removeReminder: (id) => changeMessage(id, () => ({ remindAt: null })),
         listReminders: () =>
@@ -851,8 +873,8 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
         markRead: () => ok(undefined),
         typing: () => ok({ accepted: true }),
         searchMessages: () => ok([]),
-        searchPeople: () => ok([]),
-        listContacts: () => ok([]),
+        searchPeople: () => ok([contact]),
+        listContacts: () => ok([{ person: contact, addedAt: now.toISOString() }]),
         listBlocks: () => ok([]),
     } as Partial<ChatClient> as ChatClient;
 }

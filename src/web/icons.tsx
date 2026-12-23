@@ -327,6 +327,26 @@ export function PersonAddIcon(props: IconProps): React.JSX.Element {
     );
 }
 
+export function PersonRemoveIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <circle cx="8" cy="7" r="3" />
+            <path d="M2.5 16a5.5 5.5 0 0 1 9.5-3.8M12.5 13.5h5" />
+        </Glyph>
+    );
+}
+
+/** A card with a face on it: a person passed on. */
+export function ContactIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <rect x="2.8" y="4" width="14.4" height="12" rx="2" />
+            <circle cx="7.4" cy="8.7" r="1.7" />
+            <path d="M4.9 13.2a2.6 2.6 0 0 1 5 0M12.2 8.4h2.6M12.2 11.4h2.6" />
+        </Glyph>
+    );
+}
+
 export function DownloadIcon(props: IconProps): React.JSX.Element {
     return (
         <Glyph {...props}>
