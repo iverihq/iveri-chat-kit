@@ -185,7 +185,7 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                     }),
                 ),
             },
-            { seq: 7, conversationId: DIRECT, sender: nino, body: copy.list[0], sentAt: at(8) },
+            { seq: 9, conversationId: DIRECT, sender: nino, body: copy.list[0], sentAt: at(3) },
         ),
     ];
 
