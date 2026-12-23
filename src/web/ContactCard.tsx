@@ -44,7 +44,11 @@ export function ContactCard({ message, onOpenPerson }: Readonly<ContactCardProps
     );
 
     if (person === null || onOpenPerson === undefined) {
-        return <div className={cn('flex items-center gap-3 py-1', CARD_WIDTH)}>{card}</div>;
+        return (
+            <div className={cn('py-1', CARD_WIDTH)}>
+                <div className="flex items-center gap-3 py-1">{card}</div>
+            </div>
+        );
     }
 
     return (

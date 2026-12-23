@@ -10,6 +10,8 @@ export interface ConfirmDialogProps {
     title: string;
     body: string;
     confirmLabel: string;
+    /** Where "Cancel" would read like the thing being confirmed, as when an event is called off. */
+    dismissLabel?: string;
     tone?: 'danger' | 'default';
     onConfirm: () => Promise<void>;
     onClose: () => void;
@@ -20,6 +22,7 @@ export function ConfirmDialog({
     title,
     body,
     confirmLabel,
+    dismissLabel,
     tone = 'danger',
     onConfirm,
     onClose,
@@ -49,7 +52,7 @@ export function ConfirmDialog({
             footer={
                 <>
                     <button type="button" className={QUIET_BUTTON} onClick={onClose}>
-                        {t('chat.common.cancel')}
+                        {dismissLabel ?? t('chat.common.cancel')}
                     </button>
                     <button
                         type="button"

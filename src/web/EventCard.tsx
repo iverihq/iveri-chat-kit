@@ -165,6 +165,7 @@ export function EventCard({ message }: Readonly<EventCardProps>): React.JSX.Elem
                     title={t('chat.event.cancel-title')}
                     body={t('chat.event.cancel-body')}
                     confirmLabel={t('chat.event.cancel')}
+                    dismissLabel={t('chat.event.keep')}
                     onConfirm={async () => {
                         await cancel.mutateAsync(message.id);
                     }}

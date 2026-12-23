@@ -142,7 +142,7 @@ export function EventCard({ message }: Readonly<NativeEventCardProps>): React.JS
                             },
                             c.critical,
                         )}
-                        {link(t('chat.common.cancel'), close)}
+                        {link(t('chat.event.keep'), close)}
                     </View>
                 </View>
             )}

@@ -148,6 +148,8 @@ describe('an event in a thread', () => {
         await userEvent.click(screen.getByRole('button', { name: 'chat.event.cancel' }));
         const cancelled = (): boolean => harness.stub.requests.some((request) => request.path.endsWith('/cancel'));
         expect(cancelled()).toBe(false);
+        expect(within(screen.getByRole('dialog')).getByRole('button', { name: 'chat.event.keep' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'chat.common.cancel' })).not.toBeInTheDocument();
         await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'chat.event.cancel' }));
         await waitFor(() => {
             expect(cancelled()).toBe(true);

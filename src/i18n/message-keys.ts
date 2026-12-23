@@ -525,6 +525,7 @@ const INTERFACE_KEYS = [
     'chat.event.cancel',
     'chat.event.cancel-title',
     'chat.event.cancel-body',
+    'chat.event.keep',
     'chat.event.reminder-set',
     'chat.event.show',
     'chat.event.create.title',
