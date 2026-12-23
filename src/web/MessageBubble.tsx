@@ -7,9 +7,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { ChatDeleteScope } from '../client/index.js';
 import { useChatContext, useChatText } from '../provider/index.js';
 import {
+    contactMessage,
     describeError,
     formatMessageTime,
     formatScheduledTime,
+    heardText,
     isSelectable,
     messageExcerpt,
     messagePermissions,
@@ -21,6 +23,7 @@ import {
 } from '../util/index.js';
 
 import { ChecklistCard } from './ChecklistCard.js';
+import { ContactCard } from './ContactCard.js';
 import { EventCard } from './EventCard.js';
 import { BellIcon, BlockIcon, CheckIcon, ForwardMessageIcon, StarFilledIcon } from './icons.js';
 import { MessageActions } from './MessageActions.js';
@@ -90,6 +93,8 @@ export interface MessageBubbleProps {
     onDelete: (messageId: UUID, scope: ChatDeleteScope) => Promise<void>;
     onJumpTo: (seq: number) => void;
     onOpenPhoto: (photos: ChatAttachment[], index: number) => void;
+    /** Opens the card of a person somebody passed on. */
+    onOpenPerson?: (userId: UUID) => void;
     onRetry: (clientMessageId: UUID) => void;
     onDiscard: (clientMessageId: UUID) => void;
     onMediaLoad?: () => void;
@@ -211,6 +216,7 @@ export function MessageBubble({
     onDelete,
     onJumpTo,
     onOpenPhoto,
+    onOpenPerson,
     onRetry,
     onDiscard,
     onMediaLoad,
@@ -218,7 +224,8 @@ export function MessageBubble({
     selection,
 }: Readonly<MessageBubbleProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId, allowStars, allowReminders, showWhoReacted } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowStars, allowReminders, showWhoReacted, allowVoiceExtras } =
+        useChatContext();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isShowingReactors, setIsShowingReactors] = useState(false);
     const [toolbarSide, setToolbarSide] = useState<ToolbarSide>('beside');
@@ -243,6 +250,7 @@ export function MessageBubble({
     const poll = message?.poll ?? null;
     const event = message?.event ?? null;
     const checklist = message?.checklist ?? null;
+    const contact = contactMessage(message);
     const isPhotoOnly =
         !isDeleted &&
         (body === null || body.length === 0) &&
@@ -413,6 +421,12 @@ export function MessageBubble({
                                     senderName={senderName}
                                     isOwn={isOwn}
                                     onOpenPhoto={onOpenPhoto}
+                                    message={message}
+                                    heard={
+                                        allowVoiceExtras && message !== null
+                                            ? heardText(message, conversation, translate)
+                                            : null
+                                    }
                                     onMediaLoad={onMediaLoad}
                                 />
                             </div>
@@ -424,13 +438,19 @@ export function MessageBubble({
                         {message !== null && checklist !== null && (
                             <ChecklistCard message={{ ...message, checklist }} />
                         )}
-                        {body !== null && body.length > 0 && poll === null && event === null && checklist === null && (
-                            <MessageText
-                                text={body}
-                                mentions={message?.mentions ?? pending?.mentions ?? []}
-                                meId={currentUserId ?? null}
-                            />
-                        )}
+                        {contact !== null && <ContactCard message={contact} onOpenPerson={onOpenPerson} />}
+                        {body !== null &&
+                            body.length > 0 &&
+                            poll === null &&
+                            event === null &&
+                            checklist === null &&
+                            contact === null && (
+                                <MessageText
+                                    text={body}
+                                    mentions={message?.mentions ?? pending?.mentions ?? []}
+                                    meId={currentUserId ?? null}
+                                />
+                            )}
                     </>
                 )}
                 {meta}

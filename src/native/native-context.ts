@@ -58,6 +58,8 @@ export interface ChatVoiceRecording {
 
 export interface ChatAudioPlayback {
     stop: () => Promise<void>;
+    /** Plays on at another speed. Without it a new speed counts from the next note. */
+    setRate?: (rate: number) => void;
 }
 
 /**
@@ -70,7 +72,8 @@ export interface ChatNativeCapabilities {
     pickFile?: () => Promise<ChatPickedFile[] | null>;
     /** Starts recording and returns the handle that ends it. Throws when the microphone is refused. */
     recordVoice?: () => Promise<ChatVoiceRecording>;
-    playAudio?: (url: string, options: { onFinish: () => void }) => Promise<ChatAudioPlayback>;
+    /** `rate` is 1 for the ordinary speed; an app that ignores it plays every note at that. */
+    playAudio?: (url: string, options: { onFinish: () => void; rate?: number }) => Promise<ChatAudioPlayback>;
     openUrl?: (url: string) => void;
     copyText?: (text: string) => void;
 }

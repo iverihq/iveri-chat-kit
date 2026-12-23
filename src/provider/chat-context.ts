@@ -7,6 +7,7 @@ import type { ChatRealtimeConnection, ChatTypingStore } from '../realtime/index.
 import type { ChatTheme } from '../theme/index.js';
 
 import type { ChatPendingStore } from './pending-store.js';
+import type { ChatVoiceStore } from './voice-store.js';
 
 export interface ChatContextValue {
     client: ChatClient;
@@ -21,6 +22,8 @@ export interface ChatContextValue {
     realtime: Maybe<ChatRealtimeConnection>;
     typing: ChatTypingStore;
     pending: ChatPendingStore;
+    /** What the voice notes on this page share. */
+    voice: ChatVoiceStore;
     /** The highest `seq` this tab has already told `chat-api` it read, per conversation. */
     readMarks: Map<UUID, number>;
     /** The keys of a brand the app named; empty for today's look. Both platforms read it. */
@@ -49,6 +52,10 @@ export interface ChatContextValue {
     allowChecklists: boolean;
     /** Whether I can be reminded about a message. See `ChatProviderProps.allowReminders`. */
     allowReminders: boolean;
+    /** Whether a person can be passed on. See `ChatProviderProps.allowContacts`. */
+    allowContacts: boolean;
+    /** Whether voice notes have speeds, play on and say they were heard. See `ChatProviderProps.allowVoiceExtras`. */
+    allowVoiceExtras: boolean;
 }
 
 /**

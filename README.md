@@ -373,6 +373,24 @@ Baasi's own people only.
 /messages/:id/checklist/items/:itemId`, `PUT` and `DELETE /messages/:id/checklist/items/:itemId/done`, `PUT` and
   `DELETE /messages/:id/reminder`, and `GET /me/reminders`.
 
+### Passing a person on, and more from voice notes
+
+Both need `@iveri/contracts` 0.259.0 and a `chat-api` with the routes, are off by default on `ChatProvider`, and are for
+Baasi's own people only.
+
+- **`allowContacts`** adds "Contact" to the attachments of a two-person conversation and a group, and "Send contact" to a
+  person's card. A person already in a thread is drawn whether or not the option is on; somebody who may not see them
+  reads the name they were sent under. An app on an older kit draws the name as an ordinary message.
+- **`PersonDialog`** (`/web`) is that card: photo, handle, status, what they wrote about themselves, the groups we share,
+  and Message, contact, name, block and report. Pressing a person in a thread opens it once `ChatThread` has
+  `onOpenConversation`. On a phone `ChatThreadScreen` takes `onOpenPerson` and the app opens its own screen, where
+  `SendContactSheet` and `useCommonGroups` are what it needs.
+- **`allowVoiceExtras`** adds a speed (1×, 1.5×, 2×, kept on the device), a dot on a voice note I have not listened to, the
+  next one starting when one ends, and "Heard" under mine. Pass `voiceSpeedStorage` where there is no `localStorage`. On a
+  phone `playAudio` receives `rate`, and a playback with `setRate` changes speed while it plays.
+- An app that draws its own uses `useSendContact`, `useCommonGroups` and `useVoicePlayback`.
+- Behind a BFF, relay `PUT /messages/:id/heard` and `GET /people/:userId/common-groups`.
+
 ## Realtime and the poll
 
 `useChatRealtime()` (called by `ChatInbox` and `ChatThread`) holds one socket per provider to `<realtimeUrl>/chat`,

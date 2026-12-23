@@ -44,6 +44,8 @@ export interface MessageListProps {
     onDelete: (messageId: UUID, scope: ChatDeleteScope) => Promise<void>;
     onJumpTo: (seq: number) => void;
     onOpenPhoto: (photos: ChatAttachment[], index: number, senderName: string) => void;
+    /** Opens the card of a person somebody passed on. Absent, theirs is only drawn. */
+    onOpenPerson?: (userId: UUID) => void;
     onRetry: (clientMessageId: UUID) => void;
     onDiscard: (clientMessageId: UUID) => void;
     /** Starts choosing several messages with this one. Absent, it is not offered. */
@@ -84,6 +86,7 @@ export function MessageList({
     onDelete,
     onJumpTo,
     onOpenPhoto,
+    onOpenPerson,
     onRetry,
     onDiscard,
     onSelect,
@@ -278,6 +281,7 @@ export function MessageList({
                             onOpenPhoto={(photos, photoIndex) => {
                                 onOpenPhoto(photos, photoIndex, senderName);
                             }}
+                            onOpenPerson={onOpenPerson}
                             onRetry={onRetry}
                             onDiscard={onDiscard}
                             onMediaLoad={pinToBottom}

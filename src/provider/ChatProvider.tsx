@@ -18,6 +18,7 @@ import type { ChatTheme } from '../theme/index.js';
 
 import { ChatContext, type ChatContextValue } from './chat-context.js';
 import { ChatPendingStore } from './pending-store.js';
+import { ChatVoiceStore, type ChatVoiceSpeedStorage } from './voice-store.js';
 
 export interface ChatProviderProps {
     client: ChatClient;
@@ -128,6 +129,23 @@ export interface ChatProviderProps {
      * conversations Baasi's own people made.
      */
     allowReminders?: boolean;
+    /**
+     * Offers "Contact" beside a conversation's attachments and "Send contact" on a person's card, which pass somebody in
+     * Baasi on (`contactUserId` in a send, `/people/:userId/common-groups`). Off by default, for the same reason as
+     * `allowStars`. A person already in a thread is drawn whether or not this is on. Only conversations Baasi's own
+     * people made take one.
+     */
+    allowContacts?: boolean;
+    /**
+     * Gives voice notes speeds, plays the next one I have not heard when one ends, marks those I have not listened to and
+     * tells their author when I do (`/messages/:id/heard`). Off by default, for the same reason as `allowStars`.
+     */
+    allowVoiceExtras?: boolean;
+    /**
+     * Where this device keeps the speed voice notes are played at. The browser's `localStorage` when absent; a phone's
+     * app passes its own, or the speed lasts as long as the app is open. Read once, when the provider mounts.
+     */
+    voiceSpeedStorage?: ChatVoiceSpeedStorage;
     /** For specs and the gallery: stands in for `socket.io-client`. */
     socketFactory?: ChatSocketFactory;
     children?: ReactNode;
@@ -162,12 +180,16 @@ export function ChatProvider({
     allowStatusLine = false,
     allowChecklists = false,
     allowReminders = false,
+    allowContacts = false,
+    allowVoiceExtras = false,
+    voiceSpeedStorage,
     socketFactory,
     children,
 }: Readonly<ChatProviderProps>): React.JSX.Element {
     const queryClient = useQueryClient();
     const [typing] = useState(() => new ChatTypingStore());
     const [pending] = useState(() => new ChatPendingStore());
+    const [voice] = useState(() => new ChatVoiceStore(voiceSpeedStorage));
     const [readMarks] = useState(() => new Map<UUID, number>());
     // Same key as `useChatProfile`, so the inbox and the profile screen share the one request.
     const { data: profile } = useQuery<ChatProfile, ChatApiError>({
@@ -236,6 +258,7 @@ export function ChatProvider({
             realtime,
             typing,
             pending,
+            voice,
             readMarks,
             theme,
             allowStars,
@@ -250,6 +273,8 @@ export function ChatProvider({
             allowStatusLine,
             allowChecklists,
             allowReminders,
+            allowContacts,
+            allowVoiceExtras,
         }),
         [
             client,
@@ -260,6 +285,7 @@ export function ChatProvider({
             realtime,
             typing,
             pending,
+            voice,
             readMarks,
             theme,
             allowStars,
@@ -274,6 +300,8 @@ export function ChatProvider({
             allowStatusLine,
             allowChecklists,
             allowReminders,
+            allowContacts,
+            allowVoiceExtras,
         ],
     );
 

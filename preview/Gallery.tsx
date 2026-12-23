@@ -104,6 +104,8 @@ function Messenger({ locale }: Readonly<{ locale: 'en' | 'ka' }>): React.JSX.Ele
                 allowStatusLine
                 allowChecklists
                 allowReminders
+                allowContacts
+                allowVoiceExtras
             >
                 <StatusLineButton className="mb-3 max-w-sm" />
                 <div className="flex h-[min(780px,100dvh)] overflow-hidden rounded-panel border border-line bg-surface shadow-md">

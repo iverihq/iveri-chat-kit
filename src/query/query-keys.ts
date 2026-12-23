@@ -32,6 +32,7 @@ export const chatQueryKeys = {
     messages: (conversationId: UUID) => [ROOT, 'messages', conversationId] as const,
     people: (query: string) => [ROOT, 'people', query] as const,
     person: (userId: UUID) => [ROOT, 'person', userId] as const,
+    commonGroups: (userId: UUID) => [ROOT, 'person', userId, 'groups'] as const,
     contacts: () => [ROOT, 'contacts'] as const,
     blocks: () => [ROOT, 'blocks'] as const,
     invitation: (code: string) => [ROOT, 'invitation', code] as const,

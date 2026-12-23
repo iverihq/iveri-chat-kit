@@ -10,6 +10,7 @@ import { describeError, publicName } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
 import { useChatNative } from './native-context.js';
+import { SheetAction } from './Sheet.js';
 
 export interface NameContactModalProps {
     person: Pick<ChatPersonCard, 'userId' | 'displayName' | 'profileName'>;
@@ -80,35 +81,23 @@ export function NameContactModal({ person, onNamed, onClose }: Readonly<NameCont
                     )}
                     <View style={styles.actions}>
                         {hasOwnName && (
-                            <Pressable
-                                accessibilityRole="button"
+                            <SheetAction
+                                label={t('chat.contact.name-reset')}
                                 disabled={naming.isPending}
                                 onPress={() => {
                                     save(null);
                                 }}
-                                style={styles.button}
-                            >
-                                <ChatText style={{ color: c.ink, fontSize: 16 }}>
-                                    {t('chat.contact.name-reset')}
-                                </ChatText>
-                            </Pressable>
+                            />
                         )}
-                        <Pressable accessibilityRole="button" onPress={onClose} style={styles.button}>
-                            <ChatText style={{ color: c.ink, fontSize: 16 }}>{t('chat.common.cancel')}</ChatText>
-                        </Pressable>
-                        <Pressable
-                            accessibilityRole="button"
-                            accessibilityState={{ disabled: !canSave }}
+                        <SheetAction label={t('chat.common.cancel')} onPress={onClose} />
+                        <SheetAction
+                            label={t('chat.common.save')}
+                            tone="primary"
                             disabled={!canSave}
                             onPress={() => {
                                 save(name.trim());
                             }}
-                            style={[styles.button, { backgroundColor: c.accent, opacity: canSave ? 1 : 0.5 }]}
-                        >
-                            <ChatText style={{ color: c.accentInk, fontSize: 16, fontWeight: '600' }}>
-                                {t('chat.common.save')}
-                            </ChatText>
-                        </Pressable>
+                        />
                     </View>
                 </View>
             </KeyboardAvoidingView>
@@ -124,5 +113,4 @@ const styles = StyleSheet.create({
     input: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
     caption: { fontSize: 13, lineHeight: 18 },
     actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8 },
-    button: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: 10 },
 });

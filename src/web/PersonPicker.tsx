@@ -9,6 +9,7 @@ import {
     useContacts,
     useCreateGroupChat,
     usePeopleSearch,
+    useSendContact,
     useStartDirectChat,
 } from '../query/index.js';
 import { describeError } from '../util/index.js';
@@ -18,11 +19,11 @@ import { ChatDialog } from './ChatDialog.js';
 import { CheckIcon, CloseIcon, SearchIcon } from './icons.js';
 import { cn, FOCUS_RING, PRIMARY_BUTTON, QUIET_BUTTON, TEXT_INPUT } from './style.js';
 
-export type PersonPickerMode = 'direct' | 'group' | 'add';
+export type PersonPickerMode = 'direct' | 'group' | 'add' | 'contact';
 
 export interface PersonPickerProps {
     mode: PersonPickerMode;
-    /** The group people are added to, for `add`. */
+    /** The group people are added to, for `add`; where the person is sent, for `contact`. */
     conversationId?: UUID;
     /** People already in it, who are not offered again. */
     excludeUserIds?: readonly UUID[];
@@ -32,8 +33,8 @@ export interface PersonPickerProps {
 }
 
 /**
- * Finding people in Baasi to talk to: one for a one-to-one conversation, several for a new group or to
- * add to one. Contacts are offered before anything is typed; search starts at two characters and never
+ * Finding people in Baasi: one for a one-to-one conversation, several for a new group or to add to one, and one to pass
+ * on as a contact, who is chosen first and sent after so a slip of the finger sends nobody. Contacts are offered before anything is typed; search starts at two characters and never
  * shows anybody either side has blocked, because the server leaves them out. Network only: a product's
  * screen never draws this, since a person there cannot start a conversation.
  */
@@ -55,9 +56,10 @@ export function PersonPicker({
     const startDirect = useStartDirectChat();
     const createGroup = useCreateGroupChat();
     const addMembers = useAddChatMembers();
+    const sendContact = useSendContact();
     const titleId = useId();
     const isMulti = mode !== 'direct';
-    const isWorking = startDirect.isPending || createGroup.isPending || addMembers.isPending;
+    const isWorking = startDirect.isPending || createGroup.isPending || addMembers.isPending || sendContact.isPending;
 
     const excluded = new Set<UUID>(excludeUserIds);
     const people = (search.isActive ? search.results : (contacts.data ?? []).map((contact) => contact.person)).filter(
@@ -81,6 +83,11 @@ export function PersonPicker({
 
             return;
         }
+        if (mode === 'contact') {
+            setSelected(isSelected(person) ? [] : [person]);
+
+            return;
+        }
         setSelected((current) =>
             isSelected(person) ? current.filter((entry) => entry.userId !== person.userId) : [...current, person],
         );
@@ -88,7 +95,7 @@ export function PersonPicker({
 
     const finish = (): void => {
         if (selected.length === 0) {
-            setProblem(t('chat.people.members-required'));
+            setProblem(t(mode === 'contact' ? 'chat.contact.required' : 'chat.people.members-required'));
 
             return;
         }
@@ -103,11 +110,21 @@ export function PersonPicker({
 
             return;
         }
-        if (conversationId !== undefined) {
-            void run(() =>
-                addMembers.mutateAsync({ conversationId, userIds: selected.map((person) => person.userId) }),
-            );
+        if (conversationId === undefined) return;
+        if (mode === 'contact') {
+            void run(async () => {
+                const [{ error }] = await sendContact.mutateAsync({
+                    userId: selected[0].userId,
+                    conversationIds: [conversationId],
+                });
+                if (error !== null) throw error;
+
+                return { id: conversationId };
+            });
+
+            return;
         }
+        void run(() => addMembers.mutateAsync({ conversationId, userIds: selected.map((person) => person.userId) }));
     };
 
     const title =
@@ -115,7 +132,9 @@ export function PersonPicker({
             ? t('chat.people.title-direct')
             : mode === 'group'
               ? t('chat.people.title-group')
-              : t('chat.people.title-add');
+              : mode === 'contact'
+                ? t('chat.contact.send')
+                : t('chat.people.title-add');
 
     return (
         <ChatDialog
@@ -128,7 +147,13 @@ export function PersonPicker({
                             {t('chat.common.cancel')}
                         </button>
                         <button type="button" className={PRIMARY_BUTTON} disabled={isWorking} onClick={finish}>
-                            {mode === 'group' ? t('chat.people.create-group') : t('chat.people.add')}
+                            {t(
+                                mode === 'group'
+                                    ? 'chat.people.create-group'
+                                    : mode === 'contact'
+                                      ? 'chat.composer.send'
+                                      : 'chat.people.add',
+                            )}
                         </button>
                     </>
                 ) : undefined
@@ -152,7 +177,7 @@ export function PersonPicker({
                     </div>
                 )}
 
-                {isMulti && selected.length > 0 && (
+                {isMulti && mode !== 'contact' && selected.length > 0 && (
                     <div className="flex flex-col gap-2">
                         <p className="text-caption font-semibold text-chat-faint">
                             {t('chat.people.selected', { count: selected.length })}
@@ -219,11 +244,13 @@ export function PersonPicker({
                                         disabled={isWorking}
                                         aria-pressed={isMulti ? chosen : undefined}
                                         aria-label={
-                                            isMulti
-                                                ? t(chosen ? 'chat.people.deselect' : 'chat.people.select', {
-                                                      name: person.displayName,
-                                                  })
-                                                : `${person.displayName}. ${t('chat.people.message')}`
+                                            mode === 'contact'
+                                                ? person.displayName
+                                                : isMulti
+                                                  ? t(chosen ? 'chat.people.deselect' : 'chat.people.select', {
+                                                        name: person.displayName,
+                                                    })
+                                                  : `${person.displayName}. ${t('chat.people.message')}`
                                         }
                                         onClick={() => {
                                             choose(person);

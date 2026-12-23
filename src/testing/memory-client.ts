@@ -41,6 +41,7 @@ import {
     NINO,
     ownMessage,
     participant,
+    personCard,
     scheduledMessage,
 } from './fixtures.js';
 
@@ -738,6 +739,9 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                               ),
                           },
                       }),
+                ...(body.contactUserId === undefined
+                    ? {}
+                    : { kind: ChatMessageKind.CONTACT, body: 'Giorgi Maisuradze', contact: { person: personCard() } }),
                 ...(body.event === undefined
                     ? {}
                     : {
@@ -810,6 +814,11 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
         tickChecklistItem: (id, itemId) => tick(id, itemId, true),
         untickChecklistItem: (id, itemId) => tick(id, itemId, false),
         removeChecklistItem: (id, itemId) => changeItems(id, (current) => current.filter((item) => item.id !== itemId)),
+        hearVoiceNote: (id) =>
+            changeMessage(id, ({ voice }) =>
+                voice === undefined || voice === null ? {} : { voice: { ...voice, isHeard: true } },
+            ),
+        listCommonGroups: () => ok({ groups: [] }),
         setReminder: (id, { remindAt }) => changeMessage(id, () => ({ remindAt })),
         removeReminder: (id) => changeMessage(id, () => ({ remindAt: null })),
         listReminders: () =>

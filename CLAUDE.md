@@ -543,3 +543,24 @@ default, for the reason events are, and a list already in a thread is always dra
   a third beside the microphone. One alone keeps its own button.
 - **React Native Web drops `accessibilityState.checked`**: a tick box says `aria-checked`.
 - **Not seen on a phone**: specs and an app's browser export only.
+
+## A person passed on, and voice notes with a speed (2026-12-23)
+
+`@iveri/contracts` 0.259.0 (peer floor raised to it) and `chat-api`'s `feat/contacts-and-voice`. `allowContacts` and
+`allowVoiceExtras` are off by default, for the reason events are, and a person already in a thread is always drawn.
+
+- **A contact's name is the message's `body`**, and `contact.person` is null for a reader who may not see them. The name is
+  the person's own (`publicName`), never mine for them; on the card in a thread `displayName` is mine, with theirs beside
+  the handle.
+- **From the composer somebody is chosen first and sent after**, so a slip of the finger passes nobody on.
+- **`useSendContact` never fails as a whole**: each conversation is its own message with its own outcome, and keeps its
+  client id while the sender is open, so trying again repeats nothing that went.
+- **`PersonDialog` shows one dialog at a time**: naming, sending, blocking and reporting replace the card rather than open
+  over it, and closing them comes back to it. It hands the focus back itself, since what opened it outlives the steps.
+- **`ConversationPickerDialog` / `ConversationPickerSheet`** are forwarding's list, shared with sending a contact.
+- **Voice rules live in `useVoicePlayback`**: a player keeps only its sound. The next note starts only if I have not heard
+  it and only voice notes stand between; hearing is told once, optimistically, and a refusal puts the dot back in silence.
+- **The list of shared media tells nobody**: it holds no message, so a note played there keeps its dot.
+- **One note plays at a time on a phone too** now, which was only so on the web.
+- **Every sheet's Cancel is `SheetAction`.** Four sheets drew their own, two points wider.
+- **Not seen on a phone**: specs and an app's browser export only.

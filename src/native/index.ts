@@ -15,5 +15,6 @@ export * from './NameContactModal.js';
 export * from './native-context.js';
 export * from './ReminderList.js';
 export * from './ReminderSheet.js';
+export { SendContactSheet, type SendContactSheetProps } from './SendContactSheet.js';
 export * from './StatusLineRow.js';
 export * from './StatusLineText.js';

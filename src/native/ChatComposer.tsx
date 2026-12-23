@@ -41,7 +41,9 @@ import {
 import { CalendarGlyph } from './CalendarGlyph.js';
 import { ChatText } from './ChatText.js';
 import { ChecklistGlyph } from './ChecklistGlyph.js';
+import { ChooseContactSheet } from './ChooseContactSheet.js';
 import { ClockGlyph } from './ClockGlyph.js';
+import { ContactGlyph } from './ContactGlyph.js';
 import { CreateChecklistSheet } from './CreateChecklistSheet.js';
 import { CreatePollModal } from './CreatePollModal.js';
 import { EventSheet } from './EventSheet.js';
@@ -70,11 +72,13 @@ export function ChatComposer({
     allowPolls = false,
 }: Readonly<ChatComposerProps>): React.JSX.Element {
     const t = useChatText();
-    const { client, translate, locale, allowScheduledMessages, allowEvents, allowChecklists } = useChatContext();
+    const { client, translate, locale, allowScheduledMessages, allowEvents, allowChecklists, allowContacts } =
+        useChatContext();
     const { theme, capabilities } = useChatNative();
     const [isWritingPoll, setIsWritingPoll] = useState(false);
     const [isWritingEvent, setIsWritingEvent] = useState(false);
     const [isWritingChecklist, setIsWritingChecklist] = useState(false);
+    const [isChoosingContact, setIsChoosingContact] = useState(false);
     const [isChoosingExtra, setIsChoosingExtra] = useState(false);
     const [isScheduling, setIsScheduling] = useState(false);
     const offersPoll = allowPolls && conversation.kind === ChatConversationKind.GROUP;
@@ -199,6 +203,15 @@ export function ChatComposer({
             glyph: <ChecklistGlyph color={c.muted} />,
             onPress: (): void => {
                 setIsWritingChecklist(true);
+            },
+        },
+        {
+            key: 'contact',
+            isOffered: allowContacts && isForwardable(conversation),
+            label: t('chat.composer.attach-contact'),
+            glyph: <ContactGlyph color={c.muted} />,
+            onPress: (): void => {
+                setIsChoosingContact(true);
             },
         },
     ].filter((extra) => extra.isOffered);
@@ -522,6 +535,14 @@ export function ChatComposer({
                         conversationId={conversation.id}
                         onClose={() => {
                             setIsWritingChecklist(false);
+                        }}
+                    />
+                )}
+                {isChoosingContact && (
+                    <ChooseContactSheet
+                        conversationId={conversation.id}
+                        onClose={() => {
+                            setIsChoosingContact(false);
                         }}
                     />
                 )}
