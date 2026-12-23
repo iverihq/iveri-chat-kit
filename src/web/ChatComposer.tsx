@@ -29,6 +29,7 @@ import {
     formatByteSize,
     formatDuration,
     insertMention,
+    isForwardable,
     mentionCandidates,
     mentionQueryAt,
     mentionsInText,
@@ -40,11 +41,13 @@ import {
 } from '../util/index.js';
 
 import { ChatMenu } from './ChatMenu.js';
+import { CreateChecklistDialog } from './CreateChecklistDialog.js';
 import { CreatePollDialog } from './CreatePollDialog.js';
 import { EventDialog } from './EventDialog.js';
 import {
     AttachIcon,
     CheckIcon,
+    ChecklistIcon,
     ClockIcon,
     CloseIcon,
     EditIcon,
@@ -108,7 +111,7 @@ export function ChatComposer({
     allowPolls = false,
 }: Readonly<ChatComposerProps>): React.JSX.Element {
     const t = useChatText();
-    const { client, translate, locale, allowScheduledMessages, allowEvents } = useChatContext();
+    const { client, translate, locale, allowScheduledMessages, allowEvents, allowChecklists } = useChatContext();
     const sender = useSendMessage(conversation.id);
     const edit = useEditMessage(conversation.id);
     const typing = useTyping(conversation.id);
@@ -128,9 +131,11 @@ export function ChatComposer({
     const [isSendingVoice, setIsSendingVoice] = useState(false);
     const [isWritingPoll, setIsWritingPoll] = useState(false);
     const [isWritingEvent, setIsWritingEvent] = useState(false);
+    const [isWritingChecklist, setIsWritingChecklist] = useState(false);
     const [isScheduling, setIsScheduling] = useState(false);
     const offersPoll = allowPolls && conversation.kind === ChatConversationKind.GROUP;
     const offersEvent = allowEvents && conversation.kind === ChatConversationKind.GROUP;
+    const offersChecklist = allowChecklists && isForwardable(conversation);
     const [seenModeKey, setSeenModeKey] = useState(modeKeyOf(mode));
     const field = useRef<HTMLTextAreaElement>(null);
     const photoInput = useRef<HTMLInputElement>(null);
@@ -569,7 +574,7 @@ export function ChatComposer({
             )}
 
             <div className="flex items-end gap-1.5">
-                {!isEditing && (attachmentKinds.length > 0 || offersPoll || offersEvent) && (
+                {!isEditing && (attachmentKinds.length > 0 || offersPoll || offersEvent || offersChecklist) && (
                     <ChatMenu
                         label={t('chat.composer.attach')}
                         icon={<AttachIcon />}
@@ -617,6 +622,18 @@ export function ChatComposer({
                                           icon: <EventIcon />,
                                           onSelect: (): void => {
                                               setIsWritingEvent(true);
+                                          },
+                                      },
+                                  ]
+                                : []),
+                            ...(offersChecklist
+                                ? [
+                                      {
+                                          key: 'checklist',
+                                          label: t('chat.composer.attach-checklist'),
+                                          icon: <ChecklistIcon />,
+                                          onSelect: (): void => {
+                                              setIsWritingChecklist(true);
                                           },
                                       },
                                   ]
@@ -768,6 +785,14 @@ export function ChatComposer({
                     conversationId={conversation.id}
                     onClose={() => {
                         setIsWritingPoll(false);
+                    }}
+                />
+            )}
+            {isWritingChecklist && (
+                <CreateChecklistDialog
+                    conversationId={conversation.id}
+                    onClose={() => {
+                        setIsWritingChecklist(false);
                     }}
                 />
             )}

@@ -116,6 +116,18 @@ export interface ChatProviderProps {
      * (`/me/status-line`). Off by default, for the same reason as `allowStars`. Only Baasi's own people have one.
      */
     allowStatusLine?: boolean;
+    /**
+     * Offers "List" beside a conversation's attachments and its lists in its details (`/messages/:id/checklist/items` and
+     * `/conversations/:id/checklists`). Off by default, for the same reason as `allowStars`. A list already in a thread
+     * is drawn whether or not this is on. Only conversations Baasi's own people made take one.
+     */
+    allowChecklists?: boolean;
+    /**
+     * Offers "Remind me" in a message's menu, my reminders from the inbox and those whose time has come over it
+     * (`/messages/:id/reminder` and `/me/reminders`). Off by default, for the same reason as `allowStars`. Only in
+     * conversations Baasi's own people made.
+     */
+    allowReminders?: boolean;
     /** For specs and the gallery: stands in for `socket.io-client`. */
     socketFactory?: ChatSocketFactory;
     children?: ReactNode;
@@ -148,6 +160,8 @@ export function ChatProvider({
     allowFolders = false,
     allowEvents = false,
     allowStatusLine = false,
+    allowChecklists = false,
+    allowReminders = false,
     socketFactory,
     children,
 }: Readonly<ChatProviderProps>): React.JSX.Element {
@@ -234,6 +248,8 @@ export function ChatProvider({
             allowFolders,
             allowEvents,
             allowStatusLine,
+            allowChecklists,
+            allowReminders,
         }),
         [
             client,
@@ -256,6 +272,8 @@ export function ChatProvider({
             allowFolders,
             allowEvents,
             allowStatusLine,
+            allowChecklists,
+            allowReminders,
         ],
     );
 

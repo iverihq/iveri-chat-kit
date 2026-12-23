@@ -6,12 +6,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ChatDeleteScope } from '../client/index.js';
 import { useChatContext, useChatText } from '../provider/index.js';
 import { useStarMessage } from '../query/index.js';
-import { myReaction, type ChatMessagePermissions } from '../util/index.js';
+import { messageExcerpt, myReaction, type ChatMessagePermissions } from '../util/index.js';
 
 import { ChatMenu, type ChatMenuItem } from './ChatMenu.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { ForwardDialog } from './ForwardDialog.js';
 import {
+    BellIcon,
     CopyIcon,
     EditIcon,
     FlagIcon,
@@ -25,6 +26,7 @@ import {
     TrashIcon,
 } from './icons.js';
 import { placePopover, type PopoverFit, type PopoverPlacement } from './popover-fit.js';
+import { ReminderDialog } from './ReminderDialog.js';
 import { cn, FOCUS_RING, ICON_BUTTON } from './style.js';
 
 export interface MessageActionsProps {
@@ -68,7 +70,7 @@ export function MessageActions({
     className,
 }: Readonly<MessageActionsProps>): React.JSX.Element {
     const t = useChatText();
-    const { allowStars, showWhoReacted } = useChatContext();
+    const { allowStars, allowReminders, showWhoReacted, translate } = useChatContext();
     const star = useStarMessage(message.conversationId);
     const [isPicking, setIsPicking] = useState(false);
     // The picker and the menu grow toward the bubble, which is where there is room beside a toolbar at its side.
@@ -79,6 +81,7 @@ export function MessageActions({
     const pickerArea = useRef<HTMLDivElement>(null);
     const [deleting, setDeleting] = useState<ChatDeleteScope | null>(null);
     const [isForwarding, setIsForwarding] = useState(false);
+    const [isSettingReminder, setIsSettingReminder] = useState(false);
     const [copied, setCopied] = useState(false);
     const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const mine = myReaction(message.reactions);
@@ -196,6 +199,22 @@ export function MessageActions({
                       icon: <StarIcon />,
                       onSelect: (): void => {
                           star.mutate({ messageId: message.id, starred: message.isStarred !== true });
+                      },
+                  },
+              ]
+            : []),
+        ...(allowReminders && permissions.canRemind
+            ? [
+                  {
+                      key: 'remind',
+                      label: t(
+                          message.remindAt === null || message.remindAt === undefined
+                              ? 'chat.action.remind'
+                              : 'chat.action.change-reminder',
+                      ),
+                      icon: <BellIcon />,
+                      onSelect: (): void => {
+                          setIsSettingReminder(true);
                       },
                   },
               ]
@@ -325,6 +344,16 @@ export function MessageActions({
                     messages={[message]}
                     onClose={() => {
                         setIsForwarding(false);
+                    }}
+                />
+            )}
+            {isSettingReminder && (
+                <ReminderDialog
+                    messageId={message.id}
+                    excerpt={messageExcerpt(message, translate)}
+                    remindAt={message.remindAt}
+                    onClose={() => {
+                        setIsSettingReminder(false);
                     }}
                 />
             )}

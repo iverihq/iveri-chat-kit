@@ -4,13 +4,14 @@ import type { ChatAttachment, ChatConversation, ChatMessage } from '@iveri/contr
 import { useEffect, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { useChatContext, useChatText } from '../provider/index.js';
+import { useChatContext, useChatText, useNow } from '../provider/index.js';
 import {
     describeError,
     downsampleWaveform,
     formatByteSize,
     formatDuration,
     formatMessageTime,
+    formatScheduledTime,
     messageExcerpt,
     messagePermissions,
     personName,
@@ -23,6 +24,8 @@ import {
 } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { ChecklistCard } from './ChecklistCard.js';
+import { ClockGlyph } from './ClockGlyph.js';
 import { EventCard } from './EventCard.js';
 import { MessageText } from './MessageText.js';
 import { useChatNative, type ChatAudioPlayback, type ChatNativeTheme } from './native-context.js';
@@ -192,7 +195,8 @@ export function MessageBubble({
     isHighlighted = false,
 }: Readonly<MessageBubbleProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, allowStars, showWhoReacted } = useChatContext();
+    const { translate, locale, timeZone, allowStars, allowReminders, showWhoReacted } = useChatContext();
+    const now = useNow();
     const { theme, capabilities } = useChatNative();
     const message = item.type === 'message' ? item.message : null;
     const pending = item.type === 'pending' ? item.pending : null;
@@ -204,6 +208,8 @@ export function MessageBubble({
     const isDeleted = message?.isDeleted ?? false;
     const poll = message?.poll ?? null;
     const event = message?.event ?? null;
+    const checklist = message?.checklist ?? null;
+    const remindAt = allowReminders ? (message?.remindAt ?? null) : null;
     const readState = readStateOf(item, conversation);
     // A pending message has no kind yet; what it carries says what it is.
     const KIND_OF_ATTACHMENT = {
@@ -346,7 +352,10 @@ export function MessageBubble({
                             />
                         )}
                         {message !== null && event !== null && <EventCard message={{ ...message, event }} />}
-                        {body !== null && body.length > 0 && poll === null && event === null && (
+                        {message !== null && checklist !== null && (
+                            <ChecklistCard message={{ ...message, checklist }} />
+                        )}
+                        {body !== null && body.length > 0 && poll === null && event === null && checklist === null && (
                             <MessageText
                                 text={body}
                                 mentions={message?.mentions ?? pending?.mentions ?? []}
@@ -368,6 +377,16 @@ export function MessageBubble({
                         >
                             ★
                         </ChatText>
+                    )}
+                    {remindAt !== null && !isDeleted && (
+                        <View
+                            accessible
+                            accessibilityLabel={t('chat.message.reminder', {
+                                when: formatScheduledTime(remindAt, translate, { locale, timeZone, now }),
+                            })}
+                        >
+                            <ClockGlyph color={theme.color.accent} size={11} />
+                        </View>
                     )}
                     {sentAt.length > 0 && (
                         <ChatText style={[styles.meta, { color: theme.color.faint }]}>

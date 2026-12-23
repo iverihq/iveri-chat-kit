@@ -45,6 +45,10 @@ export interface ChatContextValue {
     allowEvents: boolean;
     /** Whether people's status lines are drawn, and mine can be set. See `ChatProviderProps.allowStatusLine`. */
     allowStatusLine: boolean;
+    /** Whether a conversation can hold shared lists. See `ChatProviderProps.allowChecklists`. */
+    allowChecklists: boolean;
+    /** Whether I can be reminded about a message. See `ChatProviderProps.allowReminders`. */
+    allowReminders: boolean;
 }
 
 /**

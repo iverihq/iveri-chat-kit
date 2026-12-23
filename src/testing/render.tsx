@@ -41,6 +41,8 @@ export function createHarness(
         allowFolders?: boolean;
         allowEvents?: boolean;
         allowStatusLine?: boolean;
+        allowChecklists?: boolean;
+        allowReminders?: boolean;
     } = {},
 ): TestHarness {
     const stub = createFetchStub();
@@ -76,6 +78,8 @@ export function createHarness(
                 allowFolders={options.allowFolders}
                 allowEvents={options.allowEvents}
                 allowStatusLine={options.allowStatusLine}
+                allowChecklists={options.allowChecklists}
+                allowReminders={options.allowReminders}
                 {...(options.currentUserId === 'omit' ? {} : { currentUserId: options.currentUserId ?? ME })}
             >
                 {children}

@@ -14,6 +14,7 @@ import { FoldersDialog } from './FolderDialogs.js';
 import {
     ArchiveIcon,
     BackIcon,
+    BellIcon,
     ChatBubblesIcon,
     CloseIcon,
     EventIcon,
@@ -23,6 +24,7 @@ import {
     StarIcon,
 } from './icons.js';
 import { InboxRow } from './InboxRow.js';
+import { DueRemindersBar, ReminderList } from './ReminderList.js';
 import { StarredList } from './StarredList.js';
 import { cn, FOCUS_RING, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from './style.js';
 
@@ -125,16 +127,19 @@ function ChatInboxView({
     className,
 }: Readonly<ChatInboxProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, allowStars, allowFolders, allowEvents } = useChatContext();
+    const { translate, locale, timeZone, allowStars, allowFolders, allowEvents, allowReminders } = useChatContext();
     const now = useNow();
     useChatRealtime();
     // Lists of my own that stand in place of the inbox, each behind a button beside the search.
-    const [wantedList, setWantedList] = useState<'starred' | 'events' | null>(null);
+    const [wantedList, setWantedList] = useState<'starred' | 'events' | 'reminders' | null>(null);
     const showsStarred = allowStars && wantedList === 'starred';
     // Events are only in Baasi's own groups, so a page narrowed to one product has none.
     const hasEvents = allowEvents && (product === null || product === undefined);
     const showsEvents = hasEvents && wantedList === 'events';
-    const showsOwnList = showsStarred || showsEvents;
+    // As with events: what I am reminded about is in conversations people made, never in a product's.
+    const hasReminders = allowReminders && (product === null || product === undefined);
+    const showsReminders = hasReminders && wantedList === 'reminders';
+    const showsOwnList = showsStarred || showsEvents || showsReminders;
 
     const [ownFolder, setOwnFolder] = useState<ChatInboxFolder>('inbox');
     const folder = controlledFolder ?? ownFolder;
@@ -373,7 +378,13 @@ function ChatInboxView({
                             <BackIcon className="h-5 w-5" />
                         </button>
                         <h2 className="min-w-0 font-chat-display text-h3 font-semibold break-words text-chat-ink">
-                            {t(showsStarred ? 'chat.starred.title' : 'chat.event.mine-title')}
+                            {t(
+                                showsStarred
+                                    ? 'chat.starred.title'
+                                    : showsReminders
+                                      ? 'chat.reminder.mine-title'
+                                      : 'chat.event.mine-title',
+                            )}
                         </h2>
                     </div>
                 )}
@@ -426,6 +437,20 @@ function ChatInboxView({
                                 <FolderIcon className="h-5 w-5" />
                             </button>
                         )}
+                        {hasReminders && (
+                            <button
+                                type="button"
+                                aria-label={t('chat.reminder.mine-title')}
+                                title={t('chat.reminder.mine-title')}
+                                onClick={() => {
+                                    setSearch('');
+                                    setWantedList('reminders');
+                                }}
+                                className={cn(ICON_BUTTON, 'h-9 w-9 shrink-0')}
+                            >
+                                <BellIcon className="h-5 w-5" />
+                            </button>
+                        )}
                         {hasEvents && (
                             <button
                                 type="button"
@@ -455,6 +480,13 @@ function ChatInboxView({
                             </button>
                         )}
                     </div>
+                )}
+                {hasReminders && !isSearching && !showsOwnList && (
+                    <DueRemindersBar
+                        onOpen={() => {
+                            setWantedList('reminders');
+                        }}
+                    />
                 )}
                 {showFolders && !isSearching && !showsOwnList && (
                     <div
@@ -515,6 +547,12 @@ function ChatInboxView({
                 {showsStarred ? (
                     <StarredList
                         product={product}
+                        onOpen={(entry) => {
+                            onSelectConversation(entry.conversationId, { seq: entry.seq });
+                        }}
+                    />
+                ) : showsReminders ? (
+                    <ReminderList
                         onOpen={(entry) => {
                             onSelectConversation(entry.conversationId, { seq: entry.seq });
                         }}

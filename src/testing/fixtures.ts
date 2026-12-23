@@ -8,10 +8,13 @@ import {
     ChatScheduledMessageStatus,
 } from '@iveri/contracts/chat';
 import type {
+    ChatChecklist,
+    ChatChecklistItem,
     ChatConversation,
     ChatEvent,
     ChatMessage,
     ChatParticipant,
+    ChatReminder,
     ChatScheduledMessage,
     ChatSharedMediaItem,
 } from '@iveri/contracts/chat';
@@ -198,4 +201,54 @@ export function eventMessage(
     overrides: Partial<ChatMessage> = {},
 ): ChatMessage & { event: ChatEvent } {
     return { ...message({ kind: ChatMessageKind.EVENT, body: 'Hike', ...overrides }), event: chatEvent(event) };
+}
+
+/** A list Nino sent: milk still to buy, bread ticked by Giorgi. */
+export function checklistMessage(
+    checklist: Partial<ChatChecklist> = {},
+    overrides: Partial<ChatMessage> = {},
+): ChatMessage & { checklist: ChatChecklist } {
+    return {
+        ...message({ kind: ChatMessageKind.CHECKLIST, body: 'Shopping', ...overrides }),
+        checklist: {
+            items: [
+                checklistItem({ text: 'Milk' }),
+                checklistItem({ text: 'Bread', doneAt: '2026-12-23T08:00:00.000Z', doneByName: 'Giorgi' }),
+            ],
+            canChange: true,
+            ...checklist,
+        },
+    };
+}
+
+export function checklistItem(overrides: Partial<ChatChecklistItem> = {}): ChatChecklistItem {
+    return {
+        id: uuid(),
+        text: 'Milk',
+        doneAt: null,
+        doneByName: null,
+        addedByName: 'Nino Beridze',
+        canRemove: false,
+        ...overrides,
+    };
+}
+
+export function reminder(overrides: Partial<ChatReminder> = {}): ChatReminder {
+    const about = message({ body: 'Call the plumber' });
+
+    return {
+        messageId: about.id,
+        conversationId: CONVERSATION,
+        conversationTitle: 'Nino Beridze',
+        seq: about.seq,
+        senderName: 'Nino Beridze',
+        senderIsErased: false,
+        isOwn: false,
+        kind: about.kind,
+        excerpt: 'Call the plumber',
+        sentAt: about.sentAt,
+        remindAt: new Date(Date.now() + 3_600_000).toISOString(),
+        isDue: false,
+        ...overrides,
+    };
 }

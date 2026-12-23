@@ -28,6 +28,7 @@ import {
     conversationHeading,
     describeError,
     formatLastActive,
+    isForwardable,
     personName,
     productText,
     statusLineText,
@@ -36,6 +37,7 @@ import {
 
 import { ChatAvatar } from './ChatAvatar.js';
 import { ChatMenu, type ChatMenuItem } from './ChatMenu.js';
+import { ChecklistList } from './ChecklistList.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { EventList } from './EventList.js';
 import {
@@ -112,6 +114,7 @@ export function GroupInfo({
         allowJoinApproval,
         allowContactNames,
         allowEvents,
+        allowChecklists,
         allowStatusLine,
     } = useChatContext();
     const now = useNow();
@@ -346,6 +349,22 @@ export function GroupInfo({
                     <section className="flex flex-col gap-1">
                         <h3 className="text-label font-semibold text-chat-ink">{t('chat.event.group-title')}</h3>
                         <EventList
+                            conversationId={conversationId}
+                            onOpen={
+                                onOpenMessage === undefined
+                                    ? undefined
+                                    : (entry): void => {
+                                          onOpenMessage(entry.seq);
+                                      }
+                            }
+                        />
+                    </section>
+                )}
+
+                {allowChecklists && isForwardable(data) && (
+                    <section className="flex flex-col gap-1">
+                        <h3 className="text-label font-semibold text-chat-ink">{t('chat.checklist.group-title')}</h3>
+                        <ChecklistList
                             conversationId={conversationId}
                             onOpen={
                                 onOpenMessage === undefined

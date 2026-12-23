@@ -73,6 +73,7 @@ import { MessageBubble } from './MessageBubble.js';
 import { NameWithLabel } from './NameWithLabel.js';
 import { useChatNative } from './native-context.js';
 import { ReactorsSheet } from './ReactorsSheet.js';
+import { ReminderSheet } from './ReminderSheet.js';
 import { ScheduledBar } from './ScheduledMessages.js';
 import { SelectionBar } from './SelectionBar.js';
 import { StatusLineText } from './StatusLineText.js';
@@ -113,6 +114,7 @@ type Sheet =
     | { type: 'forward'; messages: readonly ChatMessage[] }
     | { type: 'delete' }
     | { type: 'reactors'; message: ChatMessage }
+    | { type: 'remind'; message: ChatMessage }
     | { type: 'photo'; photo: ChatAttachment };
 
 /**
@@ -131,7 +133,8 @@ export function ChatThreadScreen({
     focusKey,
 }: Readonly<ChatThreadScreenProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId, allowStars, showWhoReacted, allowSelection } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowStars, allowReminders, showWhoReacted, allowSelection } =
+        useChatContext();
     const { theme, capabilities } = useChatNative();
     const c = theme.color;
     const now = useNow();
@@ -653,6 +656,13 @@ export function ChatThreadScreen({
                             <ChatText style={{ color: c.surface, fontSize: 16 }}>{t('chat.common.close')}</ChatText>
                         </Pressable>
                     </View>
+                ) : sheet?.type === 'remind' ? (
+                    <ReminderSheet
+                        messageId={sheet.message.id}
+                        excerpt={messageExcerpt(sheet.message, translate)}
+                        remindAt={sheet.message.remindAt}
+                        onClose={closeSheet}
+                    />
                 ) : (
                     <View
                         style={[
@@ -782,6 +792,20 @@ export function ChatThreadScreen({
                                                     messageId: sheetMessage.id,
                                                     starred: sheetMessage.isStarred !== true,
                                                 }),
+                                        )}
+                                    {allowReminders &&
+                                        permissions.canRemind &&
+                                        act(
+                                            t(
+                                                sheetMessage.remindAt === null || sheetMessage.remindAt === undefined
+                                                    ? 'chat.action.remind'
+                                                    : 'chat.action.change-reminder',
+                                            ),
+                                            () => {
+                                                setTimeout(() => {
+                                                    setSheet({ type: 'remind', message: sheetMessage });
+                                                }, 0);
+                                            },
                                         )}
                                     {showWhoReacted &&
                                         sheetMessage.reactions.length > 0 &&
