@@ -66,7 +66,7 @@ describe('folders on a phone', () => {
         inbox(server);
         fireEvent.mouseDown(await screen.findByText('Hiking'), { button: 0, buttons: 1 });
         fireEvent.click(await screen.findByText('chat.folders.file', {}, { timeout: 2000 }));
-        expect(await screen.findByRole('checkbox', { name: /Work/u })).toBeChecked();
+        expect(await screen.findByRole('checkbox', { name: 'Work' })).toBeChecked();
         fireEvent.click(screen.getByRole('checkbox', { name: /Work/u }));
         fireEvent.click(screen.getByRole('checkbox', { name: /Home/u }));
         fireEvent.click(screen.getByText('chat.common.save'));

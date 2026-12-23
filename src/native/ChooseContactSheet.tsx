@@ -8,6 +8,7 @@ import { SEARCH_MIN_LENGTH, useContacts, usePeopleSearch, useSendContact } from 
 import { describeError, handleText } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { ChoiceMark } from './ChoiceMark.js';
 import { FolderSheetModal } from './FolderSheets.js';
 import { useChatNative } from './native-context.js';
 import { PersonFace } from './PersonFace.js';
@@ -100,9 +101,7 @@ export function ChooseContactSheet({ conversationId, onClose }: Readonly<ChooseC
                                         {handleText(person)}
                                     </ChatText>
                                 </View>
-                                <ChatText style={{ color: isChosen ? c.accent : c.faint }}>
-                                    {isChosen ? '●' : '○'}
-                                </ChatText>
+                                <ChoiceMark isChosen={isChosen} />
                             </Pressable>
                         );
                     })}

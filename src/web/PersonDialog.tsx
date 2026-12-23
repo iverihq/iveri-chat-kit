@@ -1,6 +1,8 @@
 import type { Nullable, UUID } from '@iveri/contracts';
 import { useEffect, useState } from 'react';
 
+import { isChatApiError } from '../client/index.js';
+import type { ChatTranslate } from '../i18n/index.js';
 import { useChatContext, useChatText, useNow } from '../provider/index.js';
 import {
     useBlockChange,
@@ -93,7 +95,7 @@ export function PersonDialog({ userId, onOpenConversation, onClose }: Readonly<P
         return (
             <ChatDialog title={t('chat.person.title')} onClose={onClose}>
                 <p role={found.isError ? 'alert' : 'status'} className="py-6 text-center text-body text-chat-muted">
-                    {found.isError ? t('chat.contact.unavailable') : t('chat.common.loading')}
+                    {found.isError ? whyNobody(found.error, translate) : t('chat.common.loading')}
                 </p>
             </ChatDialog>
         );
@@ -313,4 +315,11 @@ function CardAction({
             </button>
         </li>
     );
+}
+
+/** Nobody to show is one answer; a request that failed is another, and must not read as somebody being gone. */
+function whyNobody(error: unknown, translate: ChatTranslate): string {
+    return isChatApiError(error) && error.status === 404
+        ? translate('chat.contact.unavailable')
+        : describeError(error, translate);
 }

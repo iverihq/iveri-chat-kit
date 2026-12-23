@@ -8,6 +8,7 @@ import { useInbox } from '../query/index.js';
 import { conversationHeading, describeError, isForwardable } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { ChoiceMark } from './ChoiceMark.js';
 import { useChatNative } from './native-context.js';
 import { SheetAction } from './Sheet.js';
 
@@ -118,7 +119,7 @@ export function ConversationPickerSheet({
                             <ChatText style={[styles.rowText, { color: c.ink }]} numberOfLines={1}>
                                 {name}
                             </ChatText>
-                            <ChatText style={{ color: chosen ? c.accent : c.faint }}>{chosen ? '●' : '○'}</ChatText>
+                            <ChoiceMark isChosen={chosen} />
                         </Pressable>
                     );
                 })}

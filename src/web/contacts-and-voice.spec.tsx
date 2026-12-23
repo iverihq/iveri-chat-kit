@@ -202,6 +202,17 @@ describe('a person’s card', () => {
         show(harness);
         expect(await screen.findByText('chat.contact.unavailable')).toBeInTheDocument();
     });
+
+    it('does not say somebody is gone when the request failed', async () => {
+        const harness = harnessFor();
+        harness.stub.on('GET', `/people/${GIORGI}`, () => ({
+            status: 503,
+            body: { success: false, error: { code: 'UPSTREAM_UNAVAILABLE', message: 'No' } },
+        }));
+        show(harness);
+        expect(await screen.findByText('chat.error.generic')).toBeInTheDocument();
+        expect(screen.queryByText('chat.contact.unavailable')).not.toBeInTheDocument();
+    });
 });
 
 describe('voice notes', () => {

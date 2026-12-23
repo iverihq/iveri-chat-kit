@@ -18,6 +18,7 @@ import { useConversationFolders, useFoldersEditor, useInbox, type FoldersEditorO
 import { canChooseFolders, conversationHeading, describeFolderError } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { ChoiceMark } from './ChoiceMark.js';
 import { useChatNative } from './native-context.js';
 import { Sheet, SheetAction as Action } from './Sheet.js';
 
@@ -39,7 +40,7 @@ function Choice({
             style={[styles.choice, isChosen && { backgroundColor: c.accentSoft }]}
         >
             <ChatText style={[styles.choiceText, { color: c.ink }]}>{label}</ChatText>
-            <ChatText style={{ color: isChosen ? c.accent : c.faint }}>{isChosen ? '●' : '○'}</ChatText>
+            <ChoiceMark isChosen={isChosen} />
         </Pressable>
     );
 }
