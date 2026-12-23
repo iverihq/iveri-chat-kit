@@ -28,6 +28,7 @@ import {
     formatByteSize,
     formatDuration,
     insertMention,
+    isForwardable,
     mentionCandidates,
     mentionQueryAt,
     mentionsInText,
@@ -39,7 +40,9 @@ import {
 
 import { CalendarGlyph } from './CalendarGlyph.js';
 import { ChatText } from './ChatText.js';
+import { ChecklistGlyph } from './ChecklistGlyph.js';
 import { ClockGlyph } from './ClockGlyph.js';
+import { CreateChecklistSheet } from './CreateChecklistSheet.js';
 import { CreatePollModal } from './CreatePollModal.js';
 import { EventSheet } from './EventSheet.js';
 import { toUploadFile, useChatNative, type ChatPickedFile, type ChatVoiceRecording } from './native-context.js';
@@ -67,10 +70,12 @@ export function ChatComposer({
     allowPolls = false,
 }: Readonly<ChatComposerProps>): React.JSX.Element {
     const t = useChatText();
-    const { client, translate, locale, allowScheduledMessages, allowEvents } = useChatContext();
+    const { client, translate, locale, allowScheduledMessages, allowEvents, allowChecklists } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const [isWritingPoll, setIsWritingPoll] = useState(false);
     const [isWritingEvent, setIsWritingEvent] = useState(false);
+    const [isWritingChecklist, setIsWritingChecklist] = useState(false);
+    const [isChoosingExtra, setIsChoosingExtra] = useState(false);
     const [isScheduling, setIsScheduling] = useState(false);
     const offersPoll = allowPolls && conversation.kind === ChatConversationKind.GROUP;
     const offersEvent = allowEvents && conversation.kind === ChatConversationKind.GROUP;
@@ -166,6 +171,37 @@ export function ChatComposer({
     }
 
     const isEditing = mode?.type === 'edit';
+    // What a message can be besides words and files. One stands in the row by itself; several share a button, since the
+    // row of a narrow phone has no room for them beside the field.
+    const extras = [
+        {
+            key: 'poll',
+            isOffered: offersPoll,
+            label: t('chat.composer.attach-poll'),
+            glyph: <ChatText style={{ color: c.muted, fontSize: 17 }}>☰</ChatText>,
+            onPress: (): void => {
+                setIsWritingPoll(true);
+            },
+        },
+        {
+            key: 'event',
+            isOffered: offersEvent,
+            label: t('chat.composer.attach-event'),
+            glyph: <CalendarGlyph color={c.muted} />,
+            onPress: (): void => {
+                setIsWritingEvent(true);
+            },
+        },
+        {
+            key: 'checklist',
+            isOffered: allowChecklists && isForwardable(conversation),
+            label: t('chat.composer.attach-checklist'),
+            glyph: <ChecklistGlyph color={c.muted} />,
+            onPress: (): void => {
+                setIsWritingChecklist(true);
+            },
+        },
+    ].filter((extra) => extra.isOffered);
     const trimmed = text.trim();
     const isTooLong = text.length > CHAT_MESSAGE_MAX_LENGTH;
     const hasContent = trimmed.length > 0 || drafts.ready.length > 0;
@@ -411,6 +447,24 @@ export function ChatComposer({
                     ))}
                 </View>
             )}
+            {!isEditing && extras.length > 1 && isChoosingExtra && (
+                <View style={styles.extras}>
+                    {extras.map((extra) => (
+                        <Pressable
+                            key={extra.key}
+                            accessibilityRole="button"
+                            onPress={() => {
+                                setIsChoosingExtra(false);
+                                extra.onPress();
+                            }}
+                            style={[styles.extra, { borderColor: c.line }]}
+                        >
+                            {extra.glyph}
+                            <ChatText style={{ color: c.ink, fontSize: 14, fontWeight: '500' }}>{extra.label}</ChatText>
+                        </Pressable>
+                    ))}
+                </View>
+            )}
             <View style={styles.row}>
                 {!isEditing && capabilities.pickImage !== undefined && (
                     <Pressable
@@ -440,29 +494,36 @@ export function ChatComposer({
                         <ChatText style={{ color: c.muted, fontSize: 17 }}>⎘</ChatText>
                     </Pressable>
                 )}
-                {!isEditing && offersPoll && (
+                {!isEditing && extras.length > 1 && (
                     <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={t('chat.composer.attach-poll')}
+                        accessibilityLabel={t('chat.composer.attach')}
+                        accessibilityState={{ expanded: isChoosingExtra }}
                         onPress={() => {
-                            setIsWritingPoll(true);
+                            setIsChoosingExtra(!isChoosingExtra);
                         }}
                         style={styles.iconButton}
                     >
-                        <ChatText style={{ color: c.muted, fontSize: 17 }}>☰</ChatText>
+                        <ChatText style={{ color: isChoosingExtra ? c.accent : c.muted, fontSize: 15 }}>•••</ChatText>
                     </Pressable>
                 )}
-                {!isEditing && offersEvent && (
+                {!isEditing && extras.length === 1 && (
                     <Pressable
                         accessibilityRole="button"
-                        accessibilityLabel={t('chat.composer.attach-event')}
-                        onPress={() => {
-                            setIsWritingEvent(true);
-                        }}
+                        accessibilityLabel={extras[0].label}
+                        onPress={extras[0].onPress}
                         style={styles.iconButton}
                     >
-                        <CalendarGlyph color={c.muted} />
+                        {extras[0].glyph}
                     </Pressable>
+                )}
+                {isWritingChecklist && (
+                    <CreateChecklistSheet
+                        conversationId={conversation.id}
+                        onClose={() => {
+                            setIsWritingChecklist(false);
+                        }}
+                    />
                 )}
                 {isWritingEvent && (
                     <EventSheet
@@ -595,6 +656,16 @@ const styles = StyleSheet.create({
         gap: 8,
     },
     row: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
+    extras: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    extra: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        minHeight: 40,
+        borderWidth: 1,
+        borderRadius: 10,
+        paddingHorizontal: 12,
+    },
     input: {
         flex: 1,
         minHeight: 44,

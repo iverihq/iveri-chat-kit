@@ -506,6 +506,16 @@ export function SelectIcon(props: IconProps): React.JSX.Element {
     );
 }
 
+/** A row ticked and one not: a shared list. */
+export function ChecklistIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <path d="m3.2 6.2 1.6 1.6 2.9-3.1M10.5 6.2h6.3M10.5 13.8h6.3" />
+            <rect x="3.4" y="11.7" width="4.2" height="4.2" rx="1" />
+        </Glyph>
+    );
+}
+
 /** A clock: a message that goes out later. */
 export function ClockIcon(props: IconProps): React.JSX.Element {
     return (

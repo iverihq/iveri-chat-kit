@@ -41,12 +41,14 @@ import {
     canChooseFolders,
     conversationHeading,
     describeError,
+    isForwardable,
     personName,
     statusLineText,
     statusLineUntil,
 } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { ChecklistList } from './ChecklistList.js';
 import { EventList } from './EventList.js';
 import { ConversationFoldersSheet, FolderSheetModal } from './FolderSheets.js';
 import { JoinRequestList } from './JoinRequests.js';
@@ -98,6 +100,7 @@ export function ChatConversationDetailsScreen({
         allowContactNames,
         allowFolders,
         allowEvents,
+        allowChecklists,
         allowStatusLine,
         locale,
         timeZone,
@@ -323,6 +326,22 @@ export function ChatConversationDetailsScreen({
                     section(
                         t('chat.event.group-title'),
                         <EventList
+                            conversationId={conversationId}
+                            onOpen={
+                                onOpenMessage === undefined
+                                    ? undefined
+                                    : (entry): void => {
+                                          onOpenMessage(entry.seq);
+                                      }
+                            }
+                        />,
+                    )}
+
+                {allowChecklists &&
+                    isForwardable(data) &&
+                    section(
+                        t('chat.checklist.group-title'),
+                        <ChecklistList
                             conversationId={conversationId}
                             onOpen={
                                 onOpenMessage === undefined

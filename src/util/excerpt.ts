@@ -107,16 +107,19 @@ function kindLabel(kind: ChatMessageKind, t: ChatTranslate): Nullable<string> {
     if (kind === ChatMessageKind.VOICE) return t('chat.preview.voice');
     if (kind === ChatMessageKind.POLL) return t('chat.preview.poll-label');
     if (kind === ChatMessageKind.EVENT) return t('chat.event.label');
+    if (kind === ChatMessageKind.CHECKLIST) return t('chat.checklist.label');
 
     return null;
 }
 
-/** A poll's question and an event's title say what they are, since on their own they read like any other message. */
+/** A poll's question and the title of an event or a list say what they are, since on their own they read like any other message. */
 function withKind(kind: ChatMessageKind, text: string, t: ChatTranslate): string {
     if (text.length === 0) return text;
     if (kind === ChatMessageKind.POLL) return t('chat.preview.poll', { question: text });
 
-    return kind === ChatMessageKind.EVENT ? t('chat.preview.event', { title: text }) : text;
+    if (kind === ChatMessageKind.EVENT) return t('chat.preview.event', { title: text });
+
+    return kind === ChatMessageKind.CHECKLIST ? t('chat.preview.checklist', { title: text }) : text;
 }
 
 /** The line under an inbox row's title. */
@@ -186,10 +189,10 @@ export function toReplyPreview(message: ChatMessage): ChatReplyPreview {
 }
 
 /**
- * The line under a starred message in the starred list: who said it and what, since the list mixes every
+ * The line under a message in my starred list or my reminders: who said it and what, since each mixes every
  * conversation. A photo, file or voice note sent with no text says what it is.
  */
-export function starredExcerpt(entry: ChatStarredMessage, t: ChatTranslate): string {
+export function starredExcerpt(entry: Omit<ChatStarredMessage, 'starredAt'>, t: ChatTranslate): string {
     const text =
         entry.excerpt !== null && entry.excerpt.length > 0
             ? withKind(entry.kind, entry.excerpt, t)

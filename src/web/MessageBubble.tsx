@@ -9,6 +9,7 @@ import { useChatContext, useChatText } from '../provider/index.js';
 import {
     describeError,
     formatMessageTime,
+    formatScheduledTime,
     isSelectable,
     messageExcerpt,
     messagePermissions,
@@ -19,8 +20,9 @@ import {
     type ChatThreadItem,
 } from '../util/index.js';
 
+import { ChecklistCard } from './ChecklistCard.js';
 import { EventCard } from './EventCard.js';
-import { BlockIcon, CheckIcon, ForwardMessageIcon, StarFilledIcon } from './icons.js';
+import { BellIcon, BlockIcon, CheckIcon, ForwardMessageIcon, StarFilledIcon } from './icons.js';
 import { MessageActions } from './MessageActions.js';
 import { MessageAttachments } from './MessageAttachments.js';
 import { MessageText } from './MessageText.js';
@@ -54,7 +56,8 @@ const LONG_PRESS_MS = 450;
 const PRESS_SLOP_PX = 4;
 
 /** What a tap on a message leaves alone: it already does something of its own (a link, a photo, a vote, a quote). */
-const OWN_TAP_TARGETS = 'a, button, input, textarea, select, audio, video, [role="button"], [contenteditable="true"]';
+const OWN_TAP_TARGETS =
+    'a, button, input, label, textarea, select, audio, video, [role="button"], [contenteditable="true"]';
 
 /**
  * Whether a press comes from a pointer that cannot hover, which is what a tap stands in for: a finger or a pen, or any
@@ -215,7 +218,7 @@ export function MessageBubble({
     selection,
 }: Readonly<MessageBubbleProps>): React.JSX.Element {
     const t = useChatText();
-    const { translate, locale, timeZone, currentUserId, allowStars, showWhoReacted } = useChatContext();
+    const { translate, locale, timeZone, currentUserId, allowStars, allowReminders, showWhoReacted } = useChatContext();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [isShowingReactors, setIsShowingReactors] = useState(false);
     const [toolbarSide, setToolbarSide] = useState<ToolbarSide>('beside');
@@ -239,6 +242,7 @@ export function MessageBubble({
     const isDeleted = message?.isDeleted ?? false;
     const poll = message?.poll ?? null;
     const event = message?.event ?? null;
+    const checklist = message?.checklist ?? null;
     const isPhotoOnly =
         !isDeleted &&
         (body === null || body.length === 0) &&
@@ -307,6 +311,13 @@ export function MessageBubble({
         };
     }, [isRevealed]);
 
+    const reminderLabel =
+        message?.remindAt === null || message?.remindAt === undefined
+            ? undefined
+            : t('chat.message.reminder', {
+                  when: formatScheduledTime(message.remindAt, translate, { locale, timeZone, now }),
+              });
+
     const meta = (
         <span
             className={cn(
@@ -322,6 +333,11 @@ export function MessageBubble({
             {allowStars && message?.isStarred === true && !isDeleted && (
                 <span role="img" aria-label={t('chat.message.starred')} title={t('chat.message.starred')}>
                     <StarFilledIcon className="h-3 w-3" />
+                </span>
+            )}
+            {allowReminders && message?.remindAt !== null && message?.remindAt !== undefined && !isDeleted && (
+                <span role="img" aria-label={reminderLabel} title={reminderLabel}>
+                    <BellIcon className="h-3 w-3" />
                 </span>
             )}
             <time dateTime={sentAt}>{formatMessageTime(sentAt, { locale, timeZone })}</time>
@@ -405,7 +421,10 @@ export function MessageBubble({
                             <PollCard message={{ ...message, poll }} canVote={permissions?.canReact === true} />
                         )}
                         {message !== null && event !== null && <EventCard message={{ ...message, event }} />}
-                        {body !== null && body.length > 0 && poll === null && event === null && (
+                        {message !== null && checklist !== null && (
+                            <ChecklistCard message={{ ...message, checklist }} />
+                        )}
+                        {body !== null && body.length > 0 && poll === null && event === null && checklist === null && (
                             <MessageText
                                 text={body}
                                 mentions={message?.mentions ?? pending?.mentions ?? []}

@@ -53,10 +53,20 @@ export function selectionPermissions(
     };
 }
 
-/** The words of everything selected, one message after another, for the clipboard. A poll's question is not one. */
+/**
+ * The words of everything selected, one message after another, for the clipboard. A poll's question and a list's name are
+ * left out: each stands for a card that cannot be copied.
+ */
 export function selectionText(selected: readonly ChatMessage[]): string {
     return selected
-        .filter((message) => message.kind !== ChatMessageKind.POLL && message.body !== null && message.body.length > 0)
+
+        .filter(
+            (message) =>
+                message.kind !== ChatMessageKind.POLL &&
+                message.kind !== ChatMessageKind.CHECKLIST &&
+                message.body !== null &&
+                message.body.length > 0,
+        )
         .map((message) => message.body)
         .join('\n');
 }

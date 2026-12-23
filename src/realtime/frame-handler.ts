@@ -23,6 +23,8 @@ async function invalidateConversation(queryClient: QueryClient, conversationId: 
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.sharedMediaAll(conversationId) }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.eventsAll() }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.eventAnswersAll() }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.checklists(conversationId) }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.reminders() }),
         queryClient.invalidateQueries({
             queryKey: [chatQueryKeys.all[0], 'conversation-by-context'],
             predicate: (query) => (query.state.data as Maybe<ChatConversation>)?.id === conversationId,
@@ -40,7 +42,7 @@ async function invalidateConversation(queryClient: QueryClient, conversationId: 
  * - `conversation.updated` → that conversation's messages (the window fetches what is after the newest
  *   `seq` it holds and re-reads its tail, which is where an edit or a reaction lands), its detail
  *   (another participant's read state moves the ticks), and every inbox with what my folders count as unread.
- * - `inbox.updated` → every inbox, and the conversation's detail when one is named (my read state,
+ * - `inbox.updated` → every inbox and my reminders, and the conversation's detail when one is named (my read state,
  *   moved by another of my devices; a scheduled message of mine added, changed or refused at its time). With none
  *   named, every conversation's detail and my contacts too: another device of mine may have named one of them, or
  *   changed my folders.
@@ -60,7 +62,11 @@ export async function applyRealtimeFrame(frame: ChatRealtimeFrame, context: Fram
             return;
         }
         case ChatRealtimeEvent.INBOX_UPDATED: {
-            const work: Promise<void>[] = [invalidateInboxes(queryClient)];
+            // A reminder's time came, or another device of mine set one or was done with one.
+            const work: Promise<void>[] = [
+                invalidateInboxes(queryClient),
+                queryClient.invalidateQueries({ queryKey: chatQueryKeys.reminders() }),
+            ];
             if (frame.conversationId !== null) {
                 work.push(
                     queryClient.invalidateQueries({ queryKey: chatQueryKeys.conversation(frame.conversationId) }),
@@ -107,5 +113,7 @@ export async function recoverAfterConnect(queryClient: QueryClient): Promise<voi
         queryClient.invalidateQueries({ queryKey: [chatQueryKeys.all[0], 'shared-media'] }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.eventsAll() }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.eventAnswersAll() }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.checklistsAll() }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.reminders() }),
     ]);
 }

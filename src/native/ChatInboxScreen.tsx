@@ -40,6 +40,7 @@ import { FolderBar } from './FolderBar.js';
 import { ConversationFoldersSheet, FoldersSheet, FolderSheetModal } from './FolderSheets.js';
 import { NameWithLabel } from './NameWithLabel.js';
 import { useChatNative } from './native-context.js';
+import { DueRemindersBar, ReminderList } from './ReminderList.js';
 import { StarredListScreen } from './StarredListScreen.js';
 import { useFolderEntryLabel } from './use-folder-entry-label.js';
 
@@ -311,17 +312,19 @@ export function ChatInboxScreen({
 }: Readonly<ChatInboxScreenProps>): React.JSX.Element {
     const t = useChatText();
     const { theme } = useChatNative();
-    const { allowStars, allowFolders, allowEvents } = useChatContext();
+    const { allowStars, allowFolders, allowEvents, allowReminders } = useChatContext();
     const c = theme.color;
     const now = useNow();
     useChatRealtime();
     // Lists of my own that stand in place of the inbox.
-    const [wantedList, setWantedList] = useState<'starred' | 'events' | null>(null);
+    const [wantedList, setWantedList] = useState<'starred' | 'events' | 'reminders' | null>(null);
     const showsStarred = allowStars && wantedList === 'starred';
     // Events are only in Baasi's own groups, so a screen narrowed to one product has none.
     const hasEvents = allowEvents && (product === null || product === undefined);
     const showsEvents = hasEvents && wantedList === 'events';
-    const showsOwnList = showsStarred || showsEvents;
+    const hasReminders = allowReminders && (product === null || product === undefined);
+    const showsReminders = hasReminders && wantedList === 'reminders';
+    const showsOwnList = showsStarred || showsEvents || showsReminders;
     const [folder, setFolder] = useState<ChatInboxFolder>('inbox');
     // Folders are kept over the whole of my inbox, so a screen narrowed to one product has none.
     const hasFolders = allowFolders && showFolders && (product === null || product === undefined);
@@ -350,7 +353,7 @@ export function ChatInboxScreen({
     return (
         <View style={[styles.screen, { backgroundColor: c.surface }]}>
             <View style={styles.links}>
-                {allowStars && !showsEvents && (
+                {allowStars && !showsEvents && !showsReminders && (
                     <Pressable
                         accessibilityRole="button"
                         onPress={() => {
@@ -363,7 +366,7 @@ export function ChatInboxScreen({
                         </ChatText>
                     </Pressable>
                 )}
-                {hasEvents && !showsStarred && (
+                {hasEvents && !showsStarred && !showsReminders && (
                     <Pressable
                         accessibilityRole="button"
                         onPress={() => {
@@ -373,6 +376,19 @@ export function ChatInboxScreen({
                     >
                         <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
                             {showsEvents ? `‹ ${t('chat.starred.back')}` : t('chat.event.mine-title')}
+                        </ChatText>
+                    </Pressable>
+                )}
+                {hasReminders && !showsStarred && !showsEvents && (
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                            setWantedList(showsReminders ? null : 'reminders');
+                        }}
+                        style={({ pressed }) => [styles.starredLink, pressed && { backgroundColor: c.raised }]}
+                    >
+                        <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
+                            {showsReminders ? `‹ ${t('chat.starred.back')}` : t('chat.reminder.mine-title')}
                         </ChatText>
                     </Pressable>
                 )}
@@ -406,6 +422,20 @@ export function ChatInboxScreen({
                         }}
                     />
                 </ScrollView>
+            )}
+            {showsReminders && (
+                <ReminderList
+                    onOpen={(entry) => {
+                        onSelectConversation(entry.conversationId, { seq: entry.seq });
+                    }}
+                />
+            )}
+            {hasReminders && !showsOwnList && (
+                <DueRemindersBar
+                    onOpen={() => {
+                        setWantedList('reminders');
+                    }}
+                />
             )}
             {!showsOwnList && showFolders && (
                 <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: c.sunken }]}>

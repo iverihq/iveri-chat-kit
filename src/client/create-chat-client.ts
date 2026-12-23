@@ -350,6 +350,22 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         listEventAnswers: (messageId, opts) => get(`/messages/${encode(messageId)}/event/answers`, {}, opts),
         listEvents: (id, opts) => get(`/conversations/${encode(id)}/events`, {}, opts),
         listMyEvents: (opts) => get('/me/events', {}, opts),
+        addChecklistItems: (messageId, body) =>
+            request({ method: 'POST', path: `/messages/${encode(messageId)}/checklist/items`, body }),
+        tickChecklistItem: (messageId, itemId) =>
+            request({ method: 'PUT', path: `/messages/${encode(messageId)}/checklist/items/${encode(itemId)}/done` }),
+        untickChecklistItem: (messageId, itemId) =>
+            request({
+                method: 'DELETE',
+                path: `/messages/${encode(messageId)}/checklist/items/${encode(itemId)}/done`,
+            }),
+        removeChecklistItem: (messageId, itemId) =>
+            request({ method: 'DELETE', path: `/messages/${encode(messageId)}/checklist/items/${encode(itemId)}` }),
+        listChecklists: (id, opts) => get(`/conversations/${encode(id)}/checklists`, {}, opts),
+        setReminder: (messageId, body) =>
+            request({ method: 'PUT', path: `/messages/${encode(messageId)}/reminder`, body }),
+        removeReminder: (messageId) => request({ method: 'DELETE', path: `/messages/${encode(messageId)}/reminder` }),
+        listReminders: (opts) => get('/me/reminders', {}, opts),
         setStatusLine: (body) => request({ method: 'PUT', path: '/me/status-line', body }),
         clearStatusLine: () => request({ method: 'DELETE', path: '/me/status-line' }),
         searchMessages: (query, opts) =>

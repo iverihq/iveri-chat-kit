@@ -687,6 +687,7 @@ describe('message permissions', () => {
                 canPin: false,
                 canForward: true,
                 canStar: true,
+                canRemind: true,
             });
             expect(messagePermissions(message(), readOnly, NOW)).toMatchObject({ canReport: true, canStar: true });
         },

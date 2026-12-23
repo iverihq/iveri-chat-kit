@@ -129,7 +129,10 @@ export function conversationHeading(conversation: ChatHeadingSource, t: ChatTran
  * product's two-person conversation, with the product's label and title, a group by its own title. A `chat-api` older
  * than the naming sends only the title, which is then all there is.
  */
-export function starredHeading(entry: ChatStarredMessage, t: ChatTranslate): ChatConversationHeading {
+export function starredHeading(
+    entry: Pick<ChatStarredMessage, 'conversation' | 'conversationTitle'>,
+    t: ChatTranslate,
+): ChatConversationHeading {
     if (entry.conversation !== undefined) return conversationHeading(entry.conversation, t);
 
     return {

@@ -523,3 +523,23 @@ rules are chat-api's; the kit draws them.
 - **A card keeps its width with a zero-height line, not `min-width`** (`CARD_WIDTH`, `ROW_TEXT_WIDTH`): `min-w-56` made a
   file card 13 px wider than a received bubble in a group at 375. The line asks for the width and gives way to the bubble.
 - **Not seen on a phone**: the native screens are proven in specs and in an app's browser export only.
+
+## A list kept together, and "Remind me" (2026-12-23)
+
+`@iveri/contracts` 0.251.0 (peer floor raised to it) and chat-api #48. `allowChecklists` and `allowReminders` are off by
+default, for the reason events are, and a list already in a thread is always drawn.
+
+- **A list's name is the message's `body`**, like an event's title. A list is not copied from the menu: its body is only
+  its name.
+- **A tick is optimistic and by itself** (`applyMyTick`): a refusal puts back that one thing, never the whole message, so
+  ticking three quickly and losing one keeps the other two.
+- **Something added carries an id made here** (`itemToAdd`), kept while the same words are tried again, so a lost answer
+  never adds it twice. A refusal keeps the words in the field.
+- **`canChange` and `canRemove` are chat-api's**; the kit works out neither.
+- **A reminder is due by the server's word or the reader's own clock** (`isReminderDue`), whichever is first. Opening the
+  message ends nothing: "Done" does.
+- **An inbox narrowed to one `product` asks for no reminders**: they are kept over all my conversations.
+- **On a phone polls, events and lists fold under one button when more than one is on**: at 375 the row had no room for
+  a third beside the microphone. One alone keeps its own button.
+- **React Native Web drops `accessibilityState.checked`**: a tick box says `aria-checked`.
+- **Not seen on a phone**: specs and an app's browser export only.

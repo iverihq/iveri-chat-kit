@@ -36,12 +36,14 @@ export interface ChatMessagePermissions {
     /** A group's owners and admins, anybody who may send elsewhere (`canPinMessages`); never a notice. */
     canPin: boolean;
     /**
-     * Something somebody wrote (never a notice or a poll), in a one-to-one or group conversation people made: a
+     * Something somebody wrote (never a notice, a poll, an event or a list), in a one-to-one or group conversation people made: a
      * product's conversation is the product's. `chat-api` refuses the rest with `not-in-this-conversation`.
      */
     canForward: boolean;
     /** Anything somebody wrote that is not deleted: a star is mine alone and needs no right to send. */
     canStar: boolean;
+    /** What `canStar` is, in a conversation people made: a product's own are not Baasi's to remind about. */
+    canRemind: boolean;
 }
 
 /** The kinds a forward carries. A poll's votes belong to its group, so it never travels. */
@@ -73,7 +75,7 @@ export function isReadOnlyConversation(conversation: Partial<Pick<ChatConversati
     );
 }
 
-/** Whether a conversation is one a message may be forwarded from or into. */
+/** Whether people made a conversation themselves: a message is forwarded only from and into one, and only it holds lists. */
 export function isForwardable(conversation: Pick<ChatConversation, 'kind'>): boolean {
     return conversation.kind === ChatConversationKind.DIRECT || conversation.kind === ChatConversationKind.GROUP;
 }
@@ -96,7 +98,8 @@ export function messagePermissions(
         canReply: isLive && conversation.canSend,
         // A group only its admins write in still takes everybody's reactions.
         canReact: isLive && (conversation.canSend || conversation.refusal === ChatRefusal.ADMINS_ONLY),
-        canCopy: isLive && hasText && message.kind !== ChatMessageKind.POLL,
+        canCopy:
+            isLive && hasText && message.kind !== ChatMessageKind.POLL && message.kind !== ChatMessageKind.CHECKLIST,
         canEdit:
             isLive &&
             message.isOwn &&
@@ -113,5 +116,6 @@ export function messagePermissions(
         canPin: isLive && conversation.canPinMessages === true,
         canForward: isLive && FORWARDABLE_KINDS.has(message.kind) && isForwardable(conversation),
         canStar: isLive,
+        canRemind: isLive && isForwardable(conversation),
     };
 }

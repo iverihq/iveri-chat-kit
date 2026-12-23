@@ -34,6 +34,7 @@ const COPY: Record<'en' | 'ka', GalleryCopy> = {
             'Bring an umbrella, we walk home.',
             'Bowling',
         ],
+        list: ['For the picnic', 'Bread from the bakery on the corner', 'Cheese', 'A blanket'],
         status: 'On holiday',
     },
     ka: {
@@ -60,6 +61,7 @@ const COPY: Record<'en' | 'ka', GalleryCopy> = {
             'ქოლგა წამოიღეთ, ფეხით დავბრუნდებით.',
             'ბოულინგი',
         ],
+        list: ['პიკნიკისთვის', 'პური კუთხის საცხობიდან', 'ყველი', 'პლედი'],
         status: 'შვებულებაში',
     },
 };
@@ -100,6 +102,8 @@ function Messenger({ locale }: Readonly<{ locale: 'en' | 'ka' }>): React.JSX.Ele
                 allowFolders
                 allowEvents
                 allowStatusLine
+                allowChecklists
+                allowReminders
             >
                 <StatusLineButton className="mb-3 max-w-sm" />
                 <div className="flex h-[min(780px,100dvh)] overflow-hidden rounded-panel border border-line bg-surface shadow-md">

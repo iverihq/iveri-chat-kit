@@ -1,6 +1,7 @@
 import type { IsoDateTime, Maybe, UUID } from '@iveri/contracts';
 import type {
     AcceptChatInvitationResponse,
+    AddChatChecklistItemsRequest,
     AddChatContactRequest,
     AddChatMembersRequest,
     AnswerChatEventRequest,
@@ -10,6 +11,7 @@ import type {
     ChatCallHistoryPage,
     ChatCallHistoryQuery,
     ChatCallJoin,
+    ChatChecklistList,
     ChatContact,
     ChatConversation,
     ChatConversationSummary,
@@ -29,6 +31,7 @@ import type {
     ChatPersonCard,
     ChatPollVoters,
     ChatProfile,
+    ChatReminderList,
     ChatScheduledMessage,
     ChatScheduledMessages,
     ChatSharedMediaPage,
@@ -53,6 +56,7 @@ import type {
     ScheduleChatMessageRequest,
     SendChatMessageRequest,
     SetChatContactNameRequest,
+    SetChatReminderRequest,
     SetChatStatusLineRequest,
     StartChatCallRequest,
     StartDirectChatRequest,
@@ -317,6 +321,19 @@ export interface ChatClient {
     listEvents(conversationId: UUID, options?: ChatRequestOptions): Promise<ChatEventList>;
     /** Mine across every group, without the ones I said no to or that were called off. */
     listMyEvents(options?: ChatRequestOptions): Promise<ChatEventList>;
+    /** To the end of a shared list. An id the list already has adds nothing, so a retry is safe. */
+    addChecklistItems(messageId: UUID, body: AddChatChecklistItemsRequest): Promise<ChatMessage>;
+    tickChecklistItem(messageId: UUID, itemId: UUID): Promise<ChatMessage>;
+    untickChecklistItem(messageId: UUID, itemId: UUID): Promise<ChatMessage>;
+    /** Whoever added it, the list's author, and a group's owners and admins (`item.canRemove`). */
+    removeChecklistItem(messageId: UUID, itemId: UUID): Promise<ChatMessage>;
+    /** A conversation's shared lists, newest first. */
+    listChecklists(conversationId: UUID, options?: ChatRequestOptions): Promise<ChatChecklistList>;
+    /** Reminds me, and nobody else, about a message. One for a message: setting it again moves it. */
+    setReminder(messageId: UUID, body: SetChatReminderRequest): Promise<ChatMessage>;
+    removeReminder(messageId: UUID): Promise<ChatMessage>;
+    /** Mine: those whose time has come first, then the soonest. */
+    listReminders(options?: ChatRequestOptions): Promise<ChatReminderList>;
     setStatusLine(body: SetChatStatusLineRequest): Promise<ChatProfile>;
     clearStatusLine(): Promise<ChatProfile>;
     searchMessages(query: string, options?: ChatSearchOptions): Promise<ChatMessageSearchHit[]>;
