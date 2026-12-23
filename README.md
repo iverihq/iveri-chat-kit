@@ -354,6 +354,25 @@ Baasi's own people and groups only.
   `PUT` and `DELETE /me/folders/:folderId/conversations/:conversationId`, and let `folderId` through on
   `GET /conversations` and `GET /search/messages`.
 
+### A shared list, and "Remind me"
+
+Both need `@iveri/contracts` 0.251.0 and a `chat-api` with the routes, are off by default on `ChatProvider`, and are for
+Baasi's own people only.
+
+- **`allowChecklists`** adds "List" to the attachments of a two-person conversation and a group, and the conversation's
+  lists to its details. Whoever can write there ticks things off and adds more; a thing is taken off by whoever added it,
+  by the list's author, or by a group's owner and admins. A list already in a thread is drawn whether or not the option
+  is on. `ChecklistList` stands alone too.
+- **`allowReminders`** adds "Remind me" to a message's menu, a bell on the message, and all of mine behind the bell beside
+  the inbox's search, with a bar over the conversations while one is due. Nobody else learns of one. `ReminderList` and
+  `DueRemindersBar` stand alone too.
+- On a phone, when more than one of polls, events and lists is on, they share one button beside the message field.
+- An app that draws its own uses `useChecklists`, `useSendChecklist`, `useTickChecklistItem`, `useReminders` and
+  `useSetReminder`.
+- Behind a BFF, relay `GET /conversations/:id/checklists`, `POST /messages/:id/checklist/items`, `DELETE
+/messages/:id/checklist/items/:itemId`, `PUT` and `DELETE /messages/:id/checklist/items/:itemId/done`, `PUT` and
+  `DELETE /messages/:id/reminder`, and `GET /me/reminders`.
+
 ## Realtime and the poll
 
 `useChatRealtime()` (called by `ChatInbox` and `ChatThread`) holds one socket per provider to `<realtimeUrl>/chat`,

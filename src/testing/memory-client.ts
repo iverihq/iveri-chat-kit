@@ -14,6 +14,7 @@ import {
 import type {
     ChatAttachment,
     ChatConversation,
+    ChatChecklistItem,
     ChatEvent,
     ChatEventAnswers,
     ChatEventEntry,
@@ -26,10 +27,12 @@ import type {
 } from '@iveri/contracts/chat';
 
 import type { ChatClient } from '../client/index.js';
-import { applyMyAnswer, eventAnswerCount } from '../util/index.js';
+import { applyMyAnswer, applyMyTick, doneCount, eventAnswerCount } from '../util/index.js';
 
 import {
     chatEvent,
+    checklistItem,
+    checklistMessage,
     conversation,
     eventMessage,
     GIORGI,
@@ -52,6 +55,8 @@ export interface GalleryCopy {
     lines: string[];
     /** An event's title, place and note, then a second one's title. */
     event: string[];
+    /** A shared list's name, then what is on it. */
+    list: string[];
     /** The other person's status line. */
     status: string;
 }
@@ -168,6 +173,20 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                 },
             ],
         }),
+        checklistMessage(
+            {
+                items: copy.list.slice(1).map((text, index) =>
+                    checklistItem({
+                        text,
+                        addedByName: index === 2 ? copy.me : copy.nino,
+                        doneAt: index === 0 ? at(5) : null,
+                        doneByName: index === 0 ? copy.me : null,
+                        canRemove: index === 2,
+                    }),
+                ),
+            },
+            { seq: 7, conversationId: DIRECT, sender: nino, body: copy.list[0], sentAt: at(8) },
+        ),
     ];
 
     const dinner = eventMessage(
@@ -543,14 +562,11 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                       },
                   ],
         );
-    const changeEvent = (
-        id: UUID,
-        change: (message: ChatMessage & { event: ChatEvent }) => Partial<ChatMessage>,
-    ): Promise<ChatMessage> => {
+    const changeMessage = (id: UUID, change: (message: ChatMessage) => Partial<ChatMessage>): Promise<ChatMessage> => {
         for (const [conversationId, messages] of store) {
             const found = messages.find((entry) => entry.id === id);
-            if (found?.event === undefined || found.event === null) continue;
-            const next = { ...found, ...change({ ...found, event: found.event }) };
+            if (found === undefined) continue;
+            const next = { ...found, ...change(found) };
             store.set(
                 conversationId,
                 messages.map((entry) => (entry.id === id ? next : entry)),
@@ -558,8 +574,29 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
 
             return ok(next);
         }
-        throw new Error('No such event');
+        throw new Error('No such message');
     };
+    const changeEvent = (
+        id: UUID,
+        change: (message: ChatMessage & { event: ChatEvent }) => Partial<ChatMessage>,
+    ): Promise<ChatMessage> =>
+        changeMessage(id, (found) => {
+            if (found.event === undefined || found.event === null) throw new Error('No such event');
+
+            return change({ ...found, event: found.event });
+        });
+    const changeItems = (id: UUID, change: (items: ChatChecklistItem[]) => ChatChecklistItem[]): Promise<ChatMessage> =>
+        changeMessage(id, ({ checklist }) => {
+            if (checklist === undefined || checklist === null) throw new Error('No such list');
+
+            return { checklist: { ...checklist, items: change(checklist.items) } };
+        });
+    const tick = (id: UUID, itemId: UUID, isDone: boolean): Promise<ChatMessage> =>
+        changeMessage(id, ({ checklist }) => {
+            if (checklist === undefined || checklist === null) throw new Error('No such list');
+
+            return { checklist: applyMyTick(checklist, { itemId, isDone, name: copy.me, now: new Date() }) };
+        });
 
     return {
         getAccessToken: () => ok('gallery'),
@@ -687,9 +724,20 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
             const sent = ownMessage({
                 conversationId: id,
                 seq: (all.at(-1)?.seq ?? 0) + 1,
-                body: body.event?.title ?? body.body ?? null,
+                body: body.checklist?.title ?? body.event?.title ?? body.body ?? null,
                 clientMessageId: body.clientMessageId,
                 sentAt: new Date().toISOString(),
+                ...(body.checklist === undefined
+                    ? {}
+                    : {
+                          kind: ChatMessageKind.CHECKLIST,
+                          checklist: {
+                              canChange: true,
+                              items: body.checklist.items.map((text) =>
+                                  checklistItem({ text, addedByName: copy.me, canRemove: true }),
+                              ),
+                          },
+                      }),
                 ...(body.event === undefined
                     ? {}
                     : {
@@ -734,6 +782,62 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                 notGoing: who(ChatEventAnswer.NOT_GOING),
             });
         },
+        listChecklists: (id) =>
+            ok({
+                checklists: (store.get(id) ?? [])
+                    .flatMap(({ checklist, ...entry }) =>
+                        checklist === undefined || checklist === null
+                            ? []
+                            : [
+                                  {
+                                      messageId: entry.id,
+                                      seq: entry.seq,
+                                      title: entry.body ?? '',
+                                      itemCount: checklist.items.length,
+                                      doneCount: doneCount(checklist),
+                                      senderName: entry.sender?.displayName ?? null,
+                                      sentAt: entry.sentAt,
+                                  },
+                              ],
+                    )
+                    .reverse(),
+            }),
+        addChecklistItems: (id, { items }) =>
+            changeItems(id, (current) => [
+                ...current,
+                ...items.map((item) => checklistItem({ ...item, addedByName: copy.me, canRemove: true })),
+            ]),
+        tickChecklistItem: (id, itemId) => tick(id, itemId, true),
+        untickChecklistItem: (id, itemId) => tick(id, itemId, false),
+        removeChecklistItem: (id, itemId) => changeItems(id, (current) => current.filter((item) => item.id !== itemId)),
+        setReminder: (id, { remindAt }) => changeMessage(id, () => ({ remindAt })),
+        removeReminder: (id) => changeMessage(id, () => ({ remindAt: null })),
+        listReminders: () =>
+            ok({
+                reminders: [...store.values()]
+                    .flat()
+                    .flatMap((entry) =>
+                        entry.remindAt === undefined || entry.remindAt === null
+                            ? []
+                            : [
+                                  {
+                                      conversationId: entry.conversationId,
+                                      conversationTitle: find(entry.conversationId).title,
+                                      messageId: entry.id,
+                                      seq: entry.seq,
+                                      senderName: entry.sender?.displayName ?? null,
+                                      senderIsErased: false,
+                                      isOwn: entry.isOwn,
+                                      kind: entry.kind,
+                                      excerpt: entry.body,
+                                      sentAt: entry.sentAt,
+                                      remindAt: entry.remindAt,
+                                      isDue: new Date(entry.remindAt).getTime() <= Date.now(),
+                                  },
+                              ],
+                    )
+                    .sort((a, b) => a.remindAt.localeCompare(b.remindAt)),
+            }),
         setStatusLine: ({ emoji = null, text = null, until = null }) => {
             statusLine = { emoji, text, until };
 
