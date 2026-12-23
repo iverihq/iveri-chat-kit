@@ -127,6 +127,19 @@ describe('a person passed on', () => {
         });
     });
 
+    it('asks for a name when I have no contacts, with no heading over an empty list', async () => {
+        const harness = harnessFor();
+        harness.stub.on('GET', '/contacts', () => ({ body: [] }));
+        render(<ChatThread conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+
+        await userEvent.click(await screen.findByRole('button', { name: 'chat.composer.attach' }));
+        await userEvent.click(await screen.findByRole('menuitem', { name: 'chat.composer.attach-contact' }));
+
+        const dialog = await screen.findByRole('dialog');
+        expect(await within(dialog).findByText('chat.people.search-hint')).toBeInTheDocument();
+        expect(within(dialog).queryByRole('heading', { name: 'chat.people.contacts' })).not.toBeInTheDocument();
+    });
+
     it('cannot be sent from a product’s conversation', async () => {
         const harness = harnessFor(undefined, conversation({ kind: ChatConversationKind.CONTEXT }));
         render(<ChatThread conversationId={CONVERSATION} />, { wrapper: harness.wrapper });

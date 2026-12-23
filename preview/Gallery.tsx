@@ -137,6 +137,7 @@ function Messenger({ locale }: Readonly<{ locale: 'en' | 'ka' }>): React.JSX.Ele
                                     onBack={() => {
                                         setSelected(null);
                                     }}
+                                    onOpenConversation={setSelected}
                                     onOpenDetails={() => {
                                         setDetails(true);
                                     }}

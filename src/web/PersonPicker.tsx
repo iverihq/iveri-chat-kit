@@ -62,6 +62,7 @@ export function PersonPicker({
     const isWorking = startDirect.isPending || createGroup.isPending || addMembers.isPending || sendContact.isPending;
 
     const excluded = new Set<UUID>(excludeUserIds);
+    const hasNoContacts = contacts.data?.length === 0;
     const people = (search.isActive ? search.results : (contacts.data ?? []).map((contact) => contact.person)).filter(
         (person) => !excluded.has(person.userId),
     );
@@ -222,10 +223,12 @@ export function PersonPicker({
                 </div>
 
                 <section aria-label={search.isActive ? t('chat.people.results') : t('chat.people.contacts')}>
-                    <h3 className="pb-1 text-caption font-semibold text-chat-faint">
-                        {search.isActive ? t('chat.people.results') : t('chat.people.contacts')}
-                    </h3>
-                    {query.trim().length > 0 && !search.isActive && (
+                    {(search.isActive || people.length > 0) && (
+                        <h3 className="pb-1 text-caption font-semibold text-chat-faint">
+                            {search.isActive ? t('chat.people.results') : t('chat.people.contacts')}
+                        </h3>
+                    )}
+                    {!search.isActive && (query.trim().length > 0 || hasNoContacts) && (
                         <p className="py-3 text-small text-chat-muted">{t('chat.people.search-hint')}</p>
                     )}
                     {search.isActive && !search.isFetching && people.length === 0 && (

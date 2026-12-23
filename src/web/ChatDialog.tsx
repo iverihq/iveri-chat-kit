@@ -139,7 +139,10 @@ export function ChatDialog({
                             <CloseIcon />
                         </button>
                     </div>
-                    <div className={cn('min-h-0 flex-1 overflow-y-auto', isMedia ? 'px-2 pb-4' : 'px-5 pb-5')}>
+                    {/* The room above is a focused field's ring: what scrolls also clips. */}
+                    <div
+                        className={cn('min-h-0 flex-1 overflow-y-auto', isMedia ? 'px-2 pb-4' : '-mt-1 px-5 pt-1 pb-5')}
+                    >
                         {children}
                     </div>
                     {footer !== undefined && (
