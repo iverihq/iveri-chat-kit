@@ -52,6 +52,26 @@ describe('the messages that name me, on a phone', () => {
     });
 });
 
+it('marks a conversation that names me in the inbox on a phone, and says it, muted or not', async () => {
+    const harness = createHarness();
+    harness.stub.on('GET', '/conversations', () => ({
+        body: {
+            nextCursor: null,
+            conversations: [
+                conversation({ unreadCount: 5, unreadMentionCount: 2, mutedUntil: '2099-01-01T00:00:00.000Z' }),
+            ],
+        },
+    }));
+    render(
+        <ChatNativeProvider>
+            <ChatInboxScreen onSelectConversation={() => undefined} />
+        </ChatNativeProvider>,
+        { wrapper: harness.wrapper },
+    );
+
+    expect(await screen.findByRole('button', { name: /chat\.inbox\.mentioned \{"count":2\}/u })).toHaveTextContent('@');
+});
+
 describe('the buttons over an open conversation, on a phone', () => {
     const draw = (seqs: number[], isAwayFromNewest: boolean) => {
         const harness = createHarness({ allowMentions: true });

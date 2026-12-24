@@ -83,6 +83,10 @@ function Row({
     const isMarked = isOnlyMarkedUnread(conversation);
     const muted = isMuted(conversation.mutedUntil, now);
     const badge = formatUnreadBadge(conversation.unreadCount, locale);
+    const mentionedText =
+        conversation.unreadMentionCount > 0
+            ? t('chat.inbox.mentioned', { count: conversation.unreadMentionCount })
+            : '';
     // One of mine that never went out needs something of me, so it comes before a draft and the last message.
     const failedCount = allowScheduledMessages ? scheduledCounts(conversation).failed : 0;
     const failedText = failedCount > 0 ? t('chat.schedule.bar-failed', { count: failedCount }) : null;
@@ -105,6 +109,7 @@ function Row({
                 statusLine === null ? '' : statusLineText(statusLine),
                 failedText ?? (draftText === null ? excerpt : `${t('chat.inbox.draft')} ${draftText}`),
                 badge.length > 0 ? t('chat.inbox.unread', { count: conversation.unreadCount }) : '',
+                mentionedText,
                 isMarked ? t('chat.inbox.marked-unread') : '',
                 waitingText,
             ]
@@ -179,6 +184,12 @@ function Row({
                     </ChatText>
                     {conversation.isPinned && (
                         <ChatText style={[styles.caption, { color: c.faint }]}>{t('chat.inbox.pinned')}</ChatText>
+                    )}
+                    {mentionedText.length > 0 && (
+                        // In the accent even when the conversation is muted, as on the web: a mention reaches a muted person.
+                        <View style={[styles.badge, { backgroundColor: c.accent }]}>
+                            <ChatText style={[styles.badgeText, { color: c.accentInk }]}>@</ChatText>
+                        </View>
                     )}
                     {isMarked && <View style={[styles.dot, { backgroundColor: muted ? c.lineStrong : c.accent }]} />}
                     {badge.length > 0 && (
