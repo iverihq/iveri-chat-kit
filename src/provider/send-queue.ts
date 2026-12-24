@@ -1,8 +1,8 @@
 import type { Nullable, UUID } from '@iveri/contracts';
-import type { ChatMessage } from '@iveri/contracts/chat';
+import type { ChatAttachment, ChatMessage } from '@iveri/contracts/chat';
 
-import { ChatApiError, isUnreachable, type ChatReachability } from '../client/index.js';
-import type { ChatPendingMessage } from '../util/index.js';
+import { ChatApiError, isUnreachable, type ChatReachability, type ChatUploadOptions } from '../client/index.js';
+import type { ChatPendingMessage, ChatPendingUpload } from '../util/index.js';
 
 import type { ChatPendingStore } from './pending-store.js';
 
@@ -12,11 +12,62 @@ export const SEND_TIMEOUT_MS = 20_000;
 /** When to ask whether Baasi answers again, while something waits and nothing else has found out. */
 export const PROBE_DELAYS_MS = [5_000, 10_000, 30_000, 60_000] as const;
 
+/** How long an upload may stand still before it counts as not getting through. A slow one that moves is left alone. */
+export const UPLOAD_STALL_MS = 30_000;
+
+/**
+ * How often one file is tried before it is "not sent". Baasi can answer everything else while its storage does not, and
+ * sending a large file again after each answer would use up somebody's data for nothing.
+ */
+export const UPLOAD_ATTEMPTS = 3;
+
+/** `chat-api` sweeps an upload no message names after a day; one that waited nearly that long goes up again. */
+export const UPLOAD_KEPT_MS = 20 * 60 * 60_000;
+
+/**
+ * One upload that gives up when nothing has moved for `UPLOAD_STALL_MS`. A phone that loses its signal in the middle of
+ * one is told nothing at all, so without this it would stand at 40% for minutes.
+ */
+export async function uploadOrStall(
+    upload: (options: ChatUploadOptions) => Promise<ChatAttachment>,
+    options: ChatUploadOptions = {},
+): Promise<ChatAttachment> {
+    const controller = new AbortController();
+    const abort = (): void => {
+        controller.abort();
+    };
+    options.signal?.addEventListener('abort', abort);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+        return await new Promise<ChatAttachment>((resolve, reject) => {
+            const watch = (): void => {
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    reject(ChatApiError.network(new Error('The upload stood still')));
+                    abort();
+                }, UPLOAD_STALL_MS);
+            };
+            watch();
+            upload({
+                signal: controller.signal,
+                onProgress: (fraction) => {
+                    watch();
+                    options.onProgress?.(fraction);
+                },
+            }).then(resolve, reject);
+        });
+    } finally {
+        clearTimeout(timer);
+        options.signal?.removeEventListener('abort', abort);
+    }
+}
+
 interface ChatSendQueueOptions {
     pending: ChatPendingStore;
     /** Off: a message that did not get through is "not sent" at once, with its retry. */
     keepsWaiting: boolean;
     reachability?: ChatReachability;
+    upload: (upload: ChatPendingUpload, options: ChatUploadOptions) => Promise<ChatAttachment>;
     send: (entry: ChatPendingMessage) => Promise<ChatMessage>;
     onSent: (message: ChatMessage, entry: ChatPendingMessage) => void;
     /** Any cheap request: whether it answers is all that matters. */
@@ -34,6 +85,8 @@ type Settle = (message: Nullable<ChatMessage>) => void;
  *   do the messages go. So "Remove" on a waiting message is true: it is not half way to the server at that moment.
  * - **A message goes again with the same `clientMessageId`**, so one that did arrive, with only its answer lost, is not
  *   stored twice.
+ * - **What it carries goes first.** A photo or a voice note that is not at `chat-api` yet is uploaded before the message
+ *   that names it, and one that got there is not uploaded twice.
  * - **A refusal is not waited for.** Somebody blocked me, the group closed: that message is "not sent" with its reason,
  *   and the ones behind it go on.
  *
@@ -78,9 +131,16 @@ export class ChatSendQueue {
 
             return Promise.resolve(null);
         }
-        this.options.pending.update(entry.conversationId, entry.clientMessageId, { status: 'sending', error: null });
+        // Asked for by the person, so each file is tried afresh.
+        const again: ChatPendingMessage = {
+            ...entry,
+            status: 'sending',
+            error: null,
+            uploads: entry.uploads.map((upload) => ({ ...upload, failures: 0 })),
+        };
+        this.options.pending.update(entry.conversationId, entry.clientMessageId, again);
 
-        return this.take(entry);
+        return this.take(again);
     }
 
     /** Asks at once whether Baasi answers: the device says it is online again, or the person asked. */
@@ -101,8 +161,9 @@ export class ChatSendQueue {
 
     private async sendAlone(entry: ChatPendingMessage): Promise<Nullable<ChatMessage>> {
         try {
-            const message = await this.options.send(entry);
-            this.options.onSent(message, entry);
+            const complete = await this.uploadMissing(entry);
+            const message = await this.options.send(complete);
+            this.options.onSent(message, complete);
 
             return message;
         } catch (error: unknown) {
@@ -141,11 +202,19 @@ export class ChatSendQueue {
             pending.update(entry.conversationId, entry.clientMessageId, { status: 'sending', error: null });
         }
         try {
-            const message = await this.sendInTime(entry);
+            const complete = await this.uploadMissing(entry);
+            // Forgotten while it was going up: somebody else signed in, and it is not theirs to send.
+            if (pending.find(entry.conversationId, entry.clientMessageId) === undefined) {
+                this.settle(entry, null);
+
+                return true;
+            }
+            const message = await this.sendInTime(complete);
             this.probes = 0;
             this.settle(entry, message);
         } catch (error: unknown) {
-            if (isUnreachable(error)) {
+            const uploads = pending.find(entry.conversationId, entry.clientMessageId)?.uploads ?? [];
+            if (isUnreachable(error) && !uploads.some((upload) => upload.failures >= UPLOAD_ATTEMPTS)) {
                 reachability?.report(false);
 
                 return false;
@@ -155,6 +224,32 @@ export class ChatSendQueue {
         }
 
         return true;
+    }
+
+    /** Uploads what is not there yet and answers with the message as it stands afterwards. */
+    private async uploadMissing(entry: ChatPendingMessage): Promise<ChatPendingMessage> {
+        let current = entry;
+        // Kept after each one: when the next does not get through, this one need not go up again.
+        const note = (attachmentId: string, change: Partial<ChatPendingUpload>): void => {
+            const uploads = current.uploads.map((upload) =>
+                upload.attachmentId === attachmentId ? { ...upload, ...change } : upload,
+            );
+            current = { ...current, uploads };
+            this.options.pending.update(entry.conversationId, entry.clientMessageId, { uploads });
+        };
+        for (const upload of entry.uploads) {
+            const isThere = upload.uploadedAt !== null && Date.now() - upload.uploadedAt < UPLOAD_KEPT_MS;
+            if (isThere) continue;
+            try {
+                const attachment = await uploadOrStall((options) => this.options.upload(upload, options));
+                note(upload.attachmentId, { uploadedId: attachment.id, uploadedAt: Date.now(), failures: 0 });
+            } catch (error: unknown) {
+                note(upload.attachmentId, { failures: upload.failures + 1 });
+                throw error;
+            }
+        }
+
+        return current;
     }
 
     private async sendInTime(entry: ChatPendingMessage): Promise<ChatMessage> {

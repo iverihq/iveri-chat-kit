@@ -6,6 +6,13 @@ type Listener = () => void;
 
 const NONE: readonly ChatPendingMessage[] = Object.freeze([]);
 
+/** Lets a browser forget the files a message showed from this device. */
+function releaseAddresses(pending: ChatPendingMessage): void {
+    for (const { url } of pending.attachments) {
+        if (url.startsWith('blob:') && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
+    }
+}
+
 /**
  * Messages the person sent that `chat-api` has not confirmed, per conversation.
  *
@@ -47,8 +54,10 @@ export class ChatPendingStore {
     }
 
     remove(conversationId: UUID, clientMessageId: UUID): void {
-        const remaining = this.list(conversationId).filter((pending) => pending.clientMessageId !== clientMessageId);
-        if (remaining.length === this.list(conversationId).length) return;
+        const removed = this.find(conversationId, clientMessageId);
+        if (removed === undefined) return;
+        const remaining = this.list(conversationId).filter((pending) => pending !== removed);
+        releaseAddresses(removed);
         this.set(conversationId, remaining);
     }
 
@@ -62,6 +71,7 @@ export class ChatPendingStore {
     /** Forgets everything: somebody else signed in, and these are not theirs to send. */
     clear(): void {
         if (this.byConversation.size === 0) return;
+        for (const entries of this.byConversation.values()) entries.forEach(releaseAddresses);
         this.byConversation.clear();
         for (const listener of this.listeners) listener();
     }

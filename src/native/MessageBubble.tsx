@@ -46,7 +46,8 @@ export interface MessageBubbleProps {
     /** A long press on a reaction opens who reacted, where the provider's `showWhoReacted` is on. */
     onShowReactors?: (message: ChatMessage) => void;
     onJumpTo: (seq: number) => void;
-    onOpenPhoto: (photo: ChatAttachment) => void;
+    /** The photograph pressed, and all of its message's, in order. */
+    onOpenPhoto: (photo: ChatAttachment, photos: readonly ChatAttachment[]) => void;
     /** Opens the screen of a person somebody passed on. Absent, theirs is only drawn. */
     onOpenPerson?: (userId: UUID) => void;
     onRetry: (clientMessageId: UUID) => void;
@@ -407,12 +408,14 @@ export function MessageBubble({
                                         accessibilityRole="imagebutton"
                                         accessibilityLabel={t('chat.message.open-photo')}
                                         onPress={() => {
-                                            onOpenPhoto(photo);
+                                            onOpenPhoto(photo, photos);
                                         }}
                                     >
                                         <Image
                                             source={{ uri: photo.thumbnailUrl ?? photo.url }}
-                                            accessibilityLabel={t('chat.message.photo', { name: senderName ?? '' })}
+                                            accessibilityLabel={t('chat.message.photo', {
+                                                name: isOwn ? t('chat.common.you') : authorName,
+                                            })}
                                             style={[styles.photo, photos.length === 1 && styles.photoSingle]}
                                         />
                                     </Pressable>

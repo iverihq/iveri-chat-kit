@@ -19,13 +19,13 @@ import {
     useEditMessage,
     useSendMessage,
     useTyping,
+    voiceNoteToSend,
     type ChatDraftRefusal,
 } from '../query/index.js';
 import {
     canAcceptRequest,
     cannotSendText,
     describeError,
-    encodeWaveformField,
     formatByteSize,
     formatDuration,
     insertMention,
@@ -113,8 +113,7 @@ export function ChatComposer({
     allowPolls = false,
 }: Readonly<ChatComposerProps>): React.JSX.Element {
     const t = useChatText();
-    const { client, translate, locale, allowScheduledMessages, allowEvents, allowChecklists, allowContacts } =
-        useChatContext();
+    const { translate, locale, allowScheduledMessages, allowEvents, allowChecklists, allowContacts } = useChatContext();
     const sender = useSendMessage(conversation.id);
     const edit = useEditMessage(conversation.id);
     const typing = useTyping(conversation.id);
@@ -254,8 +253,10 @@ export function ChatComposer({
     const isEditing = mode?.type === 'edit';
     const trimmed = text.trim();
     const isTooLong = text.length > CHAT_MESSAGE_MAX_LENGTH;
-    const hasContent = trimmed.length > 0 || drafts.ready.length > 0;
-    const canSubmit = !isTooLong && !drafts.isUploading && (isEditing ? trimmed.length > 0 : hasContent);
+    const hasContent = trimmed.length > 0 || drafts.hasContent;
+    // One that could not be uploaded is tried again or taken off first: words must not go without the photo they are about.
+    const canSubmit =
+        !isTooLong && !drafts.isUploading && (isEditing ? trimmed.length > 0 : hasContent && !drafts.hasFailed);
 
     // Words alone: a file waiting to be sent is swept long before some times come, and a quoted message may be gone.
     const canSchedule =
@@ -318,7 +319,7 @@ export function ChatComposer({
             return;
         }
 
-        const attachments = drafts.ready;
+        const held = drafts.take();
         const replyTo = mode?.type === 'reply' ? toReplyPreview(mode.message) : null;
         // Cleared before the answer: the message is already on screen as "sending", and a failure keeps it
         // there with its retry, so the composer is free for the next one.
@@ -328,9 +329,8 @@ export function ChatComposer({
         setPicked([]);
         setMentionQuery(null);
         typing.stop();
-        drafts.clear();
         onModeChange(null);
-        await sender.send({ body: trimmed, attachments, replyTo, mentions });
+        await sender.send({ body: trimmed, ...held, replyTo, mentions });
     };
 
     const sendVoice = async (): Promise<void> => {
@@ -339,17 +339,18 @@ export function ChatComposer({
         try {
             const recorded = await recorder.stop();
             if (recorded === null) return;
-            const attachment = await client.uploadAttachment(
-                new File([recorded.blob], recorded.fileName, { type: recorded.blob.type }),
-                {
-                    kind: ChatAttachmentKind.VOICE,
-                    durationMs: Math.round(recorded.durationMs),
-                    waveform: encodeWaveformField(recorded.levels),
-                },
-            );
             const replyTo = mode?.type === 'reply' ? toReplyPreview(mode.message) : null;
             onModeChange(null);
-            await sender.send({ attachments: [attachment], replyTo });
+            // On screen at once and uploaded from there, so what was said is not lost with the connection.
+            void sender.send({
+                ...voiceNoteToSend({
+                    file: new File([recorded.blob], recorded.fileName, { type: recorded.blob.type }),
+                    name: recorded.fileName,
+                    durationMs: recorded.durationMs,
+                    levels: recorded.levels,
+                }),
+                replyTo,
+            });
         } catch (error: unknown) {
             setNotice(describeError(error, translate));
         } finally {
@@ -551,9 +552,13 @@ export function ChatComposer({
                                     />
                                 </span>
                             )}
-                            {draft.status === 'failed' && (
-                                <span className="sr-only" role="alert">
-                                    {t('chat.composer.upload-failed', { name: draft.name })}
+                            {draft.status === 'waiting' && (
+                                <span
+                                    role="img"
+                                    aria-label={`${draft.name}: ${t('chat.message.waiting')}`}
+                                    className="absolute start-1 bottom-1 flex h-5 w-5 items-center justify-center rounded-full bg-chat-ink/60 text-white"
+                                >
+                                    <ClockIcon className="h-3 w-3" />
                                 </span>
                             )}
                             <button
@@ -576,6 +581,29 @@ export function ChatComposer({
                         </li>
                     ))}
                 </ul>
+            )}
+            {drafts.drafts.map(
+                (draft) =>
+                    draft.status === 'failed' && (
+                        <p
+                            key={draft.localId}
+                            role="alert"
+                            className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-small text-critical"
+                        >
+                            <span className="min-w-0 break-words">
+                                {t('chat.composer.upload-failed', { name: draft.name })}
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    drafts.retry(draft.localId);
+                                }}
+                                className={cn('rounded font-semibold underline underline-offset-2', FOCUS_RING)}
+                            >
+                                {t('chat.common.retry')}
+                            </button>
+                        </p>
+                    ),
             )}
 
             <div className="flex items-end gap-1.5">
@@ -709,7 +737,7 @@ export function ChatComposer({
                         <ClockIcon />
                     </button>
                 )}
-                {canSubmit || isEditing || hasContent || !allowVoice ? (
+                {canSubmit || isEditing || hasContent || drafts.hasFailed || !allowVoice ? (
                     <button
                         type="button"
                         aria-label={t(isEditing ? 'chat.common.save' : 'chat.composer.send')}

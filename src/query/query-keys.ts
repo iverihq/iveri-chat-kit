@@ -21,6 +21,9 @@ export const chatQueryKeys = {
     inboxes: () => [ROOT, 'inbox'] as const,
     inbox: (folder: ChatInboxFolder, product: Maybe<string>, folderId?: Maybe<UUID>) =>
         [ROOT, 'inbox', folder, product ?? null, folderId ?? null] as const,
+    /** The conversations a search looks through by name; asked for once, never polled. */
+    inboxNames: (folder: ChatInboxFolder, product: Maybe<string>, folderId?: Maybe<UUID>) =>
+        [ROOT, 'inbox-names', folder, product ?? null, folderId ?? null] as const,
     /** My own folders with what is unread in each. */
     folders: () => [ROOT, 'folders'] as const,
     conversations: () => [ROOT, 'conversation'] as const,

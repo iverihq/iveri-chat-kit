@@ -19,12 +19,12 @@ import {
     useEditMessage,
     useSendMessage,
     useTyping,
+    voiceNoteToSend,
 } from '../query/index.js';
 import {
     canAcceptRequest,
     cannotSendText,
     describeError,
-    encodeWaveformField,
     formatByteSize,
     formatDuration,
     insertMention,
@@ -72,8 +72,7 @@ export function ChatComposer({
     allowPolls = false,
 }: Readonly<ChatComposerProps>): React.JSX.Element {
     const t = useChatText();
-    const { client, translate, locale, allowScheduledMessages, allowEvents, allowChecklists, allowContacts } =
-        useChatContext();
+    const { translate, locale, allowScheduledMessages, allowEvents, allowChecklists, allowContacts } = useChatContext();
     const { theme, capabilities } = useChatNative();
     const [isWritingPoll, setIsWritingPoll] = useState(false);
     const [isWritingEvent, setIsWritingEvent] = useState(false);
@@ -217,8 +216,10 @@ export function ChatComposer({
     ].filter((extra) => extra.isOffered);
     const trimmed = text.trim();
     const isTooLong = text.length > CHAT_MESSAGE_MAX_LENGTH;
-    const hasContent = trimmed.length > 0 || drafts.ready.length > 0;
-    const canSubmit = !isTooLong && !drafts.isUploading && (isEditing ? trimmed.length > 0 : hasContent);
+    const hasContent = trimmed.length > 0 || drafts.hasContent;
+    // As on the web: words must not go without the photo they are about.
+    const canSubmit =
+        !isTooLong && !drafts.isUploading && (isEditing ? trimmed.length > 0 : hasContent && !drafts.hasFailed);
     const canRecord = capabilities.recordVoice !== undefined && !isEditing && !hasContent && drafts.drafts.length === 0;
 
     // Words alone, as on the web: a file waiting to be sent is swept long before some times come.
@@ -275,16 +276,15 @@ export function ChatComposer({
 
             return;
         }
-        const attachments = drafts.ready;
+        const held = drafts.take();
         const replyTo = mode?.type === 'reply' ? toReplyPreview(mode.message) : null;
         const mentions = picked;
         if (trimmed.length > 0) draft.sent();
         setText('');
         setPicked([]);
         typing.stop();
-        drafts.clear();
         onModeChange(null);
-        await sender.send({ body: trimmed, attachments, replyTo, mentions });
+        await sender.send({ body: trimmed, ...held, replyTo, mentions });
     };
 
     const startRecording = async (): Promise<void> => {
@@ -311,14 +311,15 @@ export function ChatComposer({
         try {
             const voice = await current.handle.stop();
             if (voice === null) return;
-            const attachment = await client.uploadAttachment(await toUploadFile(voice, Platform.OS), {
-                kind: ChatAttachmentKind.VOICE,
-                durationMs: Math.round(voice.durationMs),
-                ...(voice.levels === undefined ? {} : { waveform: encodeWaveformField(voice.levels) }),
-            });
             const replyTo = mode?.type === 'reply' ? toReplyPreview(mode.message) : null;
+            const held = voiceNoteToSend({
+                file: await toUploadFile(voice, Platform.OS),
+                name: voice.name,
+                durationMs: voice.durationMs,
+                levels: voice.levels,
+            });
             onModeChange(null);
-            await sender.send({ attachments: [attachment], replyTo });
+            await sender.send({ ...held, replyTo });
         } catch (error: unknown) {
             setNotice(describeError(error, translate));
         }
@@ -446,6 +447,16 @@ export function ChatComposer({
                                     style={StyleSheet.absoluteFill}
                                 />
                             )}
+                            {draft.status === 'waiting' && (
+                                <View
+                                    accessible
+                                    role="img"
+                                    accessibilityLabel={`${draft.name}: ${t('chat.message.waiting')}`}
+                                    style={[styles.draftWaiting, { backgroundColor: c.surface }]}
+                                >
+                                    <ClockGlyph color={c.ink} size={14} />
+                                </View>
+                            )}
                             <Pressable
                                 accessibilityRole="button"
                                 accessibilityLabel={t('chat.composer.remove-attachment', { name: draft.name })}
@@ -459,6 +470,27 @@ export function ChatComposer({
                         </View>
                     ))}
                 </View>
+            )}
+            {drafts.drafts.map(
+                (draft) =>
+                    draft.status === 'failed' && (
+                        <View key={draft.localId} accessibilityRole="alert" style={styles.draftFailed}>
+                            <ChatText style={[styles.small, { color: c.critical, flexShrink: 1 }]}>
+                                {t('chat.composer.upload-failed', { name: draft.name })}
+                            </ChatText>
+                            <Pressable
+                                accessibilityRole="button"
+                                hitSlop={8}
+                                onPress={() => {
+                                    drafts.retry(draft.localId);
+                                }}
+                            >
+                                <ChatText style={[styles.small, { color: c.critical, fontWeight: '600' }]}>
+                                    {t('chat.common.retry')}
+                                </ChatText>
+                            </Pressable>
+                        </View>
+                    ),
             )}
             {!isEditing && extras.length > 1 && isChoosingExtra && (
                 <View style={styles.extras}>
@@ -722,6 +754,15 @@ const styles = StyleSheet.create({
         padding: 4,
     },
     draftImage: { ...StyleSheet.absoluteFill },
+    draftWaiting: { position: 'absolute', left: 3, bottom: 3, borderRadius: 9, padding: 2 },
+    draftFailed: {
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        columnGap: 12,
+        rowGap: 2,
+        paddingBottom: 6,
+    },
     draftRemove: {
         position: 'absolute',
         top: 3,

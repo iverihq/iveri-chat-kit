@@ -218,6 +218,7 @@ describe('writing without a connection', () => {
             body: 'mine',
             replyTo: null,
             attachments: [],
+            uploads: [],
             mentions: [],
             status: 'waiting',
             error: null,

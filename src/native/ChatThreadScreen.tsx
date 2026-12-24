@@ -12,7 +12,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     FlatList,
-    Image,
     KeyboardAvoidingView,
     Modal,
     Platform,
@@ -43,6 +42,8 @@ import {
     firstUnreadKey,
     formatDayLabel,
     formatLastActive,
+    formatMessageTime,
+    itemSentAt,
     groupMessages,
     isSelectable,
     messageExcerpt,
@@ -73,6 +74,7 @@ import { JoinRequestBar } from './JoinRequests.js';
 import { MessageBubble } from './MessageBubble.js';
 import { NameWithLabel } from './NameWithLabel.js';
 import { useChatNative } from './native-context.js';
+import { PhotoViewer } from './PhotoViewer.js';
 import { ReactorsSheet } from './ReactorsSheet.js';
 import { ReminderSheet } from './ReminderSheet.js';
 import { ScheduledBar } from './ScheduledMessages.js';
@@ -118,7 +120,14 @@ type Sheet =
     | { type: 'delete' }
     | { type: 'reactors'; message: ChatMessage }
     | { type: 'remind'; message: ChatMessage }
-    | { type: 'photo'; photo: ChatAttachment };
+    | {
+          type: 'photo';
+          photos: readonly ChatAttachment[];
+          startIndex: number;
+          senderName: string;
+          when: string;
+          caption: Nullable<string>;
+      };
 
 /**
  * One conversation on a phone. An inverted list, so the newest message sits above the composer and the
@@ -412,8 +421,22 @@ export function ChatThreadScreen({
                             void jumpTo(seq);
                         }}
                         onOpenPerson={onOpenPerson}
-                        onOpenPhoto={(photo) => {
-                            setSheet({ type: 'photo', photo });
+                        onOpenPhoto={(photo, photos) => {
+                            const sentAt = itemSentAt(row.item);
+                            const time = { locale, timeZone, now };
+                            setSheet({
+                                type: 'photo',
+                                photos,
+                                startIndex: Math.max(0, photos.indexOf(photo)),
+                                senderName:
+                                    row.item.type === 'pending' || row.item.message.isOwn
+                                        ? t('chat.common.you')
+                                        : row.item.message.sender === null
+                                          ? ''
+                                          : personName(row.item.message.sender, translate),
+                                when: `${formatDayLabel(sentAt, translate, time)}, ${formatMessageTime(sentAt, time)}`,
+                                caption: row.item.type === 'message' ? row.item.message.body : row.item.pending.body,
+                            });
                         }}
                         onRetry={(clientMessageId) => {
                             void sender.retry(clientMessageId);
@@ -653,16 +676,15 @@ export function ChatThreadScreen({
                 <ChatComposer conversation={data} mode={mode} onModeChange={setMode} allowPolls={allowPolls} />
             </View>
 
-            <Modal visible={sheet !== null} transparent animationType="slide" onRequestClose={closeSheet}>
+            {sheet?.type === 'photo' && <PhotoViewer {...sheet} onClose={closeSheet} />}
+            <Modal
+                visible={sheet !== null && sheet.type !== 'photo'}
+                transparent
+                animationType="slide"
+                onRequestClose={closeSheet}
+            >
                 <Pressable accessibilityLabel={t('chat.common.close')} style={styles.scrim} onPress={closeSheet} />
-                {sheet?.type === 'photo' ? (
-                    <View style={[styles.photoSheet, { backgroundColor: c.ink }]}>
-                        <Image source={{ uri: sheet.photo.url }} resizeMode="contain" style={styles.photoFull} />
-                        <Pressable accessibilityRole="button" onPress={closeSheet} style={styles.sheetItem}>
-                            <ChatText style={{ color: c.surface, fontSize: 16 }}>{t('chat.common.close')}</ChatText>
-                        </Pressable>
-                    </View>
-                ) : sheet?.type === 'remind' ? (
+                {sheet?.type === 'remind' ? (
                     <ReminderSheet
                         messageId={sheet.message.id}
                         excerpt={messageExcerpt(sheet.message, translate)}
@@ -1033,6 +1055,4 @@ const styles = StyleSheet.create({
     sheetItem: { paddingHorizontal: 20, paddingVertical: 14 },
     quick: { flexDirection: 'row', justifyContent: 'space-around', paddingHorizontal: 12, paddingBottom: 8 },
     quickButton: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-    photoSheet: { flex: 4, paddingBottom: 24 },
-    photoFull: { flex: 1, width: '100%' },
 });

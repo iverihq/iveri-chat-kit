@@ -43,12 +43,13 @@ describe('a phone without a connection', () => {
         harness.stub.on('GET', '/conversations', () => ({ body: { conversations: [], nextCursor: null } }));
         render(
             <ChatNativeProvider>
-                <ChatInboxScreen onSelectConversation={() => undefined} emptyInbox={<p>First steps</p>} />
+                <ChatInboxScreen onSelectConversation={() => undefined} emptyInbox={<p>First steps</p>} showSearch />
             </ChatNativeProvider>,
             { wrapper: harness.wrapper },
         );
 
         expect(await screen.findByText('First steps')).toBeInTheDocument();
         expect(screen.queryByText('chat.inbox.empty.inbox')).toBeNull();
+        expect(screen.queryByLabelText('chat.inbox.search.label')).toBeNull();
     });
 });

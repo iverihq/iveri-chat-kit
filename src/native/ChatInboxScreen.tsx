@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 
 import { useChatContext, useChatRealtime, useChatText, useNow } from '../provider/index.js';
-import { isMuted, useConversationSettings, useFolders, useInbox } from '../query/index.js';
+import { isMuted, useConversationSettings, useFolders, useInbox, useInboxSearch } from '../query/index.js';
 import {
     activeStatusLine,
     canChooseFolders,
@@ -40,6 +40,7 @@ import { EventList } from './EventList.js';
 import { FolderBar } from './FolderBar.js';
 import { ConversationFoldersSheet, FoldersSheet, FolderSheetModal } from './FolderSheets.js';
 import { InboxLinks, InboxOwnListHeader, type InboxLink, type InboxOwnList } from './InboxLinks.js';
+import { InboxSearchField, InboxSearchResults } from './InboxSearch.js';
 import { NameWithLabel } from './NameWithLabel.js';
 import { useChatNative } from './native-context.js';
 import { DueRemindersBar, ReminderList } from './ReminderList.js';
@@ -53,6 +54,8 @@ export interface ChatInboxScreenProps {
     onSelectConversation: (conversationId: UUID, options?: { seq?: number }) => void;
     product?: Maybe<string>;
     showFolders?: boolean;
+    /** Offers to search my conversations by name and my messages by text. Off until the app asks for it. */
+    showSearch?: boolean;
     /** The app's own first steps, in place of "No conversations yet"; see the web `ChatInbox`. */
     emptyInbox?: ReactNode;
 }
@@ -313,6 +316,7 @@ export function ChatInboxScreen({
     onSelectConversation,
     product,
     showFolders = true,
+    showSearch = false,
     emptyInbox,
 }: Readonly<ChatInboxScreenProps>): React.JSX.Element {
     const t = useChatText();
@@ -348,10 +352,36 @@ export function ChatInboxScreen({
     // One deleted here or on another device shows the whole inbox.
     const openFolder =
         hasFolders && folder === 'inbox' ? myFolders.find((entry) => entry.id === wantedFolderId) : undefined;
-    const inbox = useInbox(folder, { product, folderId: openFolder?.id });
+    const [search, setSearch] = useState('');
+    // A search is over all of them, so the folder it was started from does not hide what it finds.
+    const wantedInFolder = search.trim().length > 0 ? undefined : openFolder?.id;
+    const inbox = useInbox(folder, { product, folderId: wantedInFolder });
+    const found = useInboxSearch(showSearch ? search : '', {
+        folder,
+        loaded: inbox.conversations,
+        isComplete: !inbox.isLoading && !inbox.hasMore,
+        product,
+    });
+    const { isSearching } = found;
+    // On the first day there is nothing to search, and the app's first steps have the screen.
+    const offersSearch =
+        showSearch && (isSearching || emptyInbox === undefined || folder !== 'inbox' || inbox.conversations.length > 0);
     const [actionsFor, setActionsFor] = useState<Maybe<UUID>>(null);
     // Read from the list each render, so the sheet shows the row as it is now, not as it was when pressed.
-    const actionsConversation = inbox.conversations.find((conversation) => conversation.id === actionsFor);
+    const actionsConversation = found.conversations.find((conversation) => conversation.id === actionsFor);
+    const renderRow = (conversation: ChatConversationSummary): React.JSX.Element => (
+        <Row
+            key={conversation.id}
+            conversation={conversation}
+            now={now}
+            onPress={() => {
+                onSelectConversation(conversation.id);
+            }}
+            onLongPress={() => {
+                setActionsFor(conversation.id);
+            }}
+        />
+    );
     const closeActions = (): void => {
         setActionsFor(null);
     };
@@ -373,7 +403,8 @@ export function ChatInboxScreen({
                 />
             )}
             <ConnectionBar />
-            {ownList === null && links.length > 0 && (
+            {offersSearch && ownList === null && <InboxSearchField value={search} onChange={setSearch} />}
+            {ownList === null && !isSearching && links.length > 0 && (
                 <InboxLinks
                     links={links}
                     onOpen={(link) => {
@@ -406,7 +437,7 @@ export function ChatInboxScreen({
                     }}
                 />
             )}
-            {hasReminders && !showsOwnList && (
+            {hasReminders && !isSearching && !showsOwnList && (
                 <DueRemindersBar
                     onOpen={() => {
                         setWantedList('reminders');
@@ -443,6 +474,7 @@ export function ChatInboxScreen({
                 </View>
             )}
             {!showsOwnList &&
+                !isSearching &&
                 hasFolders &&
                 folder === 'inbox' &&
                 folders.data !== undefined &&
@@ -454,7 +486,15 @@ export function ChatInboxScreen({
                         onMore={setMoreFolders}
                     />
                 )}
-            {showsOwnList ? null : inbox.isLoading ? (
+            {showsOwnList ? null : isSearching ? (
+                <InboxSearchResults
+                    found={found}
+                    renderConversation={renderRow}
+                    onOpenMessage={(conversationId, seq) => {
+                        onSelectConversation(conversationId, { seq });
+                    }}
+                />
+            ) : inbox.isLoading ? (
                 <ActivityIndicator
                     accessibilityLabel={t('chat.common.loading')}
                     color={c.accent}
@@ -464,18 +504,7 @@ export function ChatInboxScreen({
                 <FlatList
                     data={inbox.conversations}
                     keyExtractor={(conversation) => conversation.id}
-                    renderItem={({ item }) => (
-                        <Row
-                            conversation={item}
-                            now={now}
-                            onPress={() => {
-                                onSelectConversation(item.id);
-                            }}
-                            onLongPress={() => {
-                                setActionsFor(item.id);
-                            }}
-                        />
-                    )}
+                    renderItem={({ item }) => renderRow(item)}
                     refreshControl={
                         <RefreshControl refreshing={false} onRefresh={inbox.refetch} tintColor={c.accent} />
                     }

@@ -41,7 +41,7 @@ function extensionFor(mimeType: string): string {
  * Records a voice note in the browser with `MediaRecorder`, measuring its loudness as it goes so the
  * note arrives with a waveform the client computed (the server only checks the length it can read).
  *
- * Stops by itself at `CHAT_VOICE_MAX_SECONDS`. The microphone is released the moment recording ends,
+ * Stops by itself at `CHAT_VOICE_MAX_SECONDS` and keeps what was recorded. The microphone is released the moment recording ends,
  * whichever way it ends, so the browser's recording indicator never outlives the note.
  */
 export function useVoiceRecorder(): VoiceRecorder {
@@ -55,8 +55,9 @@ export function useVoiceRecorder(): VoiceRecorder {
         startedAt: number;
         timer: ReturnType<typeof setInterval>;
         context: AudioContext | null;
+        /** The recorder has handed over its last piece, whoever stopped it. */
+        ended: Promise<void>;
     } | null>(null);
-    const stopRef = useRef<() => Promise<RecordedVoice | null>>(() => Promise.resolve(null));
 
     const release = useCallback((): void => {
         const current = session.current;
@@ -117,10 +118,19 @@ export function useVoiceRecorder(): VoiceRecorder {
                 for (const sample of samples) sum += ((sample - 128) / 128) ** 2;
                 levels.push(Math.sqrt(sum / samples.length));
             }
-            if (elapsed >= CHAT_VOICE_MAX_SECONDS * 1000) void stopRef.current();
+            if (elapsed < CHAT_VOICE_MAX_SECONDS * 1000) return;
+            // As long as one may be. It ends here and is kept, to be sent or thrown away by the person.
+            clearInterval(timer);
+            if (recorder.state !== 'inactive') recorder.stop();
+            for (const track of stream.getTracks()) track.stop();
         }, LEVEL_SAMPLE_MS);
 
-        session.current = { recorder, stream, chunks, levels, startedAt, timer, context };
+        const ended = new Promise<void>((resolve) => {
+            recorder.onstop = (): void => {
+                resolve();
+            };
+        });
+        session.current = { recorder, stream, chunks, levels, startedAt, timer, context, ended };
         recorder.start(250);
         setStatus('recording');
     }, []);
@@ -129,13 +139,8 @@ export function useVoiceRecorder(): VoiceRecorder {
         const current = session.current;
         if (current === null) return null;
 
-        const stopped = new Promise<void>((resolve) => {
-            current.recorder.onstop = (): void => {
-                resolve();
-            };
-        });
         if (current.recorder.state !== 'inactive') current.recorder.stop();
-        await stopped;
+        await current.ended;
 
         const durationMs = Math.min(Date.now() - current.startedAt, CHAT_VOICE_MAX_SECONDS * 1000);
         const mimeType = current.recorder.mimeType.length > 0 ? current.recorder.mimeType : 'audio/webm';
@@ -146,10 +151,6 @@ export function useVoiceRecorder(): VoiceRecorder {
 
         return blob.size === 0 ? null : { blob, fileName: `voice-note.${extensionFor(mimeType)}`, durationMs, levels };
     }, [release]);
-
-    useEffect(() => {
-        stopRef.current = stop;
-    }, [stop]);
 
     const cancel = useCallback((): void => {
         const current = session.current;

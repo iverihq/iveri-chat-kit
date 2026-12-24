@@ -355,6 +355,7 @@ describe('read state', () => {
         body: 'x',
         replyTo: null,
         attachments: [],
+        uploads: [],
         mentions: [],
         status: 'failed',
         error: null,

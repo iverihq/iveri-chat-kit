@@ -4,15 +4,17 @@ import { useCallback } from 'react';
 
 import { createClientMessageId } from '../client/index.js';
 import { useChatContext } from '../provider/index.js';
-import { mentionsInText, type ChatPendingMessage } from '../util/index.js';
+import { mentionsInText, type ChatPendingMessage, type ChatPendingUpload } from '../util/index.js';
 
 import { NO_ID } from './query-keys.js';
 
 export interface SendChatMessageInput {
     body?: Nullable<string>;
     replyTo?: Nullable<ChatReplyPreview>;
-    /** Already uploaded: a message names attachments, it never carries the bytes. */
+    /** What it carries: uploaded already, or with the file itself in `uploads`. */
     attachments?: ChatAttachment[];
+    /** The files behind `attachments`, for those not uploaded yet or that may have to be again. See `localAttachment`. */
+    uploads?: ChatPendingUpload[];
     /** The people the text names with `@`; only those whose `@Name` is still in the text are sent. */
     mentions?: ChatMention[];
 }
@@ -53,6 +55,7 @@ export function useSendMessage(conversationId: Maybe<UUID>): ChatSendActions {
                 body: body.length > 0 ? body : null,
                 replyTo: input.replyTo ?? null,
                 attachments,
+                uploads: input.uploads ?? [],
                 mentions: body.length === 0 ? [] : mentionsInText(body, input.mentions ?? []),
                 status: 'sending',
                 error: null,

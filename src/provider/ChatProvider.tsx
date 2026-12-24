@@ -1,5 +1,5 @@
 import type { Maybe, UUID } from '@iveri/contracts';
-import type { ChatMessage, ChatProfile } from '@iveri/contracts/chat';
+import type { ChatAttachment, ChatMessage, ChatProfile } from '@iveri/contracts/chat';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -16,7 +16,7 @@ import {
     type ChatSocketFactory,
 } from '../realtime/index.js';
 import type { ChatTheme } from '../theme/index.js';
-import { upsertMessage } from '../util/index.js';
+import { uploadedAttachmentIds, upsertMessage } from '../util/index.js';
 
 import { ChatContext, type ChatContextValue } from './chat-context.js';
 import { ChatPendingStore } from './pending-store.js';
@@ -244,12 +244,14 @@ export function ChatProvider({
                 pending,
                 keepsWaiting: allowOfflineSending,
                 reachability: client.reachability,
+                upload: (upload, options): Promise<ChatAttachment> =>
+                    client.uploadAttachment(upload.file, upload.fields, options),
                 send: (entry): Promise<ChatMessage> =>
                     client.sendMessage(entry.conversationId, {
                         clientMessageId: entry.clientMessageId,
                         body: entry.body,
                         replyToMessageId: entry.replyTo?.id ?? null,
-                        attachmentIds: entry.attachments.map((attachment) => attachment.id),
+                        attachmentIds: uploadedAttachmentIds(entry),
                         mentionUserIds: entry.mentions.map((mention) => mention.userId),
                     }),
                 onSent: (message, entry): void => {
