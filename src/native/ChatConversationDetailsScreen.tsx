@@ -64,6 +64,11 @@ export interface ChatConversationDetailsScreenProps {
     onGone?: () => void;
     /** The full address of a group's invitation, for sharing; the bare code when absent. */
     inviteLinkFor?: (code: string) => string;
+    /**
+     * Draws a link as a QR code, with `label` as its accessible name, to fill a white square. Given, whoever manages the
+     * group can show its invitation as a code to somebody beside them. The kit carries no code maker of its own.
+     */
+    renderInviteCode?: (link: string, label: string) => React.ReactNode;
     /** Shares a text with the platform's share sheet. Absent, the link is only copied. */
     share?: (text: string) => void;
     /**
@@ -89,6 +94,7 @@ export function ChatConversationDetailsScreen({
     onBack,
     onGone,
     inviteLinkFor,
+    renderInviteCode,
     share,
     onOpenMessage,
 }: Readonly<ChatConversationDetailsScreenProps>): React.JSX.Element {
@@ -122,6 +128,7 @@ export function ChatConversationDetailsScreen({
     const [query, setQuery] = useState('');
     const [problem, setProblem] = useState<Nullable<string>>(null);
     const [copied, setCopied] = useState(false);
+    const [isCodeShown, setIsCodeShown] = useState(false);
     const [isShowingMedia, setIsShowingMedia] = useState(false);
     const [isNaming, setIsNaming] = useState(false);
     const [isFiling, setIsFiling] = useState(false);
@@ -457,6 +464,23 @@ export function ChatConversationDetailsScreen({
                             <ChatText selectable style={[styles.padded, styles.code, { color: c.inkSoft }]}>
                                 {inviteLink}
                             </ChatText>
+                            {isCodeShown && renderInviteCode !== undefined && (
+                                <View style={styles.inviteCode}>
+                                    <View style={[styles.inviteCodeFrame, { borderColor: c.line }]}>
+                                        {renderInviteCode(inviteLink, t('chat.group.invite-code'))}
+                                    </View>
+                                    <ChatText style={[styles.inviteCodeHint, { color: c.inkSoft }]}>
+                                        {t('chat.group.invite-code-hint-app')}
+                                    </ChatText>
+                                </View>
+                            )}
+                            {renderInviteCode !== undefined &&
+                                row(
+                                    t(isCodeShown ? 'chat.group.invite-code-hide' : 'chat.group.invite-code-show'),
+                                    () => {
+                                        setIsCodeShown((shown) => !shown);
+                                    },
+                                )}
                             {share !== undefined && row(t('chat.group.invite-share'), () => share(inviteLink))}
                             {capabilities.copyText !== undefined &&
                                 row(t(copied ? 'chat.group.invite-copied' : 'chat.group.invite-copy'), () => {
@@ -797,6 +821,18 @@ const styles = StyleSheet.create({
     padded: { paddingHorizontal: 16, paddingVertical: 10 },
     switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     code: { fontFamily: 'Courier', fontSize: 13 },
+    inviteCode: { alignItems: 'center', paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, gap: 10 },
+    // White in every theme: another phone's camera has to read it.
+    inviteCodeFrame: {
+        width: '100%',
+        maxWidth: 248,
+        aspectRatio: 1,
+        borderWidth: 1,
+        borderRadius: 10,
+        overflow: 'hidden',
+        backgroundColor: '#FFFFFF',
+    },
+    inviteCodeHint: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
     row: { paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
     member: {
         flexDirection: 'row',

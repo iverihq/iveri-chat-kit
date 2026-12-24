@@ -564,3 +564,14 @@ default, for the reason events are, and a list already in a thread is always dra
 - **One note plays at a time on a phone too** now, which was only so on the web.
 - **Every sheet's Cancel is `SheetAction`.** Four sheets drew their own, two points wider.
 - **Not seen on a phone**: specs and an app's browser export only.
+
+## A group's invitation as a code, and the phone inbox's links
+
+- **The kit draws no QR code.** `renderInviteCode(link, label)` on `GroupInfo` and `ChatConversationDetailsScreen` is the
+  app's own drawing, since an app that shows codes already carries a maker, and one that does not would carry it for
+  nothing. Without the prop no code is offered. The kit gives the white square, the words and Show or Hide.
+- **It is hidden until asked for**, so the members stay near the top, and it follows the link: a new link is a new code.
+- **The phone's words say Baasi must be on the other phone** (`invite-code-hint-app`), because its link opens the app; the
+  website's do not.
+- **The phone inbox's links stand two to a line** (`InboxLinks`), each with its glyph: a quarter of a phone does not hold a
+  Georgian or Russian name, and a name is never cut. A list opened from them carries its own name beside Back.

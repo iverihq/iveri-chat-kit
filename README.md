@@ -283,6 +283,17 @@ Both are off until the app turns them on, on `ChatProvider`:
 - An app behind a BFF turns them on only once the BFF relays `PUT`/`DELETE /messages/:id/star`, `GET /me/starred`
   and `GET /messages/:id/reactions`. Needs `@iveri/contracts` 0.183.0.
 
+## A group's invitation as a QR code
+
+`GroupInfo` and `ChatConversationDetailsScreen` show whoever manages a group its invitation link. Give them
+**`renderInviteCode(link, label)`** and they offer the link as a code too, for somebody in the same room. The kit has no
+code maker of its own: draw the code with yours, filling the square it is given, black on white, with `label` as its
+accessible name.
+
+```tsx
+<GroupInfo … inviteLinkFor={linkFor} renderInviteCode={(link, label) => <QrCode value={link} label={label} />} />
+```
+
 ## Shared media and scheduled messages
 
 Both are off until the app turns them on, on `ChatProvider`:
