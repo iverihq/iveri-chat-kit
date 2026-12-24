@@ -145,7 +145,7 @@ const styles = StyleSheet.create({
     field: {
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 8,
+        gap: 4,
         marginHorizontal: 12,
         marginTop: 8,
         paddingLeft: 12,
@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
         transform: [{ rotate: '45deg' }],
     },
     // 16 or more, or a phone's browser zooms into the field.
-    input: { flex: 1, minWidth: 0, fontSize: 16, paddingVertical: 8 },
+    input: { flex: 1, minWidth: 0, fontSize: 16, paddingVertical: 8, paddingHorizontal: 6 },
     clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
     list: { paddingBottom: 24 },
     heading: { fontSize: 13, fontWeight: '600', paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4 },

@@ -135,7 +135,10 @@ describe('a photograph on a phone', () => {
             </ChatNativeProvider>,
             { wrapper: harness.wrapper },
         );
-        fireEvent.click((await screen.findAllByLabelText('chat.message.open-photo'))[1]);
+        const opening = await screen.findAllByLabelText('chat.message.open-photo');
+        // Who took it is said even where the bubble shows no name, as between two people.
+        expect(screen.queryByLabelText('chat.message.photo {"name":""}')).toBeNull();
+        fireEvent.click(opening[1]);
         const isAt = (index: number): Promise<HTMLElement> =>
             screen.findByText((text) => text.startsWith('chat.lightbox.label') && text.includes(String(index)));
         expect(await isAt(2)).toBeInTheDocument();

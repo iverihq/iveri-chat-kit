@@ -413,7 +413,9 @@ export function MessageBubble({
                                     >
                                         <Image
                                             source={{ uri: photo.thumbnailUrl ?? photo.url }}
-                                            accessibilityLabel={t('chat.message.photo', { name: senderName ?? '' })}
+                                            accessibilityLabel={t('chat.message.photo', {
+                                                name: isOwn ? t('chat.common.you') : authorName,
+                                            })}
                                             style={[styles.photo, photos.length === 1 && styles.photoSingle]}
                                         />
                                     </Pressable>

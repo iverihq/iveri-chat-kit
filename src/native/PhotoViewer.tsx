@@ -40,12 +40,13 @@ const TOP = Platform.select({ ios: 56, android: (StatusBar.currentHeight ?? 24) 
 function Photo({
     photo,
     width,
+    height,
     label,
-}: Readonly<{ photo: ChatAttachment; width: number; label: string }>): React.JSX.Element {
+}: Readonly<{ photo: ChatAttachment; width: number; height: number; label: string }>): React.JSX.Element {
     const [isLoaded, setIsLoaded] = useState(false);
 
     return (
-        <View style={[styles.page, { width }]}>
+        <View style={{ width, height }}>
             {!isLoaded && <ActivityIndicator color={WHITE} style={StyleSheet.absoluteFill} />}
             <Image
                 source={{ uri: photo.url }}
@@ -76,6 +77,8 @@ export function PhotoViewer({
     const { capabilities } = useChatNative();
     const { width } = useWindowDimensions();
     const [index, setIndex] = useState(startIndex);
+    // A page of a list has no height of its own to fill, so each is given the room that is left.
+    const [height, setHeight] = useState(0);
     const list = useRef<FlatList<ChatAttachment>>(null);
     const photo = photos[Math.min(index, photos.length - 1)];
     const hasMany = photos.length > 1;
@@ -138,25 +141,37 @@ export function PhotoViewer({
                         </Pressable>
                     )}
                 </View>
-                <FlatList
-                    ref={list}
-                    data={photos}
-                    horizontal
-                    pagingEnabled
-                    showsHorizontalScrollIndicator={false}
-                    initialScrollIndex={startIndex}
-                    getItemLayout={(_data, at) => ({ length: width, offset: width * at, index: at })}
-                    keyExtractor={(entry) => entry.id}
-                    renderItem={({ item }) => (
-                        <Photo photo={item} width={width} label={t('chat.message.photo', { name: senderName })} />
-                    )}
-                    onScroll={(event) => {
-                        const at = Math.round(event.nativeEvent.contentOffset.x / width);
-                        if (at !== index && at >= 0 && at < photos.length) setIndex(at);
+                <View
+                    onLayout={(event) => {
+                        setHeight(event.nativeEvent.layout.height);
                     }}
-                    scrollEventThrottle={32}
                     style={styles.pages}
-                />
+                >
+                    <FlatList
+                        ref={list}
+                        data={photos}
+                        horizontal
+                        pagingEnabled
+                        showsHorizontalScrollIndicator={false}
+                        initialScrollIndex={startIndex}
+                        getItemLayout={(_data, at) => ({ length: width, offset: width * at, index: at })}
+                        keyExtractor={(entry) => entry.id}
+                        renderItem={({ item }) => (
+                            <Photo
+                                photo={item}
+                                width={width}
+                                height={height}
+                                label={t('chat.message.photo', { name: senderName })}
+                            />
+                        )}
+                        onScroll={(event) => {
+                            const at = Math.round(event.nativeEvent.contentOffset.x / width);
+                            if (at !== index && at >= 0 && at < photos.length) setIndex(at);
+                        }}
+                        scrollEventThrottle={32}
+                        extraData={height}
+                    />
+                </View>
                 {caption !== null && (
                     <ChatText numberOfLines={4} style={styles.caption}>
                         {caption}
@@ -186,9 +201,8 @@ const styles = StyleSheet.create({
     isOff: { opacity: 0.3 },
     close: { color: WHITE, fontSize: 18 },
     arrow: { color: WHITE, fontSize: 24, lineHeight: 30 },
-    pages: { flex: 1 },
-    page: { height: '100%' },
-    photo: { flex: 1, width: '100%' },
+    pages: { flex: 1, minHeight: 0 },
+    photo: { width: '100%', height: '100%' },
     caption: { color: WHITE, fontSize: 15, lineHeight: 21, paddingHorizontal: 20, paddingTop: 12 },
     steps: {
         flexDirection: 'row',
