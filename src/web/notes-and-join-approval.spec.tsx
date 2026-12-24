@@ -1,7 +1,7 @@
 import type { UUID } from '@iveri/contracts';
 import { ChatConversationKind, ChatMessageKind, ChatParticipantRole } from '@iveri/contracts/chat';
 import type { ChatConversation, ChatJoinRequest } from '@iveri/contracts/chat';
-import { render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -67,6 +67,49 @@ function harnessFor(data: ChatConversation, allowJoinApproval = true): TestHarne
 
     return harness;
 }
+
+describe("a group's invitation", () => {
+    const show = (
+        data: ChatConversation,
+        renderInviteCode?: (link: string, label: string) => React.ReactNode,
+    ): void => {
+        render(
+            <GroupInfo
+                conversationId={CONVERSATION}
+                onClose={() => undefined}
+                inviteLinkFor={(code) => `https://baasi.example/invite/${code}`}
+                renderInviteCode={renderInviteCode}
+            />,
+            { wrapper: harnessFor(data).wrapper },
+        );
+    };
+    const draw = (link: string, label: string): React.JSX.Element => <img alt={label} src={link} />;
+
+    it('is shown as a code of the same link, once asked for', async () => {
+        show(group(), draw);
+
+        const button = await screen.findByRole('button', { name: 'chat.group.invite-code-show' });
+        expect(screen.queryByRole('img', { name: 'chat.group.invite-code' })).toBeNull();
+        await userEvent.click(button);
+        expect(screen.getByRole('img', { name: 'chat.group.invite-code' })).toHaveAttribute(
+            'src',
+            'https://baasi.example/invite/abc',
+        );
+        await userEvent.click(screen.getByRole('button', { name: 'chat.group.invite-code-hide' }));
+        expect(screen.queryByRole('img', { name: 'chat.group.invite-code' })).toBeNull();
+    });
+
+    it('offers no code where the app draws none, and nothing to a member who does not manage the group', async () => {
+        show(group());
+        expect(await screen.findByText('chat.group.invite')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'chat.group.invite-code-show' })).toBeNull();
+        cleanup();
+
+        show(group({ myRole: ChatParticipantRole.MEMBER, inviteCode: null }), draw);
+        expect(await screen.findByText('Saturday dinner')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'chat.group.invite-code-show' })).toBeNull();
+    });
+});
 
 describe('notes to myself', () => {
     it('are named by the kit, and an empty one says what they are for', async () => {

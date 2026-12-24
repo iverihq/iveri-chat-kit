@@ -68,6 +68,11 @@ export interface GroupInfoProps {
     /** Builds the address an invitation code is shared as; the code alone when absent. */
     inviteLinkFor?: (code: string) => string;
     /**
+     * Draws a link as a QR code, with `label` as its accessible name, to fill a white square. Given, whoever manages the
+     * group can show its invitation as a code to somebody beside them. The kit carries no code maker of its own.
+     */
+    renderInviteCode?: (link: string, label: string) => React.ReactNode;
+    /**
      * Opens the conversation at a message, for what was shared in it: the app gives `seq` to the thread's `focusSeq`.
      * Without it, and without `allowSharedMedia` on the provider, the shared photos and files are not offered.
      */
@@ -103,6 +108,7 @@ export function GroupInfo({
     onClose,
     onGone,
     inviteLinkFor,
+    renderInviteCode,
     onOpenMessage,
 }: Readonly<GroupInfoProps>): React.JSX.Element {
     const t = useChatText();
@@ -134,6 +140,7 @@ export function GroupInfo({
     const [renaming, setRenaming] = useState<string | null>(null);
     const [describing, setDescribing] = useState<string | null>(null);
     const [copied, setCopied] = useState(false);
+    const [isCodeShown, setIsCodeShown] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
     const [isShowingMedia, setIsShowingMedia] = useState(false);
 
@@ -558,7 +565,29 @@ export function GroupInfo({
                         <code className="truncate rounded-chat-control bg-chat-surface px-2.5 py-1.5 font-mono text-small text-chat-ink-soft">
                             {inviteLink}
                         </code>
+                        {isCodeShown && renderInviteCode !== undefined && (
+                            <div className="flex flex-col items-center gap-2 py-1">
+                                <div className="aspect-square w-full max-w-56 overflow-hidden rounded-chat-control border border-chat-line bg-white">
+                                    {renderInviteCode(inviteLink, t('chat.group.invite-code'))}
+                                </div>
+                                <p className="text-center text-small text-chat-ink-soft">
+                                    {t('chat.group.invite-code-hint')}
+                                </p>
+                            </div>
+                        )}
                         <div className="flex flex-wrap gap-2">
+                            {renderInviteCode !== undefined && (
+                                <button
+                                    type="button"
+                                    aria-expanded={isCodeShown}
+                                    className={cn(QUIET_BUTTON, 'min-h-9')}
+                                    onClick={() => {
+                                        setIsCodeShown((shown) => !shown);
+                                    }}
+                                >
+                                    {t(isCodeShown ? 'chat.group.invite-code-hide' : 'chat.group.invite-code-show')}
+                                </button>
+                            )}
                             <button
                                 type="button"
                                 className={cn(QUIET_BUTTON, 'min-h-9')}

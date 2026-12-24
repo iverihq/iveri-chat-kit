@@ -45,10 +45,17 @@ describe('stars on a phone', () => {
             { wrapper: harness.wrapper },
         );
 
-        fireEvent.click(await screen.findByText('★ chat.starred.title'));
+        fireEvent.click(await screen.findByText('chat.starred.title'));
         fireEvent.click(await screen.findByText('Hike'));
         expect(screen.getByText('chat.preview.sender {"name":"Nino","text":"chat.preview.photo"}')).toBeInTheDocument();
         expect(selected).toEqual([{ id: CONVERSATION, seq: 7 }]);
+
+        // The list says what it is, and its one button leads back to the links and the conversations.
+        expect(screen.getByRole('heading', { name: 'chat.starred.title' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'chat.starred.title' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: 'chat.starred.back' }));
+        expect(screen.getByRole('button', { name: 'chat.starred.title' })).toBeInTheDocument();
+        expect(screen.queryByText('Hike')).toBeNull();
     });
 
     it('asks for the stars of the product its inbox shows, and names a two-person product chat by the person', async () => {
@@ -99,7 +106,7 @@ describe('stars on a phone', () => {
             { wrapper: harness.wrapper },
         );
 
-        fireEvent.click(await screen.findByText('★ chat.starred.title'));
+        fireEvent.click(await screen.findByText('chat.starred.title'));
         expect(await screen.findByText('Ana Beridze')).toBeInTheDocument();
         expect(screen.getByText('chat.title.hr-direct')).toBeInTheDocument();
         expect(

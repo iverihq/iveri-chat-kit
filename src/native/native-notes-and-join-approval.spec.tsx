@@ -63,6 +63,41 @@ describe('on a phone', () => {
         });
     });
 
+    it('shows the invitation as a code the app draws, and a new one once the link is replaced', async () => {
+        let inviteCode = 'old';
+        const group = (): ChatConversation =>
+            conversation({
+                kind: ChatConversationKind.GROUP,
+                title: 'Saturday dinner',
+                isGroup: true,
+                other: null,
+                myRole: ChatParticipantRole.OWNER,
+                inviteCode,
+            });
+        const harness = harnessFor(group());
+        harness.stub.on('GET', PATH, () => ({ body: group() }));
+        render(
+            <ChatNativeProvider>
+                <ChatConversationDetailsScreen
+                    conversationId={CONVERSATION}
+                    inviteLinkFor={(code) => `baasi://invite/${code}`}
+                    renderInviteCode={(link, label) => <img alt={label} src={link} />}
+                />
+            </ChatNativeProvider>,
+            { wrapper: harness.wrapper },
+        );
+
+        fireEvent.click(await screen.findByText('chat.group.invite-code-show'));
+        expect(screen.getByAltText('chat.group.invite-code')).toHaveAttribute('src', 'baasi://invite/old');
+        inviteCode = 'new';
+        await harness.queryClient.invalidateQueries();
+        await waitFor(() => {
+            expect(screen.getByAltText('chat.group.invite-code')).toHaveAttribute('src', 'baasi://invite/new');
+        });
+        fireEvent.click(screen.getByText('chat.group.invite-code-hide'));
+        expect(screen.queryByAltText('chat.group.invite-code')).toBeNull();
+    });
+
     it('names my notes and says what they are for', async () => {
         const harness = harnessFor(conversation({ title: 'Me', other: null, isSelf: true, memberCount: 1 }));
         render(
