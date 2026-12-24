@@ -393,7 +393,7 @@ export function MessageBubble({
                         : isOwn
                           ? 'border-chat-bubble-own-line bg-chat-bubble-own'
                           : 'border-chat-bubble-other-line bg-chat-bubble-other shadow-sm',
-                    pending?.status === 'sending' && 'opacity-75',
+                    (pending?.status === 'sending' || pending?.status === 'waiting') && 'opacity-75',
                     pending?.status === 'failed' && 'border-critical/50',
                     (isOwn ? OWN_CORNERS : OTHER_CORNERS)[position],
                     selection?.isSelected === true && 'border-chat-accent',
@@ -547,6 +547,20 @@ export function MessageBubble({
                 />
             )}
 
+            {pending?.status === 'waiting' && (
+                <div className="mt-1 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-caption">
+                    <span className="text-chat-muted">{t('chat.message.waiting')}</span>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            onDiscard(pending.clientMessageId);
+                        }}
+                        className={cn('font-medium text-chat-link hover:underline', FOCUS_RING)}
+                    >
+                        {t('chat.message.discard')}
+                    </button>
+                </div>
+            )}
             {pending?.status === 'failed' && (
                 <div role="alert" className="mt-1 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-caption">
                     <span className="text-critical">

@@ -396,6 +396,10 @@ Baasi's own people only.
   and Message, contact, name, block and report. Pressing a person in a thread opens it once `ChatThread` has
   `onOpenConversation`. On a phone `ChatThreadScreen` takes `onOpenPerson` and the app opens its own screen, where
   `SendContactSheet` and `useCommonGroups` are what it needs.
+- **`allowOfflineSending`** keeps a message written while Baasi cannot be reached: it says "Waiting for a connection", goes
+  out by itself when the connection is back, in the order written and never twice, and the inbox and the thread say there
+  is no connection. Off, such a message is "Not sent" with its retry. What waits is in memory, so closing the app loses it;
+  on the web leaving the page asks first. `useChatConnectionLost()` is the same fact for an app's own screen.
 - **`allowVoiceExtras`** adds a speed (1×, 1.5×, 2×, kept on the device), a dot on a voice note I have not listened to, the
   next one starting when one ends, and "Heard" under mine. Pass `voiceSpeedStorage` where there is no `localStorage`. On a
   phone `playAudio` receives `rate`, and a playback with `setRate` changes speed while it plays.

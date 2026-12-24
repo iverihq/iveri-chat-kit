@@ -72,6 +72,8 @@ import type {
     VoteChatPollRequest,
 } from '@iveri/contracts/chat';
 
+import type { ChatReachability } from './chat-reachability.js';
+
 interface ChatClientCommonOptions {
     /**
      * `chat-api`'s base address **including** `/api/v1`, e.g. `http://localhost:3060/api/v1`. Taken
@@ -193,6 +195,8 @@ export interface ChatClient {
      * `realtimeTicket` says, because the page has no token to present. Optional so a stand-in client needs none.
      */
     readonly transport?: 'bearer' | 'cookie';
+    /** Whether Baasi answers now, as this client's own requests found. Optional so a stand-in client needs none. */
+    readonly reachability?: ChatReachability;
     /** The person's token; always `null` in cookie mode, where the page never holds one. */
     getAccessToken(): Promise<Maybe<string>>;
     /**

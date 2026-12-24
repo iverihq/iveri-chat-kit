@@ -8,6 +8,7 @@ import { useFolders, useInbox, useMessageSearch } from '../query/index.js';
 import { conversationHeading, formatInboxTime, productText } from '../util/index.js';
 
 import { ChatThemeScope } from './ChatThemeScope.js';
+import { ConnectionBar } from './ConnectionBar.js';
 import { EventList } from './EventList.js';
 import { FolderBar } from './FolderBar.js';
 import { FoldersDialog } from './FolderDialogs.js';
@@ -69,6 +70,11 @@ export interface ChatInboxProps {
     onCustomFolderChange?: (folderId: UUID | null) => void;
     /** Shows a "New conversation" button. Only in the Baasi network, where a person can start one. */
     onNewConversation?: () => void;
+    /**
+     * Drawn in place of "No conversations yet", in the inbox itself with nothing in it: the app's own first steps, since
+     * only the app knows where people are found and invited.
+     */
+    emptyInbox?: ReactNode;
     /** Off for a product page that only ever has one kind of conversation. */
     showFolders?: boolean;
     showSearch?: boolean;
@@ -121,6 +127,7 @@ function ChatInboxView({
     customFolderId,
     onCustomFolderChange,
     onNewConversation,
+    emptyInbox,
     showFolders = true,
     showSearch = true,
     heading,
@@ -207,10 +214,11 @@ function ChatInboxView({
         </ul>
     );
 
-    const renderBody = (): React.JSX.Element => {
+    const renderBody = (): ReactNode => {
         if (inbox.isLoading) return <SkeletonRows />;
 
-        if (inbox.isError) {
+        // What is already on screen stays there when a refresh cannot get through.
+        if (inbox.isError && inbox.conversations.length === 0) {
             return (
                 <div role="alert" className="flex flex-col items-center gap-3 px-6 py-12 text-center">
                     <p className="text-body text-chat-ink-soft">{t('chat.inbox.error')}</p>
@@ -318,6 +326,8 @@ function ChatInboxView({
             );
         }
 
+        if (matches.length === 0 && folder === 'inbox' && emptyInbox !== undefined) return emptyInbox;
+
         if (matches.length === 0) {
             return (
                 <EmptyState
@@ -347,13 +357,17 @@ function ChatInboxView({
         );
     };
 
+    const body = renderBody();
+    // The app's first steps hold their own way to begin, and two such buttons on one empty screen are one too many.
+    const showsFirstSteps = !showsOwnList && emptyInbox !== undefined && body === emptyInbox;
+
     return (
         <section className={cn('flex h-full min-h-0 flex-col bg-chat-surface', className)}>
             <header className="flex flex-col gap-3 border-b border-chat-line px-4 pt-4 pb-3">
                 {(heading !== undefined || onNewConversation !== undefined) && (
                     <div className="flex min-h-10 items-center gap-3">
                         <div className="min-w-0 flex-1">{heading}</div>
-                        {onNewConversation !== undefined && (
+                        {onNewConversation !== undefined && !showsFirstSteps && (
                             <button
                                 type="button"
                                 className={cn(PRIMARY_BUTTON, 'min-h-9 px-3')}
@@ -538,6 +552,7 @@ function ChatInboxView({
                         <FolderBar folders={folders.data} selectedId={openFolder?.id} onSelect={chooseCustomFolder} />
                     )}
             </header>
+            <ConnectionBar />
             <div
                 id={`${tabsId}-panel`}
                 role={showFolders && !isSearching && !showsOwnList ? 'tabpanel' : undefined}
@@ -566,7 +581,7 @@ function ChatInboxView({
                         />
                     </div>
                 ) : (
-                    renderBody()
+                    body
                 )}
             </div>
             {arranging !== null && (

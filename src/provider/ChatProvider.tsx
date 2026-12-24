@@ -1,11 +1,12 @@
 import type { Maybe, UUID } from '@iveri/contracts';
-import type { ChatProfile } from '@iveri/contracts/chat';
+import type { ChatMessage, ChatProfile } from '@iveri/contracts/chat';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ChatApiError, ChatClient } from '../client/index.js';
 import { createChatTranslator, type ChatMessages, type ChatTranslate } from '../i18n/index.js';
+import { invalidateInboxes, updateWindow } from '../query/cache.js';
 import { chatQueryKeys } from '../query/query-keys.js';
 import {
     applyRealtimeFrame,
@@ -15,9 +16,12 @@ import {
     type ChatSocketFactory,
 } from '../realtime/index.js';
 import type { ChatTheme } from '../theme/index.js';
+import { upsertMessage } from '../util/index.js';
 
 import { ChatContext, type ChatContextValue } from './chat-context.js';
 import { ChatPendingStore } from './pending-store.js';
+import { ChatSendQueue } from './send-queue.js';
+import { useOfflineSending } from './use-offline-sending.js';
 import { ChatVoiceStore, type ChatVoiceSpeedStorage } from './voice-store.js';
 
 export interface ChatProviderProps {
@@ -142,6 +146,13 @@ export interface ChatProviderProps {
      */
     allowVoiceExtras?: boolean;
     /**
+     * Keeps a message written while Baasi cannot be reached, says it waits, and sends it by itself when the connection is
+     * back, in the order they were written; the inbox and the thread then also say that there is no connection. **Off by
+     * default**, where such a message is "not sent" with its retry, because an app's own catalogue may not have the words.
+     * What waits is held in memory: closing the app loses it, so on the web leaving the page asks first.
+     */
+    allowOfflineSending?: boolean;
+    /**
      * Where this device keeps the speed voice notes are played at. The browser's `localStorage` when absent; a phone's
      * app passes its own, or the speed lasts as long as the app is open. Read once, when the provider mounts.
      */
@@ -182,6 +193,7 @@ export function ChatProvider({
     allowReminders = false,
     allowContacts = false,
     allowVoiceExtras = false,
+    allowOfflineSending = false,
     voiceSpeedStorage,
     socketFactory,
     children,
@@ -226,6 +238,39 @@ export function ChatProvider({
         [realtime],
     );
 
+    const sendQueue = useMemo(
+        () =>
+            new ChatSendQueue({
+                pending,
+                keepsWaiting: allowOfflineSending,
+                reachability: client.reachability,
+                send: (entry): Promise<ChatMessage> =>
+                    client.sendMessage(entry.conversationId, {
+                        clientMessageId: entry.clientMessageId,
+                        body: entry.body,
+                        replyToMessageId: entry.replyTo?.id ?? null,
+                        attachmentIds: entry.attachments.map((attachment) => attachment.id),
+                        mentionUserIds: entry.mentions.map((mention) => mention.userId),
+                    }),
+                onSent: (message, entry): void => {
+                    updateWindow(queryClient, entry.conversationId, (window) => upsertMessage(window, message));
+                    pending.remove(entry.conversationId, entry.clientMessageId);
+                    void invalidateInboxes(queryClient);
+                },
+                probe: (): Promise<ChatProfile> => client.getProfile(),
+            }),
+        [allowOfflineSending, client, pending, queryClient],
+    );
+    useOfflineSending({ isOn: allowOfflineSending, client, pending, sendQueue });
+
+    // What somebody wrote is theirs: whoever signs in next in the same app must not send it.
+    const lastUserId = useRef(currentUserId);
+    useEffect(() => {
+        const previous = lastUserId.current;
+        lastUserId.current = currentUserId;
+        if (typeof previous === 'string' && previous !== currentUserId) pending.clear();
+    }, [currentUserId, pending]);
+
     useEffect(
         () => (): void => {
             typing.clear();
@@ -258,6 +303,7 @@ export function ChatProvider({
             realtime,
             typing,
             pending,
+            sendQueue,
             voice,
             readMarks,
             theme,
@@ -275,6 +321,7 @@ export function ChatProvider({
             allowReminders,
             allowContacts,
             allowVoiceExtras,
+            allowOfflineSending,
         }),
         [
             client,
@@ -285,6 +332,7 @@ export function ChatProvider({
             realtime,
             typing,
             pending,
+            sendQueue,
             voice,
             readMarks,
             theme,
@@ -302,6 +350,7 @@ export function ChatProvider({
             allowReminders,
             allowContacts,
             allowVoiceExtras,
+            allowOfflineSending,
         ],
     );
 

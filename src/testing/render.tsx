@@ -45,6 +45,7 @@ export function createHarness(
         allowReminders?: boolean;
         allowContacts?: boolean;
         allowVoiceExtras?: boolean;
+        allowOfflineSending?: boolean;
     } = {},
 ): TestHarness {
     const stub = createFetchStub();
@@ -84,6 +85,7 @@ export function createHarness(
                 allowReminders={options.allowReminders}
                 allowContacts={options.allowContacts}
                 allowVoiceExtras={options.allowVoiceExtras}
+                allowOfflineSending={options.allowOfflineSending}
                 {...(options.currentUserId === 'omit' ? {} : { currentUserId: options.currentUserId ?? ME })}
             >
                 {children}

@@ -6,7 +6,8 @@ import type { ChatReadState } from '../util/index.js';
 import { cn, FOCUS_RING } from './style.js';
 
 /**
- * How far one of my messages has got, as a small circle that fills as it travels: dashed while sending,
+ * How far one of my messages has got, as a small circle that fills as it travels: dashed while sending, a clock face
+ * while it waits for the connection,
  * an outline with a check once `chat-api` has it, filled once it has been read. Drawn for this kit.
  * The words are always there too, for a screen reader and as a tooltip, because a shape is not a label.
  */
@@ -74,13 +75,15 @@ function Mark({ state }: Readonly<{ state: ChatReadState }>): React.JSX.Element 
     const label =
         state.state === 'sending'
             ? t('chat.message.sending')
-            : state.state === 'failed'
-              ? t('chat.message.failed')
-              : state.state === 'sent'
-                ? t('chat.message.sent')
-                : state.state === 'read'
-                  ? t('chat.message.read')
-                  : t('chat.message.read-by', { count: state.count });
+            : state.state === 'waiting'
+              ? t('chat.message.waiting')
+              : state.state === 'failed'
+                ? t('chat.message.failed')
+                : state.state === 'sent'
+                  ? t('chat.message.sent')
+                  : state.state === 'read'
+                    ? t('chat.message.read')
+                    : t('chat.message.read-by', { count: state.count });
 
     const isRead = state.state === 'read' || state.state === 'read-by';
 
@@ -103,6 +106,19 @@ function Mark({ state }: Readonly<{ state: ChatReadState }>): React.JSX.Element 
                         strokeWidth="1.5"
                         strokeDasharray="2.2 2.2"
                     />
+                )}
+                {state.state === 'waiting' && (
+                    <>
+                        <circle cx="7" cy="7" r="5.25" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                        <path
+                            d="M7 4.2V7l1.9 1.2"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    </>
                 )}
                 {state.state === 'sent' && (
                     <>

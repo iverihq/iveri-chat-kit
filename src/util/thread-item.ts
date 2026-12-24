@@ -3,8 +3,11 @@ import type { ChatAttachment, ChatMention, ChatMessage, ChatReplyPreview } from 
 
 import type { ChatApiError } from '../client/index.js';
 
-/** Where a message the person sent stands before `chat-api` has answered for it. */
-export type ChatPendingStatus = 'sending' | 'failed';
+/**
+ * Where a message the person sent stands before `chat-api` has answered for it. `waiting` goes out by itself once the
+ * connection is back (`ChatProviderProps.allowOfflineSending`); `failed` needs the person.
+ */
+export type ChatPendingStatus = 'sending' | 'waiting' | 'failed';
 
 /**
  * A message on screen that `chat-api` has not confirmed yet.

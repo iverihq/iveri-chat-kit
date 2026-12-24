@@ -66,6 +66,7 @@ import {
 import { CallBanner } from './CallBanner.js';
 import { ChatComposer, type NativeComposerMode } from './ChatComposer.js';
 import { ChatText } from './ChatText.js';
+import { ConnectionBar } from './ConnectionBar.js';
 import { DeleteMessagesSheet } from './DeleteMessagesSheet.js';
 import { ForwardSheet } from './ForwardSheet.js';
 import { JoinRequestBar } from './JoinRequests.js';
@@ -540,6 +541,7 @@ export function ChatThreadScreen({
                     }}
                 />
             )}
+            <ConnectionBar withHint />
             {data.isGroup && <CallBanner conversationId={data.id} />}
             <JoinRequestBar conversation={data} onOpenDetails={onOpenDetails} />
             {shownPin !== null && (
