@@ -91,14 +91,21 @@ describe('the inbox', () => {
     it('shows the app’s own first steps in an empty inbox, and only there', async () => {
         const { harness, net } = chat();
         inboxOf(harness, net, []);
-        render(<ChatInbox onSelectConversation={() => undefined} emptyInbox={<p>First steps</p>} />, {
-            wrapper: harness.wrapper,
-        });
+        render(
+            <ChatInbox
+                onSelectConversation={() => undefined}
+                onNewConversation={() => undefined}
+                emptyInbox={<p>First steps</p>}
+            />,
+            { wrapper: harness.wrapper },
+        );
         expect(await screen.findByText('First steps')).toBeInTheDocument();
         expect(screen.queryByText('chat.inbox.empty.inbox')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'chat.inbox.new' })).toBeNull();
 
         fireEvent.click(screen.getByRole('tab', { name: 'chat.inbox.tab.archived' }));
         expect(await screen.findByText('chat.inbox.empty.archived')).toBeInTheDocument();
         expect(screen.queryByText('First steps')).toBeNull();
+        expect(screen.getByRole('button', { name: 'chat.inbox.new' })).toBeInTheDocument();
     });
 });

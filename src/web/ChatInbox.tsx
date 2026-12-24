@@ -357,13 +357,17 @@ function ChatInboxView({
         );
     };
 
+    const body = renderBody();
+    // The app's first steps hold their own way to begin, and two such buttons on one empty screen are one too many.
+    const showsFirstSteps = !showsOwnList && emptyInbox !== undefined && body === emptyInbox;
+
     return (
         <section className={cn('flex h-full min-h-0 flex-col bg-chat-surface', className)}>
             <header className="flex flex-col gap-3 border-b border-chat-line px-4 pt-4 pb-3">
                 {(heading !== undefined || onNewConversation !== undefined) && (
                     <div className="flex min-h-10 items-center gap-3">
                         <div className="min-w-0 flex-1">{heading}</div>
-                        {onNewConversation !== undefined && (
+                        {onNewConversation !== undefined && !showsFirstSteps && (
                             <button
                                 type="button"
                                 className={cn(PRIMARY_BUTTON, 'min-h-9 px-3')}
@@ -577,7 +581,7 @@ function ChatInboxView({
                         />
                     </div>
                 ) : (
-                    renderBody()
+                    body
                 )}
             </div>
             {arranging !== null && (

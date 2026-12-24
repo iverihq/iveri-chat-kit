@@ -593,3 +593,4 @@ default, for the reason events are, and a list already in a thread is always dra
 - **A refresh that does not get through no longer clears the screen**: the web thread and inbox kept nothing before. A
   refusal still closes the thread.
 - **`emptyInbox`** on `ChatInbox` and `ChatInboxScreen` is the app's own first steps: only it knows where people are found.
+  The web's "New chat" button steps aside for them, so the empty screen has one main button.
