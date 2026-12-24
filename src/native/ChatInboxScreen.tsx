@@ -38,6 +38,7 @@ import { ChatText } from './ChatText.js';
 import { EventList } from './EventList.js';
 import { FolderBar } from './FolderBar.js';
 import { ConversationFoldersSheet, FoldersSheet, FolderSheetModal } from './FolderSheets.js';
+import { InboxLinks, InboxOwnListHeader, type InboxLink, type InboxOwnList } from './InboxLinks.js';
 import { NameWithLabel } from './NameWithLabel.js';
 import { useChatNative } from './native-context.js';
 import { DueRemindersBar, ReminderList } from './ReminderList.js';
@@ -317,7 +318,7 @@ export function ChatInboxScreen({
     const now = useNow();
     useChatRealtime();
     // Lists of my own that stand in place of the inbox.
-    const [wantedList, setWantedList] = useState<'starred' | 'events' | 'reminders' | null>(null);
+    const [wantedList, setWantedList] = useState<InboxOwnList | null>(null);
     const showsStarred = allowStars && wantedList === 'starred';
     // Events are only in Baasi's own groups, so a screen narrowed to one product has none.
     const hasEvents = allowEvents && (product === null || product === undefined);
@@ -325,10 +326,17 @@ export function ChatInboxScreen({
     const hasReminders = allowReminders && (product === null || product === undefined);
     const showsReminders = hasReminders && wantedList === 'reminders';
     const showsOwnList = showsStarred || showsEvents || showsReminders;
+    const ownList = showsOwnList ? wantedList : null;
     const [folder, setFolder] = useState<ChatInboxFolder>('inbox');
     // Folders are kept over the whole of my inbox, so a screen narrowed to one product has none.
     const hasFolders = allowFolders && showFolders && (product === null || product === undefined);
     const folders = useFolders({ enabled: hasFolders });
+    const links: InboxLink[] = [
+        ...(allowStars ? (['starred'] as const) : []),
+        ...(hasEvents ? (['events'] as const) : []),
+        ...(hasReminders ? (['reminders'] as const) : []),
+        ...(hasFolders ? (['folders'] as const) : []),
+    ];
     const [wantedFolderId, setWantedFolderId] = useState<UUID | null>(null);
     const [arranging, setArranging] = useState<'all' | 'choose' | null>(null);
     const [moreFolders, setMoreFolders] = useState<FolderEntry[] | null>(null);
@@ -352,60 +360,23 @@ export function ChatInboxScreen({
 
     return (
         <View style={[styles.screen, { backgroundColor: c.surface }]}>
-            <View style={styles.links}>
-                {allowStars && !showsEvents && !showsReminders && (
-                    <Pressable
-                        accessibilityRole="button"
-                        onPress={() => {
-                            setWantedList(showsStarred ? null : 'starred');
-                        }}
-                        style={({ pressed }) => [styles.starredLink, pressed && { backgroundColor: c.raised }]}
-                    >
-                        <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
-                            {showsStarred ? `‹ ${t('chat.starred.back')}` : `★ ${t('chat.starred.title')}`}
-                        </ChatText>
-                    </Pressable>
-                )}
-                {hasEvents && !showsStarred && !showsReminders && (
-                    <Pressable
-                        accessibilityRole="button"
-                        onPress={() => {
-                            setWantedList(showsEvents ? null : 'events');
-                        }}
-                        style={({ pressed }) => [styles.starredLink, pressed && { backgroundColor: c.raised }]}
-                    >
-                        <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
-                            {showsEvents ? `‹ ${t('chat.starred.back')}` : t('chat.event.mine-title')}
-                        </ChatText>
-                    </Pressable>
-                )}
-                {hasReminders && !showsStarred && !showsEvents && (
-                    <Pressable
-                        accessibilityRole="button"
-                        onPress={() => {
-                            setWantedList(showsReminders ? null : 'reminders');
-                        }}
-                        style={({ pressed }) => [styles.starredLink, pressed && { backgroundColor: c.raised }]}
-                    >
-                        <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
-                            {showsReminders ? `‹ ${t('chat.starred.back')}` : t('chat.reminder.mine-title')}
-                        </ChatText>
-                    </Pressable>
-                )}
-                {hasFolders && !showsOwnList && (
-                    <Pressable
-                        accessibilityRole="button"
-                        onPress={() => {
-                            setArranging('all');
-                        }}
-                        style={({ pressed }) => [styles.starredLink, pressed && { backgroundColor: c.raised }]}
-                    >
-                        <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
-                            {t('chat.folders.title')}
-                        </ChatText>
-                    </Pressable>
-                )}
-            </View>
+            {ownList !== null && (
+                <InboxOwnListHeader
+                    list={ownList}
+                    onBack={() => {
+                        setWantedList(null);
+                    }}
+                />
+            )}
+            {ownList === null && links.length > 0 && (
+                <InboxLinks
+                    links={links}
+                    onOpen={(link) => {
+                        if (link === 'folders') setArranging('all');
+                        else setWantedList(link);
+                    }}
+                />
+            )}
             {showsStarred && (
                 <StarredListScreen
                     product={product}
@@ -585,9 +556,7 @@ export function ChatInboxScreen({
 
 const styles = StyleSheet.create({
     screen: { flex: 1 },
-    links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
     emptyLink: { paddingVertical: 10 },
-    starredLink: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 2, alignSelf: 'flex-start' },
     tabs: { flexDirection: 'row', margin: 12, padding: 2, borderRadius: 8, gap: 2 },
     tab: { flex: 1, minHeight: 34, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 10 },
