@@ -1,13 +1,36 @@
 import type { IsoDateTime, Nullable, UUID } from '@iveri/contracts';
-import type { ChatAttachment, ChatMention, ChatMessage, ChatReplyPreview } from '@iveri/contracts/chat';
+import type {
+    ChatAttachment,
+    ChatMention,
+    ChatMessage,
+    ChatReplyPreview,
+    UploadChatAttachmentFields,
+} from '@iveri/contracts/chat';
 
-import type { ChatApiError } from '../client/index.js';
+import type { ChatApiError, ChatUploadFile } from '../client/index.js';
 
 /**
  * Where a message the person sent stands before `chat-api` has answered for it. `waiting` goes out by itself once the
  * connection is back (`ChatProviderProps.allowOfflineSending`); `failed` needs the person.
  */
 export type ChatPendingStatus = 'sending' | 'waiting' | 'failed';
+
+/**
+ * The photo, file or voice note itself, kept on this device behind one of a pending message's attachments until the
+ * message has gone, so that it can be uploaded when there is a connection, or again.
+ */
+export interface ChatPendingUpload {
+    /** The attachment on screen it belongs to. */
+    attachmentId: string;
+    file: ChatUploadFile;
+    fields: UploadChatAttachmentFields;
+    /** What `chat-api` called it once it was there; null while it has not been uploaded. */
+    uploadedId: Nullable<UUID>;
+    /** When that was, in milliseconds: an upload no message names is swept after a day. */
+    uploadedAt: Nullable<number>;
+    /** How often it did not get through, though Baasi had answered just before. */
+    failures: number;
+}
 
 /**
  * A message on screen that `chat-api` has not confirmed yet.
@@ -21,12 +44,21 @@ export interface ChatPendingMessage {
     conversationId: UUID;
     body: Nullable<string>;
     replyTo: Nullable<ChatReplyPreview>;
+    /** What it shows. One not uploaded yet carries this device's own address and a made-up id: see `uploads`. */
     attachments: ChatAttachment[];
+    uploads: ChatPendingUpload[];
     /** Who it names with `@`, drawn as mentions while it is on its way. */
     mentions: ChatMention[];
     status: ChatPendingStatus;
     error: Nullable<ChatApiError>;
     createdAt: IsoDateTime;
+}
+
+/** The names `chat-api` knows a message's attachments by, once every one of them is there. */
+export function uploadedAttachmentIds(pending: ChatPendingMessage): UUID[] {
+    return pending.attachments.map(
+        ({ id }) => pending.uploads.find((upload) => upload.attachmentId === id)?.uploadedId ?? id,
+    );
 }
 
 /** One row of a thread: a confirmed message or one still on its way. */

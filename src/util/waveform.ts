@@ -43,5 +43,10 @@ export function normaliseWaveform(levels: readonly number[]): number[] {
 
 /** What a recording client sends as the `waveform` field of `POST /attachments`: up to 64 levels, as JSON. */
 export function encodeWaveformField(levels: readonly number[]): string {
-    return JSON.stringify(normaliseWaveform(downsampleWaveform(levels, Math.min(WAVEFORM_MAX_LEVELS, levels.length))));
+    return JSON.stringify(voiceLevels(levels));
+}
+
+/** A recording's loudness as it is stored and drawn. */
+export function voiceLevels(levels: readonly number[]): number[] {
+    return normaliseWaveform(downsampleWaveform(levels, Math.min(WAVEFORM_MAX_LEVELS, levels.length)));
 }
