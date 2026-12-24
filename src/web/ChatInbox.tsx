@@ -4,8 +4,8 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { useId, useRef, useState } from 'react';
 
 import { useChatContext, useChatRealtime, useChatText, useNow } from '../provider/index.js';
-import { useFolders, useInbox, useMessageSearch } from '../query/index.js';
-import { conversationHeading, formatInboxTime, productText } from '../util/index.js';
+import { useFolders, useInbox, useInboxSearch } from '../query/index.js';
+import { formatInboxTime, productText } from '../util/index.js';
 
 import { ChatThemeScope } from './ChatThemeScope.js';
 import { ConnectionBar } from './ConnectionBar.js';
@@ -162,7 +162,14 @@ function ChatInboxView({
     const openFolderId =
         hasFolders && folder === 'inbox' ? (folders.data === undefined ? wantedFolderId : openFolder?.id) : undefined;
     const inbox = useInbox(folder, { product, folderId: openFolderId });
-    const messageSearch = useMessageSearch(showSearch ? search : '', openFolderId);
+    const found = useInboxSearch(showSearch ? search : '', {
+        folder,
+        loaded: inbox.conversations,
+        isComplete: !inbox.hasMore,
+        product,
+        folderId: openFolderId,
+    });
+    const { isSearching, conversations: matches } = found;
     const tabsId = useId();
     const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
@@ -184,19 +191,6 @@ function ChatInboxView({
         chooseFolder(FOLDERS[next]);
         tabRefs.current[next]?.focus();
     };
-
-    const query = search.trim().toLocaleLowerCase(locale);
-    const isSearching = query.length > 0;
-    const matches = isSearching
-        ? inbox.conversations.filter((conversation) => {
-              const { title, label, subtitle } = conversationHeading(conversation, translate);
-              const handle = conversation.other?.handle ?? '';
-
-              return [title, label ?? '', subtitle ?? '', handle].some((text) =>
-                  text.toLocaleLowerCase(locale).includes(query),
-              );
-          })
-        : inbox.conversations;
 
     const renderRows = (): React.JSX.Element => (
         <ul className="flex flex-col gap-0.5">
@@ -230,8 +224,6 @@ function ChatInboxView({
         }
 
         if (isSearching) {
-            const hasNothing = matches.length === 0 && messageSearch.results.length === 0 && !messageSearch.isFetching;
-
             return (
                 <div className="flex flex-col gap-4 px-2 py-2">
                     {matches.length > 0 && (
@@ -242,13 +234,13 @@ function ChatInboxView({
                             {renderRows()}
                         </section>
                     )}
-                    {messageSearch.results.length > 0 && (
+                    {found.messages.length > 0 && (
                         <section aria-label={t('chat.inbox.search.messages')}>
                             <h3 className="px-3 pb-1 text-caption font-semibold text-chat-faint">
                                 {t('chat.inbox.search.messages')}
                             </h3>
                             <ul className="flex flex-col gap-0.5">
-                                {messageSearch.results.map((hit) => (
+                                {found.messages.map((hit) => (
                                     <li key={hit.messageId}>
                                         <button
                                             type="button"
@@ -284,11 +276,16 @@ function ChatInboxView({
                             </ul>
                         </section>
                     )}
-                    {hasNothing && (
+                    {found.isError && (
+                        <p role="alert" className="px-6 text-center text-small text-chat-muted">
+                            {t('chat.thread.search.error')}
+                        </p>
+                    )}
+                    {found.hasNothing && (
                         <p className="px-6 pt-10 pb-2 text-center text-small text-chat-muted">
                             {openFolder === undefined
-                                ? t('chat.inbox.search.empty', { query: search.trim() })
-                                : t('chat.folders.search-empty', { query: search.trim(), folder: openFolder.name })}
+                                ? t('chat.inbox.search.empty', { query: found.query })
+                                : t('chat.folders.search-empty', { query: found.query, folder: openFolder.name })}
                         </p>
                     )}
                     {openFolder !== undefined && (
