@@ -321,6 +321,17 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         messageReactors: (messageId, opts) => get(`/messages/${encode(messageId)}/reactions`, {}, opts),
         starMessage: (messageId) => request({ method: 'PUT', path: `/messages/${encode(messageId)}/star` }),
         unstarMessage: (messageId) => request({ method: 'DELETE', path: `/messages/${encode(messageId)}/star` }),
+        listMentionedMessages: (query, opts) =>
+            get(
+                '/me/mentions',
+                {
+                    product: query.product,
+                    conversationId: query.conversationId,
+                    cursor: query.cursor,
+                    limit: query.limit,
+                },
+                opts,
+            ),
         listStarredMessages: (query, opts) =>
             get('/me/starred', { product: query.product, cursor: query.cursor, limit: query.limit }, opts),
         listSharedMedia: (id, query, opts) =>

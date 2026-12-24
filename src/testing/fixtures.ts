@@ -12,6 +12,7 @@ import type {
     ChatChecklistItem,
     ChatConversation,
     ChatEvent,
+    ChatMentionedMessage,
     ChatMessage,
     ChatParticipant,
     ChatPersonCard,
@@ -135,6 +136,23 @@ export function ownMessage(overrides: Partial<ChatMessage> = {}): ChatMessage {
 /** A translate that shows the key and its values, so a spec can assert what was asked for in which words. */
 export function keyTranslate(key: string, values?: Record<string, unknown>): string {
     return values === undefined ? key : `${key} ${JSON.stringify(values)}`;
+}
+
+export function mentionedMessage(overrides: Partial<ChatMentionedMessage> = {}): ChatMentionedMessage {
+    return {
+        conversationId: CONVERSATION,
+        conversationTitle: 'Hike',
+        messageId: uuid(),
+        seq: 7,
+        senderName: 'Nino',
+        senderIsErased: false,
+        isOwn: false,
+        kind: ChatMessageKind.TEXT,
+        excerpt: '@Me bring the map',
+        sentAt: '2026-12-24T09:00:00.000Z',
+        isUnread: false,
+        ...overrides,
+    };
 }
 
 export function sharedMedia(overrides: Partial<ChatSharedMediaItem> = {}): ChatSharedMediaItem {

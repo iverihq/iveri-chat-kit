@@ -59,6 +59,11 @@ export const chatQueryKeys = {
     eventAnswersAll: () => [ROOT, 'event-answers'] as const,
     eventAnswers: (messageId: UUID) => [ROOT, 'event-answers', messageId] as const,
     reactors: (messageId: UUID) => [ROOT, 'reactors', messageId] as const,
+    /** Every product's list of messages that name me, for invalidating them all at once. */
+    mentionsAll: () => [ROOT, 'mentions'] as const,
+    mentions: (product: Maybe<string>) => [ROOT, 'mentions', product ?? null] as const,
+    /** The ones in an open conversation, after where I had read when it was opened. */
+    mentionsAfter: (conversationId: UUID, seq: number) => [ROOT, 'mentions-after', conversationId, seq] as const,
     /** Every product's starred list, for invalidating them all at once. */
     starredAll: () => [ROOT, 'starred'] as const,
     /** Every kind shared in one conversation, for invalidating them all at once. */

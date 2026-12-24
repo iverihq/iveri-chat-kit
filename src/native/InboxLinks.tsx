@@ -9,11 +9,12 @@ import { FolderGlyph } from './FolderGlyph.js';
 import { useChatNative } from './native-context.js';
 
 /** A list of my own that stands in place of the inbox. */
-export type InboxOwnList = 'starred' | 'events' | 'reminders';
+export type InboxOwnList = 'starred' | 'mentions' | 'events' | 'reminders';
 export type InboxLink = InboxOwnList | 'folders';
 
 const LINK_KEYS = {
     starred: 'chat.starred.title',
+    mentions: 'chat.mentions.title',
     events: 'chat.event.mine-title',
     reminders: 'chat.reminder.mine-title',
     folders: 'chat.folders.title',
@@ -22,6 +23,7 @@ const LINK_KEYS = {
 function LinkGlyph({ link, color }: Readonly<{ link: InboxLink; color: string }>): React.JSX.Element {
     if (link === 'events') return <CalendarGlyph color={color} />;
     if (link === 'reminders') return <ClockGlyph color={color} size={18} />;
+    if (link === 'mentions') return <ChatText style={[styles.at, { color }]}>@</ChatText>;
     if (link === 'folders') return <FolderGlyph color={color} />;
 
     return <ChatText style={[styles.star, { color }]}>★</ChatText>;
@@ -104,6 +106,7 @@ const styles = StyleSheet.create({
     },
     glyph: { width: 22, alignItems: 'center' },
     star: { fontSize: 18, lineHeight: 22 },
+    at: { fontSize: 18, lineHeight: 22, fontWeight: '600' },
     label: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '500' },
     header: {
         flexDirection: 'row',

@@ -15,6 +15,7 @@ export * from './EventList.js';
 export * from './FolderDialogs.js';
 export * from './GroupInfo.js';
 export * from './JoinRequests.js';
+export * from './MentionedList.js';
 export * from './MessageActions.js';
 export * from './MessageBubble.js';
 export * from './NameContactDialog.js';

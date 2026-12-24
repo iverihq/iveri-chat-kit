@@ -1,5 +1,11 @@
-import type { Nullable } from '@iveri/contracts';
-import { ChatParticipantStatus, type ChatMention, type ChatParticipant } from '@iveri/contracts/chat';
+import type { Nullable, UUID } from '@iveri/contracts';
+import {
+    ChatParticipantStatus,
+    type ChatMention,
+    type ChatMentionedMessage,
+    type ChatMessage,
+    type ChatParticipant,
+} from '@iveri/contracts/chat';
 
 import { linkify, type ChatTextPart } from './linkify.js';
 import { publicName } from './people.js';
@@ -129,4 +135,29 @@ export function messageParts(text: string, mentions: readonly ChatMention[]): Ch
 
 function fold(value: string): string {
     return value.normalize('NFKC').toLocaleLowerCase();
+}
+
+/**
+ * Where a conversation names me after `after`, my read position when it was opened, oldest first and by `seq`. What is
+ * held decides for the part of the conversation it covers, so a message edited or deleted since the server listed it
+ * counts as it reads now; `listed` is only what lies further back.
+ */
+export function mentionsAfter(
+    held: readonly ChatMessage[],
+    listed: readonly ChatMentionedMessage[],
+    { after, myUserId }: Readonly<{ after: number; myUserId: Nullable<UUID> }>,
+): number[] {
+    const oldestHeld = held[0]?.seq ?? Number.POSITIVE_INFINITY;
+    const further = listed.map((entry) => entry.seq).filter((seq) => seq > after && seq < oldestHeld);
+    const near = held
+        .filter(
+            (message) =>
+                message.seq > after &&
+                !message.isOwn &&
+                !message.isDeleted &&
+                message.mentions.some((mention) => mention.userId === myUserId),
+        )
+        .map((message) => message.seq);
+
+    return [...further, ...near].sort((a, b) => a - b);
 }

@@ -53,6 +53,8 @@ export interface ChatContextValue {
     allowStatusLine: boolean;
     /** Whether a conversation can hold shared lists. See `ChatProviderProps.allowChecklists`. */
     allowChecklists: boolean;
+    /** Whether the messages that name me are listed. See `ChatProviderProps.allowMentions`. */
+    allowMentions: boolean;
     /** Whether I can be reminded about a message. See `ChatProviderProps.allowReminders`. */
     allowReminders: boolean;
     /** Whether a person can be passed on. See `ChatProviderProps.allowContacts`. */

@@ -41,6 +41,7 @@ import { FolderBar } from './FolderBar.js';
 import { ConversationFoldersSheet, FoldersSheet, FolderSheetModal } from './FolderSheets.js';
 import { InboxLinks, InboxOwnListHeader, type InboxLink, type InboxOwnList } from './InboxLinks.js';
 import { InboxSearchField, InboxSearchResults } from './InboxSearch.js';
+import { MentionedListScreen } from './MentionedListScreen.js';
 import { NameWithLabel } from './NameWithLabel.js';
 import { useChatNative } from './native-context.js';
 import { DueRemindersBar, ReminderList } from './ReminderList.js';
@@ -50,7 +51,7 @@ import { useFolderEntryLabel } from './use-folder-entry-label.js';
 const FOLDERS: readonly ChatInboxFolder[] = ['inbox', 'requests', 'archived'];
 
 export interface ChatInboxScreenProps {
-    /** `seq` is a message to open the conversation at: one chosen from the starred list. */
+    /** `seq` is a message to open the conversation at: one chosen from a list of my own. */
     onSelectConversation: (conversationId: UUID, options?: { seq?: number }) => void;
     product?: Maybe<string>;
     showFolders?: boolean;
@@ -321,25 +322,27 @@ export function ChatInboxScreen({
 }: Readonly<ChatInboxScreenProps>): React.JSX.Element {
     const t = useChatText();
     const { theme } = useChatNative();
-    const { allowStars, allowFolders, allowEvents, allowReminders } = useChatContext();
+    const { allowStars, allowMentions, allowFolders, allowEvents, allowReminders } = useChatContext();
     const c = theme.color;
     const now = useNow();
     useChatRealtime();
     // Lists of my own that stand in place of the inbox.
     const [wantedList, setWantedList] = useState<InboxOwnList | null>(null);
     const showsStarred = allowStars && wantedList === 'starred';
+    const showsMentions = allowMentions && wantedList === 'mentions';
     // Events are only in Baasi's own groups, so a screen narrowed to one product has none.
     const hasEvents = allowEvents && (product === null || product === undefined);
     const showsEvents = hasEvents && wantedList === 'events';
     const hasReminders = allowReminders && (product === null || product === undefined);
     const showsReminders = hasReminders && wantedList === 'reminders';
-    const showsOwnList = showsStarred || showsEvents || showsReminders;
+    const showsOwnList = showsStarred || showsMentions || showsEvents || showsReminders;
     const ownList = showsOwnList ? wantedList : null;
     const [folder, setFolder] = useState<ChatInboxFolder>('inbox');
     // Folders are kept over the whole of my inbox, so a screen narrowed to one product has none.
     const hasFolders = allowFolders && showFolders && (product === null || product === undefined);
     const folders = useFolders({ enabled: hasFolders });
     const links: InboxLink[] = [
+        ...(allowMentions ? (['mentions'] as const) : []),
         ...(allowStars ? (['starred'] as const) : []),
         ...(hasEvents ? (['events'] as const) : []),
         ...(hasReminders ? (['reminders'] as const) : []),
@@ -415,6 +418,14 @@ export function ChatInboxScreen({
             )}
             {showsStarred && (
                 <StarredListScreen
+                    product={product}
+                    onOpen={(entry) => {
+                        onSelectConversation(entry.conversationId, { seq: entry.seq });
+                    }}
+                />
+            )}
+            {showsMentions && (
+                <MentionedListScreen
                     product={product}
                     onOpen={(entry) => {
                         onSelectConversation(entry.conversationId, { seq: entry.seq });

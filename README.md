@@ -365,6 +365,13 @@ Baasi's own people and groups only.
   `PUT` and `DELETE /me/folders/:folderId/conversations/:conversationId`, and let `folderId` through on
   `GET /conversations` and `GET /search/messages`.
 
+### Where I was mentioned
+
+**`allowMentions`** on `ChatProvider` adds the messages that name me with `@` to the inbox, newest first and those I have not
+read marked, and in an open group a button that goes to them one by one. It needs `@iveri/contracts` 0.282.0 and a
+`chat-api` with `GET /me/mentions` (relay it behind a BFF), and is off by default. `MentionedList` (on a phone `MentionedListScreen`) stands alone too; an app
+that draws its own uses `useMentionedMessages` and `useUnseenMentions`.
+
 ### A shared list, and "Remind me"
 
 Both need `@iveri/contracts` 0.251.0 and a `chat-api` with the routes, are off by default on `ChatProvider`, and are for

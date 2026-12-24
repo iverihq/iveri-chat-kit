@@ -42,6 +42,7 @@ export function createHarness(
         allowEvents?: boolean;
         allowStatusLine?: boolean;
         allowChecklists?: boolean;
+        allowMentions?: boolean;
         allowReminders?: boolean;
         allowContacts?: boolean;
         allowVoiceExtras?: boolean;
@@ -82,6 +83,7 @@ export function createHarness(
                 allowEvents={options.allowEvents}
                 allowStatusLine={options.allowStatusLine}
                 allowChecklists={options.allowChecklists}
+                allowMentions={options.allowMentions}
                 allowReminders={options.allowReminders}
                 allowContacts={options.allowContacts}
                 allowVoiceExtras={options.allowVoiceExtras}

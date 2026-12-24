@@ -37,6 +37,8 @@ import type {
     ChatScheduledMessages,
     ChatSharedMediaPage,
     ChatSharedMediaQuery,
+    ChatMentionedMessagePage,
+    ChatMentionedMessagesQuery,
     ChatStarredMessagePage,
     ChatStarredMessagesQuery,
     ChatTypingResponse,
@@ -286,6 +288,11 @@ export interface ChatClient {
     /** Stars a message for me alone; starring twice is starring once. */
     starMessage(messageId: UUID): Promise<ChatMessage>;
     unstarMessage(messageId: UUID): Promise<ChatMessage>;
+    /** The messages that name me with `@`, newest first, never my own. */
+    listMentionedMessages(
+        query: ChatMentionedMessagesQuery,
+        options?: ChatRequestOptions,
+    ): Promise<ChatMentionedMessagePage>;
     /** The messages I starred, most recently starred first. */
     listStarredMessages(query: ChatStarredMessagesQuery, options?: ChatRequestOptions): Promise<ChatStarredMessagePage>;
     /** What was shared in a conversation, newest first: one kind, or everything. */

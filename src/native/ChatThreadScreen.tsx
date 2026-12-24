@@ -35,6 +35,7 @@ import {
     useReport,
     useSendMessage,
     useTypingPeople,
+    useUnseenMentions,
 } from '../query/index.js';
 import {
     conversationHeading,
@@ -80,10 +81,15 @@ import { ReminderSheet } from './ReminderSheet.js';
 import { ScheduledBar } from './ScheduledMessages.js';
 import { SelectionBar } from './SelectionBar.js';
 import { StatusLineText } from './StatusLineText.js';
+import { ThreadJumps } from './ThreadJumps.js';
 import { ThreadSearchBar } from './ThreadSearchBar.js';
 
 /** How long a message somebody jumped to stays tinted. */
 const HIGHLIGHT_MS = 1_800;
+/** How far back somebody has read before a way down to the newest message is offered. */
+const AWAY_FROM_NEWEST = 240;
+/** Half of a message on screen is a message seen. */
+const IN_VIEW = { itemVisiblePercentThreshold: 50 };
 /** How many older pages a jump loads looking for its message before giving up: 2,000 messages back. */
 const MAX_JUMP_PAGES = 40;
 
@@ -183,6 +189,7 @@ export function ChatThreadScreen({
     const list = useRef<FlatList<ChatThreadRow>>(null);
     const atNewest = useRef(true);
     const previousNewestKey = useRef<Nullable<string>>(null);
+    const [isAwayFromNewest, setIsAwayFromNewest] = useState(false);
 
     if (data !== undefined && opened?.id !== conversationId) setOpened({ id: conversationId, seq: data.myLastReadSeq });
 
@@ -203,6 +210,25 @@ export function ChatThreadScreen({
             showsSenders: data.isGroup || others.length > 1,
         }).reverse();
     }, [data, messages.items, opened, currentUserId, timeZone]);
+
+    const mentions = useUnseenMentions(data, messages, opened?.seq ?? data?.myLastReadSeq ?? 0);
+    const visibleSeqs = useRef<number[]>([]);
+    // Asked again when either changes: a message can be on screen before it is known to name me, and the other way round.
+    const reportSeen = useRef<() => void>(() => undefined);
+    useEffect(() => {
+        reportSeen.current = (): void => {
+            const now = mentions.seqs.filter((seq) => visibleSeqs.current.includes(seq));
+            if (now.length > 0) mentions.markSeen(now);
+        };
+        reportSeen.current();
+    }, [mentions]);
+    // One function for the life of the screen: a list on a phone refuses another once it is drawn.
+    const onViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: { item: ChatThreadRow }[] }) => {
+        visibleSeqs.current = viewableItems.flatMap(({ item: row }) =>
+            row.type === 'message' && row.item.type === 'message' ? [row.item.message.seq] : [],
+        );
+        reportSeen.current();
+    }, []);
 
     // The list is inverted, so offset 0 is the newest message. Kept there explicitly when the newest row
     // changes and the reader was at the bottom or sent it: a list that only relies on the platform keeping
@@ -610,50 +636,68 @@ export function ChatThreadScreen({
                     <ChatText style={{ color: c.muted, fontSize: 13, lineHeight: 18 }}>{t(banner.body.key)}</ChatText>
                 </View>
             )}
-            <FlatList
-                ref={list}
-                inverted
-                style={styles.listFrame}
-                data={rows}
-                keyExtractor={(row) => row.key}
-                renderItem={renderRow}
-                extraData={`${highlightedSeq ?? ''}:${isSelecting ? selectedIds.join() : 'off'}`}
-                onScrollToIndexFailed={(info) => {
-                    // A row far from the screen has no measured height yet: land near it, then aim again.
-                    list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
-                    setTimeout(() => {
-                        list.current?.scrollToIndex({ index: info.index, viewPosition: 0.5, animated: true });
-                    }, 120);
-                }}
-                accessibilityLabel={t('chat.thread.messages')}
-                contentContainerStyle={styles.list}
-                onEndReached={() => {
-                    if (messages.hasOlder && !messages.isLoadingOlder) void messages.loadOlder();
-                }}
-                onScroll={(event) => {
-                    atNewest.current = event.nativeEvent.contentOffset.y < 48;
-                    if (atNewest.current && !data.isRequest && newestSeq > data.myLastReadSeq) markRead(newestSeq);
-                }}
-                onContentSizeChange={() => {
-                    if (!data.isRequest && newestSeq > data.myLastReadSeq) markRead(newestSeq);
-                }}
-                scrollEventThrottle={250}
-                ListFooterComponent={
-                    messages.isLoadingOlder ? <ActivityIndicator color={c.accent} style={styles.older} /> : undefined
-                }
-                ListEmptyComponent={
-                    messages.isLoading ? undefined : (
-                        <View style={[styles.empty, { transform: [{ scaleY: -1 }] }]}>
-                            <ChatText style={{ fontSize: 18, fontWeight: '600' }}>
-                                {t(data.isSelf === true ? 'chat.self.title' : 'chat.thread.empty')}
-                            </ChatText>
-                            <ChatText style={{ color: c.muted }}>
-                                {t(data.isSelf === true ? 'chat.self.empty-hint' : 'chat.thread.empty-hint')}
-                            </ChatText>
-                        </View>
-                    )
-                }
-            />
+            <View style={styles.listFrame}>
+                <FlatList
+                    ref={list}
+                    inverted
+                    style={styles.listFrame}
+                    data={rows}
+                    keyExtractor={(row) => row.key}
+                    renderItem={renderRow}
+                    extraData={`${highlightedSeq ?? ''}:${isSelecting ? selectedIds.join() : 'off'}`}
+                    onScrollToIndexFailed={(info) => {
+                        // A row far from the screen has no measured height yet: land near it, then aim again.
+                        list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+                        setTimeout(() => {
+                            list.current?.scrollToIndex({ index: info.index, viewPosition: 0.5, animated: true });
+                        }, 120);
+                    }}
+                    accessibilityLabel={t('chat.thread.messages')}
+                    contentContainerStyle={styles.list}
+                    onEndReached={() => {
+                        if (messages.hasOlder && !messages.isLoadingOlder) void messages.loadOlder();
+                    }}
+                    onScroll={(event) => {
+                        const { y } = event.nativeEvent.contentOffset;
+                        atNewest.current = y < 48;
+                        setIsAwayFromNewest(y > AWAY_FROM_NEWEST);
+                        if (atNewest.current && !data.isRequest && newestSeq > data.myLastReadSeq) markRead(newestSeq);
+                    }}
+                    onContentSizeChange={() => {
+                        if (!data.isRequest && newestSeq > data.myLastReadSeq) markRead(newestSeq);
+                    }}
+                    scrollEventThrottle={250}
+                    onViewableItemsChanged={onViewableItemsChanged}
+                    viewabilityConfig={IN_VIEW}
+                    ListFooterComponent={
+                        messages.isLoadingOlder ? (
+                            <ActivityIndicator color={c.accent} style={styles.older} />
+                        ) : undefined
+                    }
+                    ListEmptyComponent={
+                        messages.isLoading ? undefined : (
+                            <View style={[styles.empty, { transform: [{ scaleY: -1 }] }]}>
+                                <ChatText style={{ fontSize: 18, fontWeight: '600' }}>
+                                    {t(data.isSelf === true ? 'chat.self.title' : 'chat.thread.empty')}
+                                </ChatText>
+                                <ChatText style={{ color: c.muted }}>
+                                    {t(data.isSelf === true ? 'chat.self.empty-hint' : 'chat.thread.empty-hint')}
+                                </ChatText>
+                            </View>
+                        )
+                    }
+                />
+                <ThreadJumps
+                    mentions={mentions}
+                    onJumpTo={(seq) => {
+                        void jumpTo(seq);
+                    }}
+                    isAwayFromNewest={isAwayFromNewest}
+                    onJumpToNewest={() => {
+                        list.current?.scrollToOffset({ offset: 0, animated: true });
+                    }}
+                />
+            </View>
             <View accessibilityLiveRegion="polite" style={styles.typing}>
                 {typingLine !== null && <ChatText style={[styles.caption, { color: c.muted }]}>{typingLine}</ChatText>}
             </View>
