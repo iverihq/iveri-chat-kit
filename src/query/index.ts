@@ -17,6 +17,7 @@ export * from './use-inbox.js';
 export * from './use-inbox-search.js';
 export * from './use-join-requests.js';
 export * from './use-mark-read.js';
+export * from './use-mentions.js';
 export * from './use-message-actions.js';
 export * from './use-messages.js';
 export * from './use-people.js';

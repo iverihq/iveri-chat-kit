@@ -614,3 +614,16 @@ default, for the reason events are, and a list already in a thread is always dra
   `emptyInbox`.
 - **`PhotoViewer`** pages through a message's photographs. No pinch to zoom: Android needs a gesture library, which the kit
   does not ask an app for.
+
+## Where I was mentioned, and the way to it (2026-12-24)
+
+`@iveri/contracts` 0.282.0 (peer floor raised to it) and a chat-api with `GET /me/mentions`. `allowMentions` is off by
+default, for the reason stars are.
+
+- **The list** (`MentionedList`, `MentionedListScreen`) is refreshed with the inbox, whose frames also move what is unread.
+- **In an open group an `@` goes to the messages naming me I have not looked at**, the oldest first. "Looked at" is having
+  been on screen, not the read position: a phone marks a whole conversation read as it opens, so `isUnread` would be false
+  for all of them at once.
+- **`useUnseenMentions` counts from the messages held** and asks the server only when what I had not read reaches further
+  back. Where both know a message, what is held decides: it may have been edited or deleted since.
+- **A phone has the way down to the newest message too** (`ThreadJumps`), which only the web had.

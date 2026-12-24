@@ -15,6 +15,7 @@ import {
     usePinMessage,
     useReaction,
     useSendMessage,
+    useUnseenMentions,
 } from '../query/index.js';
 import {
     conversationHeading,
@@ -143,6 +144,12 @@ function ChatThreadView({
         setSearching(false);
         setSelection(null);
     }
+
+    const mentions = useUnseenMentions(
+        conversation.data,
+        messages,
+        opened?.seq ?? conversation.data?.myLastReadSeq ?? 0,
+    );
 
     const closeSelection = useCallback((): void => {
         setSelection(null);
@@ -329,6 +336,7 @@ function ChatThreadView({
                     onJumpTo={(seq) => {
                         void jumpTo(seq);
                     }}
+                    mentions={mentions}
                     onOpenPhoto={(photos, index, senderName) => {
                         setLightbox({ photos, index, senderName });
                     }}

@@ -498,6 +498,16 @@ export function StarIcon(props: IconProps): React.JSX.Element {
 }
 
 /** The star filled in, for a message I starred. */
+/** An `@`: the messages that name me. */
+export function AtIcon(props: IconProps): React.JSX.Element {
+    return (
+        <Glyph {...props}>
+            <circle cx="10" cy="10" r="2.9" />
+            <path d="M12.9 7.3v3.6c0 1.2.8 2 1.9 2 1.3 0 2.1-1.2 2.1-3A6.9 6.9 0 1 0 14 15.6" />
+        </Glyph>
+    );
+}
+
 export function StarFilledIcon(props: IconProps): React.JSX.Element {
     return (
         <Glyph {...props}>

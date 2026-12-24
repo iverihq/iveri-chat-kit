@@ -6,10 +6,11 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 import type { ChatDeleteScope } from '../client/index.js';
 import { useChatContext, useChatText, useNow } from '../provider/index.js';
-import type { ChatMessagesState } from '../query/index.js';
+import type { ChatMessagesState, UnseenMentions } from '../query/index.js';
 import {
     firstUnreadKey,
     formatDayLabel,
+    formatUnreadBadge,
     groupMessages,
     personName,
     quotedEvent,
@@ -20,7 +21,7 @@ import {
 } from '../util/index.js';
 
 import { ChatAvatar } from './ChatAvatar.js';
-import { ArrowDownIcon, ChatBubblesIcon } from './icons.js';
+import { ArrowDownIcon, AtIcon, ChatBubblesIcon } from './icons.js';
 import { MessageBubble, type BubblePosition, type BubbleSelection } from './MessageBubble.js';
 import { cn, FOCUS_RING, QUIET_BUTTON } from './style.js';
 
@@ -43,6 +44,8 @@ export interface MessageListProps {
     onReact: (messageId: UUID, emoji: Nullable<string>) => void;
     onDelete: (messageId: UUID, scope: ChatDeleteScope) => Promise<void>;
     onJumpTo: (seq: number) => void;
+    /** Where the conversation names me and I have not looked yet. Absent, no way to them is offered. */
+    mentions?: UnseenMentions;
     onOpenPhoto: (photos: ChatAttachment[], index: number, senderName: string) => void;
     /** Opens the card of a person somebody passed on. Absent, theirs is only drawn. */
     onOpenPerson?: (userId: UUID) => void;
@@ -85,6 +88,7 @@ export function MessageList({
     onReact,
     onDelete,
     onJumpTo,
+    mentions,
     onOpenPhoto,
     onOpenPerson,
     onRetry,
@@ -176,8 +180,22 @@ export function MessageList({
         };
     }, [scrollerRef]);
 
+    /** Tells which messages naming me are on screen: those need no button to get to. */
+    const reportMentionsInView = (): void => {
+        const node = scrollerRef.current;
+        if (node === null || mentions === undefined || mentions.seqs.length === 0 || node.clientHeight === 0) return;
+        const frame = node.getBoundingClientRect();
+        const inView = mentions.seqs.filter((seq) => {
+            const place = node.querySelector(`[data-seq="${seq}"]`)?.getBoundingClientRect();
+
+            return place !== undefined && place.top < frame.bottom && place.bottom > frame.top;
+        });
+        if (inView.length > 0) mentions.markSeen(inView);
+    };
+
     useLayoutEffect(() => {
         reportReadIfAtEnd();
+        reportMentionsInView();
     });
 
     const onScroll = (): void => {
@@ -190,6 +208,7 @@ export function MessageList({
         previous.current = { ...previous.current, height: node.scrollHeight, top: node.scrollTop };
         setIsAwayFromBottom(!atBottom.current);
         reportReadIfAtEnd();
+        reportMentionsInView();
         if (node.scrollTop < 160 && messages.hasOlder && !messages.isLoadingOlder) void messages.loadOlder();
     };
 
@@ -375,6 +394,30 @@ export function MessageList({
                 })}
             </div>
 
+            {mentions !== undefined && mentions.seqs.length > 0 && (
+                <button
+                    type="button"
+                    aria-label={t('chat.mentions.jump', { count: mentions.seqs.length })}
+                    title={t('chat.mentions.jump', { count: mentions.seqs.length })}
+                    onClick={() => {
+                        onJumpTo(mentions.seqs[0]);
+                        mentions.markSeen([mentions.seqs[0]]);
+                    }}
+                    className={cn(
+                        'absolute end-4 flex h-10 w-10 animate-fade-in items-center justify-center rounded-full border border-chat-line bg-chat-surface text-chat-accent shadow-md hover:bg-chat-raised',
+                        isAwayFromBottom ? 'bottom-15' : 'bottom-3',
+                        FOCUS_RING,
+                    )}
+                >
+                    <AtIcon />
+                    <span
+                        aria-hidden="true"
+                        className="absolute -end-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-chat-accent px-1 text-2xs font-bold text-chat-accent-ink tabular-nums"
+                    >
+                        {formatUnreadBadge(mentions.seqs.length, locale)}
+                    </span>
+                </button>
+            )}
             {isAwayFromBottom && (
                 <button
                     type="button"

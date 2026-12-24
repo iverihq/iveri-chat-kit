@@ -128,6 +128,11 @@ export interface ChatProviderProps {
      */
     allowChecklists?: boolean;
     /**
+     * Offers the messages that name me with `@` as a list from the inbox, and in an open group a button that goes to
+     * those I have not read (`GET /me/mentions`). Off by default, for the same reason as `allowStars`.
+     */
+    allowMentions?: boolean;
+    /**
      * Offers "Remind me" in a message's menu, my reminders from the inbox and those whose time has come over it
      * (`/messages/:id/reminder` and `/me/reminders`). Off by default, for the same reason as `allowStars`. Only in
      * conversations Baasi's own people made.
@@ -190,6 +195,7 @@ export function ChatProvider({
     allowEvents = false,
     allowStatusLine = false,
     allowChecklists = false,
+    allowMentions = false,
     allowReminders = false,
     allowContacts = false,
     allowVoiceExtras = false,
@@ -320,6 +326,7 @@ export function ChatProvider({
             allowEvents,
             allowStatusLine,
             allowChecklists,
+            allowMentions,
             allowReminders,
             allowContacts,
             allowVoiceExtras,
@@ -349,6 +356,7 @@ export function ChatProvider({
             allowEvents,
             allowStatusLine,
             allowChecklists,
+            allowMentions,
             allowReminders,
             allowContacts,
             allowVoiceExtras,

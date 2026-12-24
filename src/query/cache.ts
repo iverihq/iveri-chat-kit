@@ -38,13 +38,14 @@ export function updateConversationEverywhere(
 }
 
 /**
- * Every inbox, and my folders beside them: whatever moves a conversation or its unread count moves theirs. Nothing is
- * fetched for a list that is not on screen, so an app without folders asks for none.
+ * Every inbox, with my folders and the messages that name me beside them: whatever moves a conversation or its unread
+ * count moves theirs. Nothing is fetched for a list that is not on screen, so an app without one asks for none.
  */
 export async function invalidateInboxes(queryClient: QueryClient): Promise<void> {
     await Promise.all([
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.inboxes() }),
         queryClient.invalidateQueries({ queryKey: chatQueryKeys.folders() }),
+        queryClient.invalidateQueries({ queryKey: chatQueryKeys.mentionsAll() }),
     ]);
 }
 
