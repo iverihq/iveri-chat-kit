@@ -630,3 +630,5 @@ default, for the reason stars are.
 - **A phone has the way down to the newest message too** (`ThreadJumps`), which only the web had.
 - **A row of the phone's inbox has the web's `@`** when the conversation names me unread, in the accent even when muted, and
   a screen reader hears it.
+- **Pale text is readable** (2026-12-25): `@iveri/tokens` 0.2.2 has a darker `faint`, and a brand's `faint` is its `colorMuted`
+  as it is. Mixed at 72 % it came to 3:1, and message times are the smallest text in a thread.
