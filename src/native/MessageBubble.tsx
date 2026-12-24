@@ -75,6 +75,7 @@ function cornerStyle(isOwn: boolean, position: ChatBubblePosition, round: number
 function ReadDot({ state, theme }: Readonly<{ state: ChatReadState; theme: ChatNativeTheme }>): React.JSX.Element {
     const t = useChatText();
     const isRead = state.state === 'read' || state.state === 'read-by';
+    const isOnItsWay = state.state === 'sending' || state.state === 'waiting';
     const tint = state.state === 'failed' ? theme.color.critical : isRead ? theme.color.accent : theme.color.faint;
     const label =
         state.state === 'read-by'
@@ -86,11 +87,11 @@ function ReadDot({ state, theme }: Readonly<{ state: ChatReadState; theme: ChatN
             <View
                 style={[
                     styles.readDot,
-                    { borderColor: tint, borderStyle: state.state === 'sending' ? 'dashed' : 'solid' },
+                    { borderColor: tint, borderStyle: isOnItsWay ? 'dashed' : 'solid' },
                     (isRead || state.state === 'failed') && { backgroundColor: tint },
                 ]}
             >
-                {state.state !== 'sending' && (
+                {!isOnItsWay && (
                     <ChatText
                         style={[
                             styles.readGlyph,
@@ -356,7 +357,7 @@ export function MessageBubble({
                         : isOwn
                           ? { backgroundColor: theme.bubble.own, borderColor: theme.bubble.ownLine }
                           : { backgroundColor: theme.bubble.other, borderColor: theme.bubble.otherLine },
-                    pending?.status === 'sending' && { opacity: 0.75 },
+                    (pending?.status === 'sending' || pending?.status === 'waiting') && { opacity: 0.75 },
                     pending?.status === 'failed' && { borderColor: theme.color.critical },
                     // Two points of border instead of one, the extra point taken from the margin so nothing moves.
                     isHighlighted && { borderColor: theme.color.accent, borderWidth: 2, margin: -1 },
@@ -543,6 +544,20 @@ export function MessageBubble({
                             </ChatText>
                         </Pressable>
                     ))}
+                </View>
+            )}
+            {pending?.status === 'waiting' && (
+                <View style={styles.failed}>
+                    <ChatText style={[styles.meta, { color: theme.color.muted }]}>{t('chat.message.waiting')}</ChatText>
+                    <Pressable
+                        accessibilityRole="button"
+                        onPress={() => onDiscard(pending.clientMessageId)}
+                        hitSlop={8}
+                    >
+                        <ChatText style={[styles.metaStrong, { color: theme.color.link }]}>
+                            {t('chat.message.discard')}
+                        </ChatText>
+                    </Pressable>
                 </View>
             )}
             {pending?.status === 'failed' && (

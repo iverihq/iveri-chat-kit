@@ -11,6 +11,7 @@ import type { ChatThreadItem } from './thread-item.js';
  */
 export type ChatReadState =
     | { state: 'sending' }
+    | { state: 'waiting' }
     | { state: 'failed' }
     | { state: 'sent' }
     | { state: 'read' }

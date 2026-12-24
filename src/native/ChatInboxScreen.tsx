@@ -1,6 +1,6 @@
 import type { Maybe, UUID } from '@iveri/contracts';
 import type { ChatConversationSummary, ChatInboxFolder } from '@iveri/contracts/chat';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
     ActivityIndicator,
     FlatList,
@@ -35,6 +35,7 @@ import {
 } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
+import { ConnectionBar } from './ConnectionBar.js';
 import { EventList } from './EventList.js';
 import { FolderBar } from './FolderBar.js';
 import { ConversationFoldersSheet, FoldersSheet, FolderSheetModal } from './FolderSheets.js';
@@ -52,6 +53,8 @@ export interface ChatInboxScreenProps {
     onSelectConversation: (conversationId: UUID, options?: { seq?: number }) => void;
     product?: Maybe<string>;
     showFolders?: boolean;
+    /** The app's own first steps, in place of "No conversations yet"; see the web `ChatInbox`. */
+    emptyInbox?: ReactNode;
 }
 
 function Row({
@@ -310,6 +313,7 @@ export function ChatInboxScreen({
     onSelectConversation,
     product,
     showFolders = true,
+    emptyInbox,
 }: Readonly<ChatInboxScreenProps>): React.JSX.Element {
     const t = useChatText();
     const { theme } = useChatNative();
@@ -368,6 +372,7 @@ export function ChatInboxScreen({
                     }}
                 />
             )}
+            <ConnectionBar />
             {ownList === null && links.length > 0 && (
                 <InboxLinks
                     links={links}
@@ -478,35 +483,39 @@ export function ChatInboxScreen({
                         if (inbox.hasMore && !inbox.isLoadingMore) inbox.loadMore();
                     }}
                     ListEmptyComponent={
-                        <View style={styles.empty}>
-                            <ChatText style={[styles.emptyTitle, { color: c.ink }]}>
-                                {inbox.isError
-                                    ? t('chat.inbox.error')
-                                    : openFolder === undefined
-                                      ? t(`chat.inbox.empty.${folder}`)
-                                      : t('chat.folders.nothing-in')}
-                            </ChatText>
-                            {!inbox.isError && (
-                                <ChatText style={[styles.excerpt, { color: c.muted, textAlign: 'center' }]}>
-                                    {openFolder === undefined
-                                        ? t(`chat.inbox.empty.${folder}-hint`)
-                                        : t('chat.folders.nothing-in-hint')}
+                        folder === 'inbox' && openFolder === undefined && !inbox.isError && emptyInbox !== undefined ? (
+                            <>{emptyInbox}</>
+                        ) : (
+                            <View style={styles.empty}>
+                                <ChatText style={[styles.emptyTitle, { color: c.ink }]}>
+                                    {inbox.isError
+                                        ? t('chat.inbox.error')
+                                        : openFolder === undefined
+                                          ? t(`chat.inbox.empty.${folder}`)
+                                          : t('chat.folders.nothing-in')}
                                 </ChatText>
-                            )}
-                            {!inbox.isError && openFolder !== undefined && (
-                                <Pressable
-                                    accessibilityRole="button"
-                                    onPress={() => {
-                                        setArranging('choose');
-                                    }}
-                                    style={styles.emptyLink}
-                                >
-                                    <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
-                                        {t('chat.folders.choose')}
+                                {!inbox.isError && (
+                                    <ChatText style={[styles.excerpt, { color: c.muted, textAlign: 'center' }]}>
+                                        {openFolder === undefined
+                                            ? t(`chat.inbox.empty.${folder}-hint`)
+                                            : t('chat.folders.nothing-in-hint')}
                                     </ChatText>
-                                </Pressable>
-                            )}
-                        </View>
+                                )}
+                                {!inbox.isError && openFolder !== undefined && (
+                                    <Pressable
+                                        accessibilityRole="button"
+                                        onPress={() => {
+                                            setArranging('choose');
+                                        }}
+                                        style={styles.emptyLink}
+                                    >
+                                        <ChatText style={{ fontSize: 15, fontWeight: '600', color: c.accent }}>
+                                            {t('chat.folders.choose')}
+                                        </ChatText>
+                                    </Pressable>
+                                )}
+                            </View>
+                        )
                     }
                 />
             )}

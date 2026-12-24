@@ -3,6 +3,7 @@ import type { ChatAttachment } from '@iveri/contracts/chat';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { isUnreachable } from '../client/index.js';
 import { useChatContext, useChatRealtime, useChatText } from '../provider/index.js';
 import {
     chatQueryKeys,
@@ -27,6 +28,7 @@ import {
 import { CallBanner } from './CallBanner.js';
 import { ChatComposer, type ChatComposerProps, type ComposerMode } from './ChatComposer.js';
 import { ChatThemeScope } from './ChatThemeScope.js';
+import { ConnectionBar } from './ConnectionBar.js';
 import { JoinRequestBar } from './JoinRequests.js';
 import { Lightbox } from './Lightbox.js';
 import { MessageList } from './MessageList.js';
@@ -190,7 +192,8 @@ function ChatThreadView({
         if (focusSeq !== undefined && isReady) void jumpRef.current(focusSeq);
     }, [focusSeq, focusKey, conversationId, isReady]);
 
-    if (conversation.isError) {
+    // An open conversation stays open when a refresh cannot get through; a refusal (I was removed) still closes it.
+    if (conversation.isError && (conversation.data === undefined || !isUnreachable(conversation.error))) {
         return (
             <section
                 className={cn(
@@ -261,6 +264,8 @@ function ChatThreadView({
                     }}
                 />
             )}
+
+            <ConnectionBar withHint />
 
             {data.isGroup && <CallBanner conversationId={data.id} />}
 

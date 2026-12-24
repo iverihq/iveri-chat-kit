@@ -9,6 +9,7 @@ import type {
     ChatUploadFile,
     ChatUploadOptions,
 } from './chat-client.type.js';
+import { ChatReachability, isServedStatus } from './chat-reachability.js';
 
 type QueryValue = Maybe<string | number>;
 
@@ -97,6 +98,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
     const createXhr = options.createXhr ?? ((): XMLHttpRequest => new XMLHttpRequest());
 
     const isCookie = options.transport === 'cookie';
+    const reachability = new ChatReachability();
 
     const getAccessToken = async (): Promise<Maybe<string>> =>
         options.transport === 'cookie' ? null : options.getAccessToken();
@@ -137,7 +139,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
         if (init.body !== undefined) headers['Content-Type'] = 'application/json';
 
         try {
-            return await fetchImpl(joinUrl(options.baseUrl, init.path, init.query), {
+            const response = await fetchImpl(joinUrl(options.baseUrl, init.path, init.query), {
                 method: init.method,
                 headers,
                 body: init.body === undefined ? undefined : JSON.stringify(init.body),
@@ -145,10 +147,14 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
                 // Only in cookie mode: a bearer client must not start sending whatever cookies the API's site holds.
                 ...(isCookie ? { credentials: 'include' as const } : {}),
             });
+            reachability.report(isServedStatus(response.status));
+
+            return response;
         } catch (error: unknown) {
             // An abort is the caller's own decision and must stay an `AbortError`, which TanStack
             // Query recognises; only a genuine network failure becomes a status-0 `ChatApiError`.
             if (isAbortError(error)) throw error;
+            reachability.report(false);
             throw ChatApiError.network(error);
         }
     };
@@ -223,6 +229,7 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
 
     return {
         transport: isCookie ? 'cookie' : 'bearer',
+        reachability,
         getAccessToken,
         refreshAccessToken,
         createRealtimeTicket: () => request({ method: 'POST', path: '/realtime/ticket' }),

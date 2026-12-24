@@ -7,6 +7,7 @@ import type { ChatRealtimeConnection, ChatTypingStore } from '../realtime/index.
 import type { ChatTheme } from '../theme/index.js';
 
 import type { ChatPendingStore } from './pending-store.js';
+import type { ChatSendQueue } from './send-queue.js';
 import type { ChatVoiceStore } from './voice-store.js';
 
 export interface ChatContextValue {
@@ -22,6 +23,8 @@ export interface ChatContextValue {
     realtime: Maybe<ChatRealtimeConnection>;
     typing: ChatTypingStore;
     pending: ChatPendingStore;
+    /** What takes the pending messages to `chat-api`. */
+    sendQueue: ChatSendQueue;
     /** What the voice notes on this page share. */
     voice: ChatVoiceStore;
     /** The highest `seq` this tab has already told `chat-api` it read, per conversation. */
@@ -56,6 +59,8 @@ export interface ChatContextValue {
     allowContacts: boolean;
     /** Whether voice notes have speeds, play on and say they were heard. See `ChatProviderProps.allowVoiceExtras`. */
     allowVoiceExtras: boolean;
+    /** Whether a message written without a connection waits for it. See `ChatProviderProps.allowOfflineSending`. */
+    allowOfflineSending: boolean;
 }
 
 /**

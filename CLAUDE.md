@@ -575,3 +575,21 @@ default, for the reason events are, and a list already in a thread is always dra
   website's do not.
 - **The phone inbox's links stand two to a line** (`InboxLinks`), each with its glyph: a quarter of a phone does not hold a
   Georgian or Russian name, and a name is never cut. A list opened from them carries its own name beside Back.
+
+## Messages that wait for a connection, and an app's own first day (2026-12-24)
+
+- **`allowOfflineSending` is a `ChatProvider` option, off by default**: an app's catalogue may not have the words.
+- **`ChatSendQueue` sends, one message at a time per conversation**, so what was written on a bad line keeps its order. It
+  belongs to the provider, so leaving the thread strands nothing.
+- **Nothing is posted while Baasi is known to be away.** The polls, or a `GET /me` after 5, 10, 30 and then every 60 s,
+  find out when it answers. So a waiting message is not half way out, and "Remove" is true.
+- **Waiting is only for "could not be reached"** (`isUnreachable`: no answer, or a gateway's 502, 503, 504 with no refusal).
+  Anything else is "not sent" with its reason, and the messages behind it go on.
+- **A send unanswered for 20 s counts as not through** and goes again with its `clientMessageId`; a late answer settles it.
+- **`ChatReachability` is fed by the client's own requests**, not the device's "online", which a phone on a train still says.
+- **What waits is in memory only.** Writing it to the device would leave somebody's words on a shared computer.
+- **Somebody else signing in forgets what waits**, or their account would send it.
+- **An uploaded photo can wait; an upload cannot**: with no connection there is nowhere to put the file.
+- **A refresh that does not get through no longer clears the screen**: the web thread and inbox kept nothing before. A
+  refusal still closes the thread.
+- **`emptyInbox`** on `ChatInbox` and `ChatInboxScreen` is the app's own first steps: only it knows where people are found.

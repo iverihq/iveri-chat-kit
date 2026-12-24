@@ -52,6 +52,20 @@ export class ChatPendingStore {
         this.set(conversationId, remaining);
     }
 
+    /** The conversations holding a message that waits for the connection. */
+    waitingConversations(): UUID[] {
+        return [...this.byConversation]
+            .filter(([, entries]) => entries.some((entry) => entry.status === 'waiting'))
+            .map(([conversationId]) => conversationId);
+    }
+
+    /** Forgets everything: somebody else signed in, and these are not theirs to send. */
+    clear(): void {
+        if (this.byConversation.size === 0) return;
+        this.byConversation.clear();
+        for (const listener of this.listeners) listener();
+    }
+
     private set(conversationId: UUID, pending: readonly ChatPendingMessage[]): void {
         if (pending.length === 0) this.byConversation.delete(conversationId);
         else this.byConversation.set(conversationId, Object.freeze([...pending]));
