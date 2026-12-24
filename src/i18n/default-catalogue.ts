@@ -5,7 +5,7 @@ import type { ChatCatalogue } from './catalogue.type.js';
 
 export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
     namespace: 'chat-kit',
-    version: 28,
+    version: 29,
     sourceLocale: 'en',
     messages: {
         en: {
@@ -148,6 +148,8 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.composer.too-many': 'A message can carry up to {max} attachments.',
             'chat.composer.upload-failed': '{name} could not be uploaded',
             'chat.composer.uploading': 'Uploading {name}',
+            'chat.connection.lost': 'No connection.',
+            'chat.connection.lost-hint': 'Keep the chat open: what you write goes out by itself when it comes back.',
             'chat.contact.label': 'Contact',
             'chat.contact.name': 'Name this contact',
             'chat.contact.name-hint': 'Only you see this name, wherever this person appears. They are not told.',
@@ -416,6 +418,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.message.sending': 'Sending',
             'chat.message.sent': 'Sent',
             'chat.message.starred': 'Starred',
+            'chat.message.waiting': 'Waiting for a connection',
             'chat.people.add': 'Add',
             'chat.people.contacts': 'Your contacts',
             'chat.people.create-group': 'Create group',
@@ -879,6 +882,8 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.composer.too-many': 'შეტყობინებას მაქსიმუმ {max} ფაილი შეიძლება ახლდეს.',
             'chat.composer.upload-failed': '{name} ვერ აიტვირთა',
             'chat.composer.uploading': 'იტვირთება: {name}',
+            'chat.connection.lost': 'კავშირი არ არის.',
+            'chat.connection.lost-hint': 'ჩატი არ დახურო: რასაც დაწერ, თავისით გაიგზავნება, როცა კავშირი აღდგება.',
             'chat.contact.label': 'კონტაქტი',
             'chat.contact.name': 'სახელის დარქმევა',
             'chat.contact.name-hint':
@@ -1147,6 +1152,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.message.sending': 'იგზავნება',
             'chat.message.sent': 'გაიგზავნა',
             'chat.message.starred': 'ვარსკვლავით მონიშნულია',
+            'chat.message.waiting': 'კავშირს ელოდება',
             'chat.people.add': 'დამატება',
             'chat.people.contacts': 'შენი კონტაქტები',
             'chat.people.create-group': 'ჯგუფის შექმნა',
@@ -1607,6 +1613,8 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.composer.too-many': 'К сообщению можно прикрепить не больше {max} файлов.',
             'chat.composer.upload-failed': 'Не удалось загрузить {name}',
             'chat.composer.uploading': 'Загружается {name}',
+            'chat.connection.lost': 'Нет связи.',
+            'chat.connection.lost-hint': 'Не закрывайте чат: написанное уйдёт само, когда связь вернётся.',
             'chat.contact.label': 'Контакт',
             'chat.contact.name': 'Своё имя для контакта',
             'chat.contact.name-hint':
@@ -1882,6 +1890,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.message.sending': 'Отправляется',
             'chat.message.sent': 'Отправлено',
             'chat.message.starred': 'В избранном',
+            'chat.message.waiting': 'Ждёт связи',
             'chat.people.add': 'Добавить',
             'chat.people.contacts': 'Ваши контакты',
             'chat.people.create-group': 'Создать группу',

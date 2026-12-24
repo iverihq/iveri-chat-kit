@@ -73,15 +73,17 @@ function ReadersButton({
 function Mark({ state }: Readonly<{ state: ChatReadState }>): React.JSX.Element {
     const t = useChatText();
     const label =
-        state.state === 'sending' || state.state === 'waiting'
-            ? t(`chat.message.${state.state}`)
-            : state.state === 'failed'
-              ? t('chat.message.failed')
-              : state.state === 'sent'
-                ? t('chat.message.sent')
-                : state.state === 'read'
-                  ? t('chat.message.read')
-                  : t('chat.message.read-by', { count: state.count });
+        state.state === 'sending'
+            ? t('chat.message.sending')
+            : state.state === 'waiting'
+              ? t('chat.message.waiting')
+              : state.state === 'failed'
+                ? t('chat.message.failed')
+                : state.state === 'sent'
+                  ? t('chat.message.sent')
+                  : state.state === 'read'
+                    ? t('chat.message.read')
+                    : t('chat.message.read-by', { count: state.count });
 
     const isRead = state.state === 'read' || state.state === 'read-by';
 

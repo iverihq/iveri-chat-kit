@@ -1,12 +1,15 @@
-import { useChatConnectionLost, useChatText } from '../provider/index.js';
+import { useChatConnectionLost, useChatContext, useChatText } from '../provider/index.js';
 
 /**
  * Says there is no connection, over the inbox and over an open conversation. In a conversation it also says what happens
  * to what is written meanwhile, which is the question somebody about to write has.
  */
-export function ConnectionBar({ withHint = false }: Readonly<{ withHint?: boolean }>): React.JSX.Element {
+export function ConnectionBar({ withHint = false }: Readonly<{ withHint?: boolean }>): React.JSX.Element | null {
     const t = useChatText();
+    const { allowOfflineSending } = useChatContext();
     const isLost = useChatConnectionLost();
+
+    if (!allowOfflineSending) return null;
 
     // The live region is there before the words are, or a screen reader would not read them.
     return (
