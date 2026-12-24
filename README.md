@@ -399,7 +399,12 @@ Baasi's own people only.
 - **`allowOfflineSending`** keeps a message written while Baasi cannot be reached: it says "Waiting for a connection", goes
   out by itself when the connection is back, in the order written and never twice, and the inbox and the thread say there
   is no connection. Off, such a message is "Not sent" with its retry. What waits is in memory, so closing the app loses it;
-  on the web leaving the page asks first. `useChatConnectionLost()` is the same fact for an app's own screen.
+  on the web leaving the page asks first. A photo, a file and a voice note wait the same way, before Send and after it.
+  `useChatConnectionLost()` is the same fact for an app's own screen.
+- **`showSearch`** on the phone's `ChatInboxScreen` adds a field that finds my conversations by name and my messages by
+  text. Off by default; the web's `ChatInbox` has had it on from the start. A BFF relays `GET /search/messages`.
+- **An app with its own composer** sends a recording with `sender.send(voiceNoteToSend({ file, name, durationMs, levels }))`
+  and what `useComposerAttachments` holds with `sender.send({ body, ...drafts.take() })`: both upload on the way.
 - **`allowVoiceExtras`** adds a speed (1×, 1.5×, 2×, kept on the device), a dot on a voice note I have not listened to, the
   next one starting when one ends, and "Heard" under mine. Pass `voiceSpeedStorage` where there is no `localStorage`. On a
   phone `playAudio` receives `rate`, and a playback with `setRate` changes speed while it plays.

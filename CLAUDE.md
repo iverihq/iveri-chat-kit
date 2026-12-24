@@ -589,8 +589,28 @@ default, for the reason events are, and a list already in a thread is always dra
 - **`ChatReachability` is fed by the client's own requests**, not the device's "online", which a phone on a train still says.
 - **What waits is in memory only.** Writing it to the device would leave somebody's words on a shared computer.
 - **Somebody else signing in forgets what waits**, or their account would send it.
-- **An uploaded photo can wait; an upload cannot**: with no connection there is nowhere to put the file.
+- **What a message carries waits with it** (2026-12-24, later): see the next section.
 - **A refresh that does not get through no longer clears the screen**: the web thread and inbox kept nothing before. A
   refusal still closes the thread.
 - **`emptyInbox`** on `ChatInbox` and `ChatInboxScreen` is the app's own first steps: only it knows where people are found.
   The web's "New chat" button steps aside for them, so the empty screen has one main button.
+
+## Photos, files and voice notes wait too, and a phone's search and photographs (2026-12-24)
+
+- **A pending message may hold the files themselves** (`ChatPendingMessage.uploads`). The send queue uploads what is not
+  there, then sends, so a voice note is on screen the moment it ends. Before, one recorded without a connection was thrown
+  away.
+- **An upload is given up when nothing has moved for 30 s** (`uploadOrStall`), not after a fixed time: a slow one that moves
+  is left alone.
+- **A file is tried three times** (`UPLOAD_ATTEMPTS`), counted only while Baasi answers other things. Its storage can be
+  away by itself, and sending 25 MB again after every poll would use up somebody's data. After that it needs the person.
+- **`chat-api` sweeps an upload no message names after a day**, so one that waited 20 hours goes up again.
+- **Words never go without the photo they are about**: a failed one holds Send back until it is tried again or taken off,
+  with or without `allowOfflineSending`. Before, Send left it out and said nothing.
+- **A voice note that reaches the longest length is kept**, to send or throw away. The web recorder used to drop it.
+- **A search of the inbox reads the whole list** (`useInboxSearch`, up to 500), not the page on screen, once and without
+  polling. It says "nothing" only when everything was looked through, and never when the search itself failed.
+- **On a phone a search covers all my conversations**, whichever folder of mine was open, and the field steps aside for
+  `emptyInbox`.
+- **`PhotoViewer`** pages through a message's photographs. No pinch to zoom: Android needs a gesture library, which the kit
+  does not ask an app for.

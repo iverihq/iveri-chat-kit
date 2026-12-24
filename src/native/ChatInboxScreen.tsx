@@ -363,6 +363,9 @@ export function ChatInboxScreen({
         product,
     });
     const { isSearching } = found;
+    // On the first day there is nothing to search, and the app's first steps have the screen.
+    const offersSearch =
+        showSearch && (isSearching || emptyInbox === undefined || folder !== 'inbox' || inbox.conversations.length > 0);
     const [actionsFor, setActionsFor] = useState<Maybe<UUID>>(null);
     // Read from the list each render, so the sheet shows the row as it is now, not as it was when pressed.
     const actionsConversation = found.conversations.find((conversation) => conversation.id === actionsFor);
@@ -400,7 +403,7 @@ export function ChatInboxScreen({
                 />
             )}
             <ConnectionBar />
-            {showSearch && ownList === null && <InboxSearchField value={search} onChange={setSearch} />}
+            {offersSearch && ownList === null && <InboxSearchField value={search} onChange={setSearch} />}
             {ownList === null && !isSearching && links.length > 0 && (
                 <InboxLinks
                     links={links}
