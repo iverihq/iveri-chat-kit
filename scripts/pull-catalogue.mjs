@@ -13,7 +13,8 @@
  * CI, which cannot reach the service: sign in as the demo owner, take the latest release of the namespace
  * in every active locale, and **drop what the service served from a fallback**, because English stored under
  * `ka` would be formatted with Georgian plural rules. The runtime falls back itself and knows which locale
- * it landed in. The file is TypeScript rather than JSON so every bundler, Metro included, reads it without
+ * it landed in. **Texts only an older kit shows are left out**: they stay in the namespace while an app is on such a kit
+ * (`iveri-infra/scripts/lib/chat-kit-keys.spec.mjs`), and this package carries what it can show itself. The file is TypeScript rather than JSON so every bundler, Metro included, reads it without
  * import attributes.
  *
  *     IDENTITY_API_URL=http://localhost:3100 node scripts/pull-catalogue.mjs
@@ -25,7 +26,10 @@ import { resolve } from 'node:path';
 
 import * as prettier from 'prettier';
 
+import { CHAT_KIT_MESSAGE_KEYS } from '../src/i18n/message-keys.ts';
+
 const NAMESPACE = 'chat-kit';
+const OWN_KEYS = new Set(CHAT_KIT_MESSAGE_KEYS);
 const target = resolve(import.meta.dirname, '..', 'src', 'i18n', 'default-catalogue.ts');
 
 const identityUrl = process.env.IDENTITY_API_URL ?? 'http://localhost:3000';
@@ -76,7 +80,7 @@ const main = async () => {
         version = bundle.version;
         messages[locale.code] = Object.fromEntries(
             Object.entries(bundle.messages)
-                .filter(([key]) => !bundle.fallbacks[key])
+                .filter(([key]) => OWN_KEYS.has(key) && !bundle.fallbacks[key])
                 .sort(([a], [b]) => a.localeCompare(b)),
         );
     }
