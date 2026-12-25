@@ -66,7 +66,7 @@ describe("a group's invitation links", () => {
         expect(within(first).getByText('https://baasi.example/invite/first')).toBeInTheDocument();
         expect(within(first).queryByText(/chat\.invite-link\.left/u)).toBeNull();
 
-        await userEvent.click(within(parents).getByRole('button', { name: 'chat.group.invite-code-show' }));
+        await userEvent.click(within(parents).getByRole('button', { name: 'chat.invite-link.code' }));
         expect(screen.getByRole('img', { name: 'chat.group.invite-code' })).toHaveAttribute(
             'src',
             'https://baasi.example/invite/second',
@@ -125,7 +125,7 @@ describe("a group's invitation links", () => {
             return { status: 204 };
         });
 
-        await userEvent.click(within(await card('Drop')).getByRole('button', { name: 'chat.invite-link.close' }));
+        await userEvent.click(within(await card('Drop')).getByRole('button', { name: 'chat.invite-link.close-one' }));
         expect(harness.stub.requests.some((request) => request.method === 'DELETE')).toBe(false);
         await userEvent.click(
             within(screen.getByRole('dialog')).getByRole('button', { name: 'chat.invite-link.close' }),
@@ -164,10 +164,10 @@ describe("a group's invitation links", () => {
         const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
         show(() => [inviteLink({ code: 'abc' })], { hasCode: false });
 
-        await user.click(await screen.findByRole('button', { name: 'chat.group.invite-copy' }));
+        await user.click(await screen.findByRole('button', { name: 'chat.invite-link.copy' }));
         expect(writeText).toHaveBeenCalledWith('https://baasi.example/invite/abc');
-        expect(await screen.findByRole('button', { name: 'chat.group.invite-copied' })).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'chat.group.invite-code-show' })).toBeNull();
+        expect(await screen.findByRole('button', { name: 'chat.invite-link.copied' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'chat.invite-link.code' })).toBeNull();
     });
 
     it('are neither shown to nor asked for by a member who does not manage the group', async () => {

@@ -48,9 +48,9 @@ describe("a group's invitation links on a phone", () => {
             { wrapper: harness.wrapper },
         );
 
-        fireEvent.click(await screen.findByText('chat.group.invite-share'));
+        fireEvent.click(await screen.findByText('chat.invite-link.share'));
         expect(share).toHaveBeenCalledWith('baasi://invite/first');
-        fireEvent.click(screen.getByText('chat.group.invite-code-show'));
+        fireEvent.click(screen.getByText('chat.invite-link.code'));
         expect(screen.getByAltText('chat.group.invite-code')).toHaveAttribute('src', 'baasi://invite/first');
 
         fireEvent.click(screen.getByText('chat.invite-link.create'));
@@ -64,7 +64,7 @@ describe("a group's invitation links on a phone", () => {
             maxUses: 5,
         });
 
-        fireEvent.click(screen.getByLabelText('chat.invite-link.close: chat.invite-link.unnamed'));
+        fireEvent.click(screen.getByLabelText('chat.invite-link.close-one: chat.invite-link.unnamed'));
         fireEvent.click(screen.getByRole('button', { name: 'chat.invite-link.close' }));
         await waitFor(() => {
             expect(screen.queryByText('baasi://invite/first')).toBeNull();

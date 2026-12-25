@@ -9,8 +9,8 @@ import { describeError, inviteLinkLines, inviteLinkState } from '../util/index.j
 
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { CreateInviteLinkDialog } from './CreateInviteLinkDialog.js';
-import { CopyIcon, LinkIcon } from './icons.js';
-import { cn, QUIET_BUTTON } from './style.js';
+import { LinkIcon } from './icons.js';
+import { cn, FOCUS_RING, QUIET_BUTTON } from './style.js';
 
 export interface InviteLinksProps {
     conversationId: UUID;
@@ -134,7 +134,11 @@ function InviteLinkCard({
     const [isCopied, setIsCopied] = useState(false);
     const nameId = useId();
     const state = inviteLinkState(link, now);
-    const button = cn(QUIET_BUTTON, 'min-h-9');
+    // Named by the card they are in, so three of them stand in one row of a phone.
+    const button = cn(
+        'inline-flex min-h-10 items-center rounded-chat-control text-label font-medium text-chat-accent hover:underline',
+        FOCUS_RING,
+    );
 
     return (
         <li className="flex flex-col gap-2 rounded-chat-card border border-chat-line bg-chat-canvas p-3">
@@ -164,7 +168,7 @@ function InviteLinkCard({
                     <p className="text-center text-small text-chat-ink-soft">{t('chat.group.invite-code-hint')}</p>
                 </div>
             )}
-            <div className="flex flex-wrap gap-2">
+            <div className="-my-1 flex flex-wrap gap-x-4">
                 {state === 'open' && (
                     <>
                         <button
@@ -180,8 +184,7 @@ function InviteLinkCard({
                                     .catch(() => undefined);
                             }}
                         >
-                            <CopyIcon className="h-4 w-4" />
-                            {t(isCopied ? 'chat.group.invite-copied' : 'chat.group.invite-copy')}
+                            {t(isCopied ? 'chat.invite-link.copied' : 'chat.invite-link.copy')}
                         </button>
                         {renderCode !== undefined && (
                             <button
@@ -193,7 +196,7 @@ function InviteLinkCard({
                                     setIsCodeShown((shown) => !shown);
                                 }}
                             >
-                                {t(isCodeShown ? 'chat.group.invite-code-hide' : 'chat.group.invite-code-show')}
+                                {t('chat.invite-link.code')}
                             </button>
                         )}
                     </>
@@ -201,10 +204,10 @@ function InviteLinkCard({
                 <button
                     type="button"
                     aria-describedby={nameId}
-                    className={cn(button, 'text-critical')}
+                    className={cn(button, 'ms-auto text-critical')}
                     onClick={onClose}
                 >
-                    {t('chat.invite-link.close')}
+                    {t('chat.invite-link.close-one')}
                 </button>
             </div>
         </li>

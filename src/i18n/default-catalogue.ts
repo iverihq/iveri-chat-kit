@@ -5,7 +5,7 @@ import type { ChatCatalogue } from './catalogue.type.js';
 
 export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
     namespace: 'chat-kit',
-    version: 36,
+    version: 37,
     sourceLocale: 'en',
     messages: {
         en: {
@@ -310,16 +310,11 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.group.description-edit': 'Edit the description',
             'chat.group.description-empty': 'No description yet',
             'chat.group.invite-code': 'QR code of the invitation link',
-            'chat.group.invite-code-hide': 'Hide QR code',
             'chat.group.invite-code-hint':
                 'Somebody next to you scans this with their phone’s camera, and the invitation to the group opens.',
             'chat.group.invite-code-hint-app':
                 'Somebody next to you scans this with their phone’s camera, and the invitation to the group opens. They need Baasi on that phone.',
-            'chat.group.invite-code-show': 'Show QR code',
-            'chat.group.invite-copied': 'Link copied',
-            'chat.group.invite-copy': 'Copy link',
             'chat.group.invite-hint': 'Anybody with a link can join.',
-            'chat.group.invite-share': 'Share link',
             'chat.group.join-approval': 'Approve who joins by the link',
             'chat.group.join-approval-hint': 'Whoever opens the link waits until an owner or an admin lets them in.',
             'chat.group.join-approve': 'Let in',
@@ -377,6 +372,10 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.invite-link.close': 'Close link',
             'chat.invite-link.close-body':
                 'Nobody can join by “{name}” any more, even from a page opened before. Those who joined stay in the group, and the other links go on working.',
+            'chat.invite-link.close-one': 'Close',
+            'chat.invite-link.code': 'QR code',
+            'chat.invite-link.copied': 'Copied',
+            'chat.invite-link.copy': 'Copy',
             'chat.invite-link.create': 'New link',
             'chat.invite-link.create-confirm': 'Create link',
             'chat.invite-link.create-title': 'New invitation link',
@@ -396,6 +395,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.invite-link.name-hint': 'To tell the links apart. Only the group’s owners and admins see it.',
             'chat.invite-link.places': 'How many people it lets in',
             'chat.invite-link.places.none': 'Any number',
+            'chat.invite-link.share': 'Share',
             'chat.invite-link.title': 'Invitation links',
             'chat.invite-link.unnamed': 'Invitation link',
             'chat.invite-link.waiting': 'Waiting to be let in: {count}',
@@ -1080,15 +1080,10 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.group.description-edit': 'აღწერის შეცვლა',
             'chat.group.description-empty': 'აღწერა ჯერ არ არის',
             'chat.group.invite-code': 'მოსაწვევი ბმულის QR კოდი',
-            'chat.group.invite-code-hide': 'QR კოდის დამალვა',
             'chat.group.invite-code-hint': 'კოდი ტელეფონის კამერით სკანირდება და ჯგუფში მოსაწვევი იხსნება.',
             'chat.group.invite-code-hint-app':
                 'კოდი ტელეფონის კამერით სკანირდება და ჯგუფში მოსაწვევი იხსნება. იმ ტელეფონზეც ბაასი უნდა იყოს დაყენებული.',
-            'chat.group.invite-code-show': 'QR კოდის ჩვენება',
-            'chat.group.invite-copied': 'ბმული დაკოპირდა',
-            'chat.group.invite-copy': 'ბმულის კოპირება',
             'chat.group.invite-hint': 'ბმულით ნებისმიერს შეუძლია შემოსვლა.',
-            'chat.group.invite-share': 'ბმულის გაზიარება',
             'chat.group.join-approval': 'ბმულით შემოსვლის დადასტურება',
             'chat.group.join-approval-hint':
                 'ვინც ბმულს გახსნის, დაელოდება, სანამ მფლობელი ან ადმინისტრატორი შემოუშვებს.',
@@ -1146,6 +1141,10 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.invite-link.close': 'ბმულის დახურვა',
             'chat.invite-link.close-body':
                 'ბმულით „{name}“ ვეღარავინ შემოვა, უკვე გახსნილი გვერდიდანაც. ვინც შემოვიდა, ჯგუფში რჩება, სხვა ბმულები კი კვლავ მუშაობს.',
+            'chat.invite-link.close-one': 'დახურვა',
+            'chat.invite-link.code': 'QR კოდი',
+            'chat.invite-link.copied': 'დაკოპირდა',
+            'chat.invite-link.copy': 'კოპირება',
             'chat.invite-link.create': 'ახალი ბმული',
             'chat.invite-link.create-confirm': 'ბმულის შექმნა',
             'chat.invite-link.create-title': 'ახალი მოსაწვევი ბმული',
@@ -1166,6 +1165,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.invite-link.name-hint': 'ბმულების გასარჩევად. ხედავენ მხოლოდ ჯგუფის მფლობელები და ადმინისტრატორები.',
             'chat.invite-link.places': 'რამდენ ადამიანს შემოუშვებს',
             'chat.invite-link.places.none': 'შეუზღუდავად',
+            'chat.invite-link.share': 'გაზიარება',
             'chat.invite-link.title': 'მოსაწვევი ბმულები',
             'chat.invite-link.unnamed': 'მოსაწვევი ბმული',
             'chat.invite-link.waiting': 'შემოშვებას ელოდება: {count}',
@@ -1850,16 +1850,11 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.group.description-edit': 'Изменить описание',
             'chat.group.description-empty': 'Описания пока нет',
             'chat.group.invite-code': 'QR-код ссылки-приглашения',
-            'chat.group.invite-code-hide': 'Скрыть QR-код',
             'chat.group.invite-code-hint':
                 'Человек рядом наводит на код камеру телефона, и у него открывается приглашение в группу.',
             'chat.group.invite-code-hint-app':
                 'Человек рядом наводит на код камеру телефона, и у него открывается приглашение в группу. На телефоне должен быть Baasi.',
-            'chat.group.invite-code-show': 'Показать QR-код',
-            'chat.group.invite-copied': 'Ссылка скопирована',
-            'chat.group.invite-copy': 'Копировать ссылку',
             'chat.group.invite-hint': 'Присоединиться может любой, у кого есть ссылка.',
-            'chat.group.invite-share': 'Поделиться ссылкой',
             'chat.group.join-approval': 'Подтверждать вступление по ссылке',
             'chat.group.join-approval-hint':
                 'Тот, кто открыл ссылку, ждёт, пока его впустит владелец или администратор.',
@@ -1921,6 +1916,10 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.invite-link.close': 'Закрыть ссылку',
             'chat.invite-link.close-body':
                 'По ссылке «{name}» больше никто не вступит, даже с уже открытой страницы. Те, кто вступил, останутся в группе, а остальные ссылки продолжат работать.',
+            'chat.invite-link.close-one': 'Закрыть',
+            'chat.invite-link.code': 'QR-код',
+            'chat.invite-link.copied': 'Скопировано',
+            'chat.invite-link.copy': 'Копировать',
             'chat.invite-link.create': 'Новая ссылка',
             'chat.invite-link.create-confirm': 'Создать ссылку',
             'chat.invite-link.create-title': 'Новая ссылка-приглашение',
@@ -1942,6 +1941,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
                 'Чтобы отличать ссылки друг от друга. Видят только владельцы и администраторы группы.',
             'chat.invite-link.places': 'Скольких впускает',
             'chat.invite-link.places.none': 'Без ограничений',
+            'chat.invite-link.share': 'Поделиться',
             'chat.invite-link.title': 'Ссылки-приглашения',
             'chat.invite-link.unnamed': 'Ссылка-приглашение',
             'chat.invite-link.waiting': 'Ждут, пока их впустят: {count}',

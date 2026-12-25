@@ -172,17 +172,20 @@ function InviteLinkBlock({
     const state = inviteLinkState(link, now);
     const name = link.name ?? t('chat.invite-link.unnamed');
 
-    const action = (label: string, onPress: () => void, color: string = c.ink): React.JSX.Element => (
+    const action = (
+        label: string,
+        onPress: () => void,
+        { color = c.accent, isExpanded }: { color?: string; isExpanded?: boolean } = {},
+    ): React.JSX.Element => (
         <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${label}: ${name}`}
+            accessibilityState={isExpanded === undefined ? undefined : { expanded: isExpanded }}
             onPress={onPress}
-            style={({ pressed }) => [
-                styles.action,
-                { borderColor: c.line, backgroundColor: pressed ? c.raised : c.surface },
-            ]}
+            hitSlop={4}
+            style={({ pressed }) => [styles.action, pressed && styles.pressed]}
         >
-            <ChatText style={{ color, fontSize: 15 }}>{label}</ChatText>
+            <ChatText style={[styles.actionLabel, { color }]}>{label}</ChatText>
         </Pressable>
     );
 
@@ -220,24 +223,25 @@ function InviteLinkBlock({
                 {state === 'open' && (
                     <>
                         {share !== undefined &&
-                            action(t('chat.group.invite-share'), () => {
+                            action(t('chat.invite-link.share'), () => {
                                 share(address);
                             })}
                         {capabilities.copyText !== undefined &&
-                            action(t(isCopied ? 'chat.group.invite-copied' : 'chat.group.invite-copy'), () => {
+                            action(t(isCopied ? 'chat.invite-link.copied' : 'chat.invite-link.copy'), () => {
                                 capabilities.copyText?.(address);
                                 setIsCopied(true);
                             })}
                         {renderCode !== undefined &&
                             action(
-                                t(isCodeShown ? 'chat.group.invite-code-hide' : 'chat.group.invite-code-show'),
+                                t('chat.invite-link.code'),
                                 () => {
                                     setIsCodeShown((shown) => !shown);
                                 },
+                                { isExpanded: isCodeShown },
                             )}
                     </>
                 )}
-                {action(t('chat.invite-link.close'), onClose, c.critical)}
+                {action(t('chat.invite-link.close-one'), onClose, { color: c.critical })}
             </View>
         </View>
     );
@@ -374,13 +378,22 @@ const styles = StyleSheet.create({
     scrim: { flex: 1, backgroundColor: 'rgba(17, 23, 41, 0.4)' },
     padded: { paddingHorizontal: 16, paddingVertical: 10 },
     caption: { fontSize: 13, lineHeight: 18 },
-    link: { gap: 8, paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
+    link: {
+        gap: 8,
+        paddingHorizontal: 16,
+        paddingTop: 14,
+        paddingBottom: 4,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+    },
     heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
     name: { flexShrink: 1, fontSize: 16, fontWeight: '600' },
     badge: { fontSize: 13, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: 'hidden' },
     address: { fontFamily: 'Courier', fontSize: 13 },
-    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-    action: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
+    // Four short words, so a phone holds them in one row and ten links do not bury the members.
+    actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', columnGap: 8 },
+    action: { minHeight: 44, justifyContent: 'center' },
+    actionLabel: { fontSize: 14, fontWeight: '600' },
+    pressed: { opacity: 0.6 },
     create: { paddingHorizontal: 16, paddingVertical: 14 },
     code: { alignItems: 'center', gap: 10 },
     // White in every theme: another phone's camera has to read it.
