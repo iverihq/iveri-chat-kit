@@ -576,6 +576,8 @@ default, for the reason events are, and a list already in a thread is always dra
 - **A group's links are a list, not one link with a switch** (`InviteLinks`, web and phone, 2026-12-25). It needs no option on
   `ChatProvider`: it takes the place of the single link, so an app upgrades after its `chat-api` and BFF have the routes.
   Their query sits under the conversation's key, so whatever has the group read again has its links read again too.
+- **A text this kit no longer shows stays in the `chat-kit` namespace** while any app is on a version that does: apps pull the whole namespace,
+  whatever kit they are on. `iveri-infra` has a test for it, and `pull-catalogue.mjs` leaves such texts out of this package.
 - **A link's actions are short words in one row**, named in full by the link they stand under. As buttons they stacked, one link took
   280 pixels of a phone, and ten of them buried the members.
 - **A link that ended or is full can only be closed**, since copying or showing it would send somebody to a closed door. Its
