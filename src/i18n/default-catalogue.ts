@@ -5,7 +5,7 @@ import type { ChatCatalogue } from './catalogue.type.js';
 
 export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
     namespace: 'chat-kit',
-    version: 35,
+    version: 36,
     sourceLocale: 'en',
     messages: {
         en: {
@@ -318,7 +318,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.group.invite-code-show': 'Show QR code',
             'chat.group.invite-copied': 'Link copied',
             'chat.group.invite-copy': 'Copy link',
-            'chat.group.invite-hint': 'Anybody with this link can join.',
+            'chat.group.invite-hint': 'Anybody with a link can join.',
             'chat.group.invite-share': 'Share link',
             'chat.group.join-approval': 'Approve who joins by the link',
             'chat.group.join-approval-hint': 'Whoever opens the link waits until an owner or an admin lets them in.',
@@ -1087,7 +1087,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.group.invite-code-show': 'QR კოდის ჩვენება',
             'chat.group.invite-copied': 'ბმული დაკოპირდა',
             'chat.group.invite-copy': 'ბმულის კოპირება',
-            'chat.group.invite-hint': 'ამ ბმულით ნებისმიერს შეუძლია შემოსვლა.',
+            'chat.group.invite-hint': 'ბმულით ნებისმიერს შეუძლია შემოსვლა.',
             'chat.group.invite-share': 'ბმულის გაზიარება',
             'chat.group.join-approval': 'ბმულით შემოსვლის დადასტურება',
             'chat.group.join-approval-hint':
@@ -1858,7 +1858,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.group.invite-code-show': 'Показать QR-код',
             'chat.group.invite-copied': 'Ссылка скопирована',
             'chat.group.invite-copy': 'Копировать ссылку',
-            'chat.group.invite-hint': 'Присоединиться может любой, у кого есть эта ссылка.',
+            'chat.group.invite-hint': 'Присоединиться может любой, у кого есть ссылка.',
             'chat.group.invite-share': 'Поделиться ссылкой',
             'chat.group.join-approval': 'Подтверждать вступление по ссылке',
             'chat.group.join-approval-hint':
