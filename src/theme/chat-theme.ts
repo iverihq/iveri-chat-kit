@@ -14,7 +14,7 @@ export interface ChatTheme {
     /** The panels, the composer, a dialog. The quieter backgrounds are derived from it and `colorText`. */
     colorSurface: string;
     colorText: string;
-    /** Secondary text: times, hints, a preview line. The faintest level is derived from it. */
+    /** Secondary text: times, hints, a preview line. Small text is drawn in it, so give it 4.5:1 on the surface. */
     colorMuted: string;
     /** The background of the reader's own messages. */
     colorBubbleOwn: string;

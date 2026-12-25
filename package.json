@@ -60,7 +60,7 @@
   },
   "prettier": "@iveri/prettier-config",
   "dependencies": {
-    "@iveri/tokens": "^0.2.0",
+    "@iveri/tokens": "^0.2.2",
     "intl-messageformat": "^12.1.5",
     "socket.io-client": "^4.8.4"
   },

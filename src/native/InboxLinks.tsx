@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useChatText } from '../provider/index.js';
 
@@ -29,9 +29,12 @@ function LinkGlyph({ link, color }: Readonly<{ link: InboxLink; color: string }>
     return <ChatText style={[styles.star, { color }]}>★</ChatText>;
 }
 
+/** More than these would push the conversations down by another row. */
+const MOST_ON_A_ROW = 2;
+
 /**
- * What is kept beside the conversations, over their list: two to a line, since a Georgian or Russian name does not fit
- * a quarter of a phone and is never cut. An odd one out takes its whole line.
+ * What is kept beside the conversations, over their list. Two share a row; more stand in one line that slides sideways,
+ * each as wide as its name, since a Georgian or Russian name does not fit a quarter of a phone and is never cut.
  */
 export function InboxLinks({
     links,
@@ -40,29 +43,47 @@ export function InboxLinks({
     const t = useChatText();
     const c = useChatNative().theme.color;
 
+    const slides = links.length > MOST_ON_A_ROW;
+
+    const entries = links.map((link) => (
+        <Pressable
+            key={link}
+            accessibilityRole="button"
+            onPress={() => {
+                onOpen(link);
+            }}
+            style={({ pressed }) => [
+                styles.link,
+                !slides && styles.shared,
+                { backgroundColor: pressed ? c.sunken : c.raised },
+            ]}
+        >
+            <View
+                aria-hidden
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={styles.glyph}
+            >
+                <LinkGlyph link={link} color={c.accent} />
+            </View>
+            <ChatText style={[styles.label, !slides && styles.sharedLabel, { color: c.ink }]}>
+                {t(LINK_KEYS[link])}
+            </ChatText>
+        </Pressable>
+    ));
+
+    if (!slides) return <View style={[styles.links, styles.line]}>{entries}</View>;
+
     return (
-        <View style={styles.links}>
-            {links.map((link) => (
-                <Pressable
-                    key={link}
-                    accessibilityRole="button"
-                    onPress={() => {
-                        onOpen(link);
-                    }}
-                    style={({ pressed }) => [styles.link, { backgroundColor: pressed ? c.sunken : c.raised }]}
-                >
-                    <View
-                        aria-hidden
-                        accessibilityElementsHidden
-                        importantForAccessibility="no-hide-descendants"
-                        style={styles.glyph}
-                    >
-                        <LinkGlyph link={link} color={c.accent} />
-                    </View>
-                    <ChatText style={[styles.label, { color: c.ink }]}>{t(LINK_KEYS[link])}</ChatText>
-                </Pressable>
-            ))}
-        </View>
+        <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={styles.line}
+            contentContainerStyle={styles.links}
+        >
+            {entries}
+        </ScrollView>
     );
 }
 
@@ -92,10 +113,12 @@ export function InboxOwnListHeader({
 }
 
 const styles = StyleSheet.create({
-    links: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 12, marginTop: 8 },
+    // It never grows, or the list of conversations under it would share the screen with it.
+    line: { flexGrow: 0, flexShrink: 0, marginTop: 8 },
+    links: { flexDirection: 'row', gap: 8, paddingHorizontal: 12 },
+    shared: { flex: 1 },
+    sharedLabel: { flex: 1 },
     link: {
-        flexBasis: '45%',
-        flexGrow: 1,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
@@ -107,7 +130,7 @@ const styles = StyleSheet.create({
     glyph: { width: 22, alignItems: 'center' },
     star: { fontSize: 18, lineHeight: 22 },
     at: { fontSize: 18, lineHeight: 22, fontWeight: '600' },
-    label: { flex: 1, fontSize: 14, lineHeight: 18, fontWeight: '500' },
+    label: { fontSize: 14, lineHeight: 18, fontWeight: '500' },
     header: {
         flexDirection: 'row',
         alignItems: 'center',

@@ -167,8 +167,8 @@ importers:
   .:
     dependencies:
       '@iveri/tokens':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.2.2
+        version: 0.2.2
       intl-messageformat:
         specifier: ^12.1.5
         version: 12.1.5
@@ -485,8 +485,8 @@ packages:
       react-router:
         optional: true
 
-  '@iveri/tokens@0.2.0':
-    resolution: {integrity: sha512-NzW0LqzEDrRYXBWHq5SuMcJDZUpF9sC0rWvxmlhGbxiOxFUa3wn+c+44/Z7RvmDWvcyy+o4LeXHlDv2EOqpZ3Q==}
+  '@iveri/tokens@0.2.2':
+    resolution: {integrity: sha512-dUx16GK6JWcOuhX8R1As7QG0qmeyxYWAFdHEyTW+Fzvs1AinjQT5PO3brfuujkxNxU5xldD6nWznJFhF229OUw==}
     engines: {node: '>=26'}
 
   '@iveri/tsconfig@0.2.1':
@@ -3285,7 +3285,7 @@ snapshots:
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
 
-  '@iveri/tokens@0.2.0': {}
+  '@iveri/tokens@0.2.2': {}
 
   '@iveri/tsconfig@0.2.1(typescript@6.0.3)':
     dependencies:

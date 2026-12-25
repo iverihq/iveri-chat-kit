@@ -573,8 +573,9 @@ default, for the reason events are, and a list already in a thread is always dra
 - **It is hidden until asked for**, so the members stay near the top, and it follows the link: a new link is a new code.
 - **The phone's words say Baasi must be on the other phone** (`invite-code-hint-app`), because its link opens the app; the
   website's do not.
-- **The phone inbox's links stand two to a line** (`InboxLinks`), each with its glyph: a quarter of a phone does not hold a
-  Georgian or Russian name, and a name is never cut. A list opened from them carries its own name beside Back.
+- **The phone inbox's links share a row when there are two, and stand in one line that slides sideways when there are more**
+  (`InboxLinks`, 2026-12-25): five of them took three rows from the conversations. Each has its glyph and its whole name,
+  never cut. A list opened from them carries its own name beside Back.
 
 ## Messages that wait for a connection, and an app's own first day (2026-12-24)
 
@@ -627,3 +628,7 @@ default, for the reason stars are.
 - **`useUnseenMentions` counts from the messages held** and asks the server only when what I had not read reaches further
   back. Where both know a message, what is held decides: it may have been edited or deleted since.
 - **A phone has the way down to the newest message too** (`ThreadJumps`), which only the web had.
+- **A row of the phone's inbox has the web's `@`** when the conversation names me unread, in the accent even when muted, and
+  a screen reader hears it.
+- **Pale text is readable** (2026-12-25): `@iveri/tokens` 0.2.2 has a darker `faint`, and a brand's `faint` is its `colorMuted`
+  as it is. Mixed at 72 % it came to 3:1, and message times are the smallest text in a thread.

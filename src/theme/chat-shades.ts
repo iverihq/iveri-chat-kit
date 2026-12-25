@@ -81,9 +81,9 @@ export function chatShades(
     }
     if (isSet(theme.colorMuted)) {
         shades.muted = theme.colorMuted;
-        shades.faint = same(theme.colorMuted, defaultChatTheme.colorMuted)
-            ? color.faint
-            : mix(theme.colorMuted, 72, surface);
+        // The times beside messages are the smallest text there is. A paler mix of a brand's muted colour, which is
+        // seldom above 5:1 itself, could not be read.
+        shades.faint = same(theme.colorMuted, defaultChatTheme.colorMuted) ? color.faint : theme.colorMuted;
     }
     if (isSet(theme.colorBubbleOwn)) {
         shades.bubbleOwn = theme.colorBubbleOwn;
