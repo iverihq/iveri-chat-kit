@@ -31,7 +31,6 @@ import {
     useConversationSettings,
     usePeopleSearch,
     useRemoveChatMember,
-    useResetGroupInvite,
     useUpdateChatMemberRole,
     useUpdateGroupChat,
     type ChatMuteDuration,
@@ -51,6 +50,7 @@ import { ChatText } from './ChatText.js';
 import { ChecklistList } from './ChecklistList.js';
 import { EventList } from './EventList.js';
 import { ConversationFoldersSheet, FolderSheetModal } from './FolderSheets.js';
+import { InviteLinks } from './InviteLinks.js';
 import { JoinRequestList } from './JoinRequests.js';
 import { NameContactModal } from './NameContactModal.js';
 import { useChatNative } from './native-context.js';
@@ -111,7 +111,7 @@ export function ChatConversationDetailsScreen({
         locale,
         timeZone,
     } = useChatContext();
-    const { theme, capabilities } = useChatNative();
+    const { theme } = useChatNative();
     const c = theme.color;
     const now = useNow();
     const conversation = useConversation(conversationId);
@@ -120,15 +120,12 @@ export function ChatConversationDetailsScreen({
     const updateRole = useUpdateChatMemberRole();
     const removeMember = useRemoveChatMember();
     const addMembers = useAddChatMembers();
-    const resetInvite = useResetGroupInvite();
     const [renaming, setRenaming] = useState<Nullable<string>>(null);
     const [describing, setDescribing] = useState<Nullable<string>>(null);
     const [member, setMember] = useState<Nullable<ChatParticipant>>(null);
     const [isAdding, setIsAdding] = useState(false);
     const [query, setQuery] = useState('');
     const [problem, setProblem] = useState<Nullable<string>>(null);
-    const [copied, setCopied] = useState(false);
-    const [isCodeShown, setIsCodeShown] = useState(false);
     const [isShowingMedia, setIsShowingMedia] = useState(false);
     const [isNaming, setIsNaming] = useState(false);
     const [isFiling, setIsFiling] = useState(false);
@@ -167,7 +164,6 @@ export function ChatConversationDetailsScreen({
     const isOwner = data.myRole === ChatParticipantRole.OWNER;
     const members = data.participants.filter(isPresent);
     const memberIds = new Set(members.map((participant) => participant.userId));
-    const inviteLink = data.inviteCode === null ? null : (inviteLinkFor?.(data.inviteCode) ?? data.inviteCode);
     const other = data.kind === ChatConversationKind.DIRECT ? data.other : null;
     const otherStatus = allowStatusLine ? activeStatusLine(other?.statusLine, now) : null;
     const otherStatusUntil =
@@ -450,58 +446,15 @@ export function ChatConversationDetailsScreen({
                     )}
 
                 {manages &&
-                    inviteLink !== null &&
                     section(
-                        t('chat.group.invite'),
-                        <>
-                            <ChatText style={[styles.padded, { color: c.muted, fontSize: 13 }]}>
-                                {t(
-                                    allowJoinApproval && data.joinApproval === true
-                                        ? 'chat.group.join-approval-hint'
-                                        : 'chat.group.invite-hint',
-                                )}
-                            </ChatText>
-                            <ChatText selectable style={[styles.padded, styles.code, { color: c.inkSoft }]}>
-                                {inviteLink}
-                            </ChatText>
-                            {isCodeShown && renderInviteCode !== undefined && (
-                                <View style={styles.inviteCode}>
-                                    <View style={[styles.inviteCodeFrame, { borderColor: c.line }]}>
-                                        {renderInviteCode(inviteLink, t('chat.group.invite-code'))}
-                                    </View>
-                                    <ChatText style={[styles.inviteCodeHint, { color: c.inkSoft }]}>
-                                        {t('chat.group.invite-code-hint-app')}
-                                    </ChatText>
-                                </View>
-                            )}
-                            {renderInviteCode !== undefined &&
-                                row(
-                                    t(isCodeShown ? 'chat.group.invite-code-hide' : 'chat.group.invite-code-show'),
-                                    () => {
-                                        setIsCodeShown((shown) => !shown);
-                                    },
-                                )}
-                            {share !== undefined && row(t('chat.group.invite-share'), () => share(inviteLink))}
-                            {capabilities.copyText !== undefined &&
-                                row(t(copied ? 'chat.group.invite-copied' : 'chat.group.invite-copy'), () => {
-                                    capabilities.copyText?.(inviteLink);
-                                    setCopied(true);
-                                })}
-                            {row(
-                                t('chat.group.invite-reset'),
-                                () => {
-                                    confirm(
-                                        t('chat.group.invite-reset'),
-                                        t('chat.group.invite-reset-body'),
-                                        t('chat.group.invite-reset'),
-                                        () => {
-                                            attempt(resetInvite.mutateAsync(conversationId));
-                                        },
-                                    );
-                                },
-                                'danger',
-                            )}
-                        </>,
+                        t('chat.invite-link.title'),
+                        <InviteLinks
+                            conversationId={conversationId}
+                            linkFor={inviteLinkFor}
+                            renderCode={renderInviteCode}
+                            share={share}
+                            needsApproval={allowJoinApproval && data.joinApproval === true}
+                        />,
                     )}
 
                 {(isGroup || data.isGroup) &&
@@ -820,19 +773,6 @@ const styles = StyleSheet.create({
     sectionTitle: { fontSize: 13, fontWeight: '600', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4 },
     padded: { paddingHorizontal: 16, paddingVertical: 10 },
     switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-    code: { fontFamily: 'Courier', fontSize: 13 },
-    inviteCode: { alignItems: 'center', paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12, gap: 10 },
-    // White in every theme: another phone's camera has to read it.
-    inviteCodeFrame: {
-        width: '100%',
-        maxWidth: 248,
-        aspectRatio: 1,
-        borderWidth: 1,
-        borderRadius: 10,
-        overflow: 'hidden',
-        backgroundColor: '#FFFFFF',
-    },
-    inviteCodeHint: { fontSize: 14, lineHeight: 20, textAlign: 'center' },
     row: { paddingHorizontal: 16, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth },
     member: {
         flexDirection: 'row',

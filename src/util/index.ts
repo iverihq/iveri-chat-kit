@@ -10,6 +10,7 @@ export * from './event.js';
 export * from './excerpt.js';
 export * from './folders.js';
 export * from './format-number.js';
+export * from './invite-link.js';
 export * from './label-fit.js';
 export * from './linkify.js';
 export * from './mention.js';

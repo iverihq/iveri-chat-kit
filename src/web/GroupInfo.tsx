@@ -19,7 +19,6 @@ import {
     useConversation,
     useConversationSettings,
     useRemoveChatMember,
-    useResetGroupInvite,
     useUpdateChatMemberRole,
     useUpdateGroupChat,
 } from '../query/index.js';
@@ -40,18 +39,8 @@ import { ChatMenu, type ChatMenuItem } from './ChatMenu.js';
 import { ChecklistList } from './ChecklistList.js';
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { EventList } from './EventList.js';
-import {
-    BlockIcon,
-    CloseIcon,
-    CopyIcon,
-    EditIcon,
-    FlagIcon,
-    ForwardIcon,
-    LeaveIcon,
-    LinkIcon,
-    PersonAddIcon,
-    PhotoIcon,
-} from './icons.js';
+import { BlockIcon, CloseIcon, EditIcon, FlagIcon, ForwardIcon, LeaveIcon, PersonAddIcon, PhotoIcon } from './icons.js';
+import { InviteLinks } from './InviteLinks.js';
 import { JoinRequestList } from './JoinRequests.js';
 import { NameContactDialog } from './NameContactDialog.js';
 import { PersonPicker } from './PersonPicker.js';
@@ -87,7 +76,6 @@ const ROLE_KEY = {
 
 type Dialog =
     | { type: 'leave' }
-    | { type: 'reset-invite' }
     | { type: 'add' }
     | { type: 'name' }
     | { type: 'block'; userId: UUID; name: string }
@@ -135,12 +123,9 @@ export function GroupInfo({
     const updateGroup = useUpdateGroupChat();
     const updateRole = useUpdateChatMemberRole();
     const removeMember = useRemoveChatMember();
-    const resetInvite = useResetGroupInvite();
     const [dialog, setDialog] = useState<Dialog | null>(null);
     const [renaming, setRenaming] = useState<string | null>(null);
     const [describing, setDescribing] = useState<string | null>(null);
-    const [copied, setCopied] = useState(false);
-    const [isCodeShown, setIsCodeShown] = useState(false);
     const [problem, setProblem] = useState<string | null>(null);
     const [isShowingMedia, setIsShowingMedia] = useState(false);
 
@@ -178,7 +163,6 @@ export function GroupInfo({
     const isContact = other !== null && (contacts.data ?? []).some((contact) => contact.person.userId === other.userId);
     const isBlocked = other !== null && (blocks.data ?? []).some((block) => block.person.userId === other.userId);
     const otherStatus = allowStatusLine ? activeStatusLine(other?.statusLine, now) : null;
-    const inviteLink = data.inviteCode === null ? null : (inviteLinkFor?.(data.inviteCode) ?? data.inviteCode);
 
     const attempt = (work: Promise<unknown>): void => {
         setProblem(null);
@@ -549,71 +533,13 @@ export function GroupInfo({
                     </div>
                 )}
 
-                {manages && inviteLink !== null && (
-                    <section className="flex flex-col gap-2 rounded-chat-card border border-chat-line bg-chat-canvas p-3">
-                        <h3 className="flex items-center gap-2 text-label font-semibold text-chat-ink">
-                            <LinkIcon className="h-4.5 w-4.5 text-chat-muted" />
-                            {t('chat.group.invite')}
-                        </h3>
-                        <p className="text-caption text-chat-muted">
-                            {t(
-                                allowJoinApproval && data.joinApproval === true
-                                    ? 'chat.group.join-approval-hint'
-                                    : 'chat.group.invite-hint',
-                            )}
-                        </p>
-                        <code className="truncate rounded-chat-control bg-chat-surface px-2.5 py-1.5 font-mono text-small text-chat-ink-soft">
-                            {inviteLink}
-                        </code>
-                        {isCodeShown && renderInviteCode !== undefined && (
-                            <div className="flex flex-col items-center gap-2 py-1">
-                                <div className="aspect-square w-full max-w-56 overflow-hidden rounded-chat-control border border-chat-line bg-white">
-                                    {renderInviteCode(inviteLink, t('chat.group.invite-code'))}
-                                </div>
-                                <p className="text-center text-small text-chat-ink-soft">
-                                    {t('chat.group.invite-code-hint')}
-                                </p>
-                            </div>
-                        )}
-                        <div className="flex flex-wrap gap-2">
-                            {renderInviteCode !== undefined && (
-                                <button
-                                    type="button"
-                                    aria-expanded={isCodeShown}
-                                    className={cn(QUIET_BUTTON, 'min-h-9')}
-                                    onClick={() => {
-                                        setIsCodeShown((shown) => !shown);
-                                    }}
-                                >
-                                    {t(isCodeShown ? 'chat.group.invite-code-hide' : 'chat.group.invite-code-show')}
-                                </button>
-                            )}
-                            <button
-                                type="button"
-                                className={cn(QUIET_BUTTON, 'min-h-9')}
-                                onClick={() => {
-                                    void navigator.clipboard
-                                        .writeText(inviteLink)
-                                        .then(() => {
-                                            setCopied(true);
-                                        })
-                                        .catch(() => undefined);
-                                }}
-                            >
-                                <CopyIcon className="h-4 w-4" />
-                                {copied ? t('chat.group.invite-copied') : t('chat.group.invite-copy')}
-                            </button>
-                            <button
-                                type="button"
-                                className={cn(QUIET_BUTTON, 'min-h-9')}
-                                onClick={() => {
-                                    setDialog({ type: 'reset-invite' });
-                                }}
-                            >
-                                {t('chat.group.invite-reset')}
-                            </button>
-                        </div>
-                    </section>
+                {manages && (
+                    <InviteLinks
+                        conversationId={conversationId}
+                        linkFor={inviteLinkFor}
+                        renderCode={renderInviteCode}
+                        needsApproval={allowJoinApproval && data.joinApproval === true}
+                    />
                 )}
 
                 {!isDirect && (
@@ -715,21 +641,6 @@ export function GroupInfo({
                     onConfirm={async () => {
                         await settings.leave();
                         onGone?.();
-                    }}
-                    onClose={() => {
-                        setDialog(null);
-                    }}
-                />
-            )}
-            {dialog?.type === 'reset-invite' && (
-                <ConfirmDialog
-                    title={t('chat.group.invite-reset')}
-                    body={t('chat.group.invite-reset-body')}
-                    confirmLabel={t('chat.group.invite-reset')}
-                    tone="default"
-                    onConfirm={async () => {
-                        setCopied(false);
-                        await resetInvite.mutateAsync(conversationId);
                     }}
                     onClose={() => {
                         setDialog(null);

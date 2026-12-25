@@ -290,6 +290,11 @@ export function createChatClient(options: ChatClientOptions): ChatClient {
             request({ method: 'DELETE', path: `/conversations/${encode(id)}/members/${encode(userId)}` }),
         leave: (id) => request({ method: 'POST', path: `/conversations/${encode(id)}/leave` }),
         resetGroupInvite: (id) => request({ method: 'POST', path: `/conversations/${encode(id)}/invite-code/reset` }),
+        listInviteLinks: (id, opts) => get(`/conversations/${encode(id)}/invite-links`, {}, opts),
+        createInviteLink: (id, body) =>
+            request({ method: 'POST', path: `/conversations/${encode(id)}/invite-links`, body }),
+        closeInviteLink: (id, linkId) =>
+            request({ method: 'DELETE', path: `/conversations/${encode(id)}/invite-links/${encode(linkId)}` }),
         listJoinRequests: (id, opts) => get(`/conversations/${encode(id)}/join-requests`, {}, opts),
         approveJoinRequest: (id, userId) =>
             request({ method: 'POST', path: `/conversations/${encode(id)}/join-requests/${encode(userId)}/approve` }),
