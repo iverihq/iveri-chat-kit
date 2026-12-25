@@ -15,6 +15,7 @@ export * from './use-folders.js';
 export * from './use-group.js';
 export * from './use-inbox.js';
 export * from './use-inbox-search.js';
+export * from './use-invite-links.js';
 export * from './use-join-requests.js';
 export * from './use-mark-read.js';
 export * from './use-mentions.js';

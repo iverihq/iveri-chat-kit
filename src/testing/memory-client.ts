@@ -36,6 +36,7 @@ import {
     conversation,
     eventMessage,
     GIORGI,
+    inviteLink,
     ME,
     message,
     NINO,
@@ -565,6 +566,10 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
                       },
                   ],
         );
+    let inviteLinks = [
+        inviteLink({ joinedCount: 3 }),
+        inviteLink({ code: 'p2Xm9ap2Xm9ap2Xm', name: copy.event[0], maxUses: 10, joinedCount: 4, waitingCount: 1 }),
+    ];
     const changeMessage = (id: UUID, change: (message: ChatMessage) => Partial<ChatMessage>): Promise<ChatMessage> => {
         for (const [conversationId, messages] of store) {
             const found = messages.find((entry) => entry.id === id);
@@ -711,6 +716,27 @@ export function createMemoryClient(copy: GalleryCopy, now: Date): ChatClient {
             all.push(sent);
 
             return ok(sent);
+        },
+        listInviteLinks: () => ok(inviteLinks),
+        createInviteLink: (_id, body) => {
+            const made = inviteLink({
+                code: `new-${String(inviteLinks.length + 1).padStart(12, '0')}`,
+                name: body.name === '' ? null : (body.name ?? null),
+                maxUses: body.maxUses ?? null,
+                createdAt: new Date().toISOString(),
+                expiresAt:
+                    typeof body.expiresInHours === 'number'
+                        ? new Date(Date.now() + body.expiresInHours * 3_600_000).toISOString()
+                        : null,
+            });
+            inviteLinks = [...inviteLinks, made];
+
+            return ok(made);
+        },
+        closeInviteLink: (_id, linkId) => {
+            inviteLinks = inviteLinks.filter((link) => link.id !== linkId);
+
+            return ok(undefined);
         },
         listMessages: (id, params) => {
             const all = store.get(id) ?? [];

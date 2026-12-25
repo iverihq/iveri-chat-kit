@@ -283,12 +283,20 @@ Both are off until the app turns them on, on `ChatProvider`:
 - An app behind a BFF turns them on only once the BFF relays `PUT`/`DELETE /messages/:id/star`, `GET /me/starred`
   and `GET /messages/:id/reactions`. Needs `@iveri/contracts` 0.183.0.
 
-## A group's invitation as a QR code
+## A group's invitation links
 
-`GroupInfo` and `ChatConversationDetailsScreen` show whoever manages a group its invitation link. Give them
-**`renderInviteCode(link, label)`** and they offer the link as a code too, for somebody in the same room. The kit has no
-code maker of its own: draw the code with yours, filling the square it is given, black on white, with `label` as its
-accessible name.
+`GroupInfo` and `ChatConversationDetailsScreen` show whoever manages a group **every link it is joined by**, each with its
+name, how many joined by it, its end and the places left, and let them make another or close one without touching the
+rest. Nothing turns it on: it takes the place of the single link. **Needs `@iveri/contracts` 0.303.0 and a `chat-api`
+that has `/conversations/:id/invite-links`**, and a BFF in front of it has to relay the `GET`, `POST` and `DELETE`.
+
+- `inviteLinkFor(code)` turns a code into the address your app opens.
+- **`renderInviteCode(link, label)`** offers each link as a QR code too, for somebody in the same room. The kit has no
+  code maker of its own: draw the code with yours, filling the square it is given, black on white, with `label` as its
+  accessible name.
+- A screen of your own reads `useInviteLinks`, `useCreateInviteLink` and `useCloseInviteLink`, with `inviteLinkState`,
+  `inviteLinkLines` and `describeInviteLinkError` for the words. `conversation.inviteCode` and `useResetGroupInvite` stay
+  for an app that shows one link: they mean the oldest that still lets people in.
 
 ```tsx
 <GroupInfo … inviteLinkFor={linkFor} renderInviteCode={(link, label) => <QrCode value={link} label={label} />} />

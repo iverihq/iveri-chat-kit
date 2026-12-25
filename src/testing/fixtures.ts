@@ -12,6 +12,7 @@ import type {
     ChatChecklistItem,
     ChatConversation,
     ChatEvent,
+    ChatInviteLink,
     ChatMentionedMessage,
     ChatMessage,
     ChatParticipant,
@@ -321,6 +322,21 @@ export function reminder(overrides: Partial<ChatReminder> = {}): ChatReminder {
         sentAt: about.sentAt,
         remindAt: new Date(Date.now() + 3_600_000).toISOString(),
         isDue: false,
+        ...overrides,
+    };
+}
+
+export function inviteLink(overrides: Partial<ChatInviteLink> = {}): ChatInviteLink {
+    return {
+        id: uuid(),
+        code: 'k7Qe2xk7Qe2xk7Qe',
+        name: null,
+        createdAt: '2026-12-01T10:00:00.000Z',
+        expiresAt: null,
+        maxUses: null,
+        joinedCount: 0,
+        waitingCount: 0,
+        isUsable: true,
         ...overrides,
     };
 }

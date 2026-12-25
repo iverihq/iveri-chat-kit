@@ -24,6 +24,7 @@ import type {
     ChatInboxFolder,
     ChatInboxPage,
     ChatInvitationPreview,
+    ChatInviteLink,
     ChatJoinRequest,
     ChatMessage,
     ChatMessagePage,
@@ -46,6 +47,7 @@ import type {
     CreateChatProfileRequest,
     CreateChatReportRequest,
     DeleteChatMessagesRequest,
+    CreateChatInviteLinkRequest,
     CreateGroupChatRequest,
     EditChatMessageRequest,
     ForwardChatMessageRequest,
@@ -257,6 +259,11 @@ export interface ChatClient {
     removeMember(conversationId: UUID, userId: UUID): Promise<ChatConversation>;
     leave(conversationId: UUID): Promise<void>;
     resetGroupInvite(conversationId: UUID): Promise<ChatConversation>;
+    /** A group's invitation links, oldest first. Owners and admins. */
+    listInviteLinks(conversationId: UUID, options?: ChatRequestOptions): Promise<ChatInviteLink[]>;
+    createInviteLink(conversationId: UUID, body: CreateChatInviteLinkRequest): Promise<ChatInviteLink>;
+    /** Nobody comes in by it from now on. Closed already is not an error. */
+    closeInviteLink(conversationId: UUID, linkId: UUID): Promise<void>;
     /** Who waits to be let into a group, longest first. Owners and admins. */
     listJoinRequests(conversationId: UUID, options?: ChatRequestOptions): Promise<ChatJoinRequest[]>;
     approveJoinRequest(conversationId: UUID, userId: UUID): Promise<ChatConversation>;

@@ -28,6 +28,8 @@ export const chatQueryKeys = {
     folders: () => [ROOT, 'folders'] as const,
     conversations: () => [ROOT, 'conversation'] as const,
     conversation: (conversationId: UUID) => [ROOT, 'conversation', conversationId] as const,
+    /** Under the group's own key, so whatever has the group read again has its links read again too. */
+    inviteLinks: (conversationId: UUID) => [ROOT, 'conversation', conversationId, 'invite-links'] as const,
     conversationByContext: (context: ChatContextRef) =>
         [ROOT, 'conversation-by-context', context.product, context.type, context.id] as const,
     /** Every held window, for a change that reaches into all of them. */

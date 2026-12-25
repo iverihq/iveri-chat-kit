@@ -89,7 +89,10 @@ export function useRemoveChatMember(): UseMutationResult<ChatConversation, ChatA
     );
 }
 
-/** Replaces a group's invitation link; the old one stops working. Owner or admin. */
+/**
+ * Gives a group's first link that works a new code; the old one stops working. Owner or admin. The components make and
+ * close links one by one instead (`useCreateInviteLink`, `useCloseInviteLink`); this is for an app that shows only one.
+ */
 export function useResetGroupInvite(): UseMutationResult<ChatConversation, ChatApiError, UUID> {
     return useConversationMutation((client, conversationId: UUID) => client.resetGroupInvite(conversationId));
 }

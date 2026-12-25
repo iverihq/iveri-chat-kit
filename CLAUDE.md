@@ -570,9 +570,15 @@ default, for the reason events are, and a list already in a thread is always dra
 - **The kit draws no QR code.** `renderInviteCode(link, label)` on `GroupInfo` and `ChatConversationDetailsScreen` is the
   app's own drawing, since an app that shows codes already carries a maker, and one that does not would carry it for
   nothing. Without the prop no code is offered. The kit gives the white square, the words and Show or Hide.
-- **It is hidden until asked for**, so the members stay near the top, and it follows the link: a new link is a new code.
+- **It is hidden until asked for**, so the members stay near the top.
 - **The phone's words say Baasi must be on the other phone** (`invite-code-hint-app`), because its link opens the app; the
   website's do not.
+- **A group's links are a list, not one link with a switch** (`InviteLinks`, web and phone, 2026-12-25). It needs no option on
+  `ChatProvider`: it takes the place of the single link, so an app upgrades after its `chat-api` and BFF have the routes.
+  Their query sits under the conversation's key, so whatever has the group read again has its links read again too.
+- **A link that ended or is full can only be closed**, since copying or showing it would send somebody to a closed door. Its
+  end is judged by this device's clock as well, so it is said without asking the server again.
+- **The form offers a few ends and numbers** rather than a calendar and a field: both are optional, and the server takes any.
 - **The phone inbox's links stand on one line that never scrolls sideways** (`InboxLinks`, 2026-12-25, Roma's rule for menus):
   one or two with their whole names, three as tiles with short names, and from four on the first two and "More", whose
   sheet has the whole names. A reminder whose time has come marks its link, or "More" while it is behind it, and the
