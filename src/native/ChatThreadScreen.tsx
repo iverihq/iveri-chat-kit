@@ -262,12 +262,16 @@ export function ChatThreadScreen({
         rowsRef.current = rows;
         messagesRef.current = messages;
     });
-    useEffect(
-        () => (): void => {
+    // A jump waits for frames and pages, so it can come back after the screen is gone.
+    const isGone = useRef(false);
+    useEffect(() => {
+        isGone.current = false;
+
+        return (): void => {
+            isGone.current = true;
             if (highlightTimer.current !== null) clearTimeout(highlightTimer.current);
-        },
-        [],
-    );
+        };
+    }, []);
 
     /**
      * Brings a message on screen and tints it for a moment: a search match, a reply's quote, a pinned message.
@@ -278,6 +282,7 @@ export function ChatThreadScreen({
             // Two frames: one for the new page's render, one for the effect that hands its rows to this loop.
             await nextFrame();
             await nextFrame();
+            if (isGone.current) return;
             const index = rowsRef.current.findIndex(
                 (row) => row.type === 'message' && row.item.type === 'message' && row.item.message.seq === seq,
             );

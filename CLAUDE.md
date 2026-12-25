@@ -573,9 +573,10 @@ default, for the reason events are, and a list already in a thread is always dra
 - **It is hidden until asked for**, so the members stay near the top, and it follows the link: a new link is a new code.
 - **The phone's words say Baasi must be on the other phone** (`invite-code-hint-app`), because its link opens the app; the
   website's do not.
-- **The phone inbox's links share a row when there are two, and stand in one line that slides sideways when there are more**
-  (`InboxLinks`, 2026-12-25): five of them took three rows from the conversations. Each has its glyph and its whole name,
-  never cut. A list opened from them carries its own name beside Back.
+- **The phone inbox's links stand on one line that never scrolls sideways** (`InboxLinks`, 2026-12-25, Roma's rule for menus):
+  one or two with their whole names, three as tiles with short names, and from four on the first two and "More", whose
+  sheet has the whole names. A reminder whose time has come marks its link, or "More" while it is behind it, and the
+  button says so aloud. A list opened from them carries its whole name beside Back. "More" and the folders share one modal.
 
 ## Messages that wait for a connection, and an app's own first day (2026-12-24)
 
