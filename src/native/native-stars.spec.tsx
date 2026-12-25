@@ -1,7 +1,7 @@
 import type { UUID } from '@iveri/contracts';
 import { ChatConversationKind, ChatMessageKind } from '@iveri/contracts/chat';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 
 import { CONVERSATION, conversation, message, NINO } from '../testing/fixtures.js';
 import { createHarness } from '../testing/render.js';
@@ -132,5 +132,36 @@ describe('stars on a phone', () => {
 
         expect(await screen.findByText('Kept')).toBeInTheDocument();
         expect(screen.getByLabelText('chat.message.starred')).toBeInTheDocument();
+    });
+
+    it('forget a jump whose conversation was closed on the way', async () => {
+        const harness = createHarness({ allowStars: true });
+        harness.stub.on('GET', `/conversations/${CONVERSATION}`, () => ({ body: conversation() }));
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: { hasOlder: false, lastSeq: 1, messages: [message({ seq: 1, body: 'Kept' })] },
+        }));
+        const frames: FrameRequestCallback[] = [];
+        vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => frames.push(run));
+        const { unmount } = render(
+            <ChatNativeProvider>
+                <ChatThreadScreen conversationId={CONVERSATION} focusSeq={1} />
+            </ChatNativeProvider>,
+            { wrapper: harness.wrapper },
+        );
+        await screen.findByText('Kept');
+        await waitFor(() => {
+            expect(frames.length).toBeGreaterThan(0);
+        });
+        unmount();
+        const timers = vi.spyOn(globalThis, 'setTimeout');
+        for (let turn = 0; turn < 4; turn += 1) {
+            for (const run of frames.splice(0)) run(0);
+            await Promise.resolve();
+            await Promise.resolve();
+        }
+
+        expect(timers.mock.calls.filter(([, delay]) => delay === 1_800)).toEqual([]);
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
     });
 });

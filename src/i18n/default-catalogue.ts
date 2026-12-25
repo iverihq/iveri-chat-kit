@@ -5,7 +5,7 @@ import type { ChatCatalogue } from './catalogue.type.js';
 
 export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
     namespace: 'chat-kit',
-    version: 32,
+    version: 33,
     sourceLocale: 'en',
     messages: {
         en: {
@@ -1102,7 +1102,7 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
                 'აქ ინახება შეტყობინებები მათგან, ვინც კონტაქტებში არ არის, სანამ მოთხოვნა არ იქნება მიღებული.',
             'chat.inbox.error': 'საუბრების ჩატვირთვა ვერ მოხერხდა.',
             'chat.inbox.links.events': 'ღონისძიებები',
-            'chat.inbox.links.mentions': 'მოხსენიებები',
+            'chat.inbox.links.mentions': 'მოხსენიება',
             'chat.inbox.links.more': 'სხვა',
             'chat.inbox.links.more-label': 'სხვა: {count, plural, other {# განყოფილება}}',
             'chat.inbox.links.starred': 'მონიშნული',

@@ -85,7 +85,7 @@ export function InboxLinks({
             onPress={onPress}
             style={({ pressed }) => [
                 styles.link,
-                isTiled && styles.tile,
+                isTiled ? styles.tile : styles.full,
                 { backgroundColor: pressed ? c.sunken : c.raised },
             ]}
         >
@@ -222,8 +222,8 @@ export function InboxOwnListHeader({
 
 const styles = StyleSheet.create({
     links: { flexDirection: 'row', gap: 8, marginTop: 8, paddingHorizontal: 12 },
+    full: { flex: 1 },
     link: {
-        flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
@@ -232,7 +232,17 @@ const styles = StyleSheet.create({
         paddingVertical: 4,
         borderRadius: 10,
     },
-    tile: { flexDirection: 'column', justifyContent: 'center', gap: 2, paddingHorizontal: 2, paddingVertical: 6 },
+    // Each as wide as its word and a share of what is left, since "Mentions" is three times "More" in Georgian.
+    tile: {
+        flexGrow: 1,
+        flexShrink: 1,
+        flexBasis: 'auto',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        gap: 2,
+        paddingHorizontal: 6,
+        paddingVertical: 6,
+    },
     glyph: {
         minWidth: 22,
         minHeight: 22,
