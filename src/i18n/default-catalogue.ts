@@ -5,7 +5,7 @@ import type { ChatCatalogue } from './catalogue.type.js';
 
 export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
     namespace: 'chat-kit',
-    version: 31,
+    version: 32,
     sourceLocale: 'en',
     messages: {
         en: {
@@ -354,6 +354,11 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.inbox.empty.requests-hint':
                 'Messages from people you have not added wait here until you accept them.',
             'chat.inbox.error': 'Your conversations could not be loaded.',
+            'chat.inbox.links.events': 'Events',
+            'chat.inbox.links.mentions': 'Mentions',
+            'chat.inbox.links.more': 'More',
+            'chat.inbox.links.more-label': 'More: {count, plural, one {# list} other {# lists}}',
+            'chat.inbox.links.starred': 'Starred',
             'chat.inbox.marked-unread': 'Marked unread',
             'chat.inbox.mentioned': '{count, plural, one {You were mentioned} other {You were mentioned # times}}',
             'chat.inbox.muted': 'Muted',
@@ -1096,6 +1101,11 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.inbox.empty.requests-hint':
                 'აქ ინახება შეტყობინებები მათგან, ვინც კონტაქტებში არ არის, სანამ მოთხოვნა არ იქნება მიღებული.',
             'chat.inbox.error': 'საუბრების ჩატვირთვა ვერ მოხერხდა.',
+            'chat.inbox.links.events': 'ღონისძიებები',
+            'chat.inbox.links.mentions': 'მოხსენიებები',
+            'chat.inbox.links.more': 'სხვა',
+            'chat.inbox.links.more-label': 'სხვა: {count, plural, other {# განყოფილება}}',
+            'chat.inbox.links.starred': 'მონიშნული',
             'chat.inbox.marked-unread': 'მონიშნულია წაუკითხავად',
             'chat.inbox.mentioned': '{count, plural, one {მოხსენიება} other {მოხსენიება: #}}',
             'chat.inbox.muted': 'დადუმებული',
@@ -1840,6 +1850,12 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.inbox.empty.requests-hint':
                 'Сообщения от людей, которых нет в ваших контактах, ждут здесь, пока вы их не примете.',
             'chat.inbox.error': 'Не удалось загрузить разговоры.',
+            'chat.inbox.links.events': 'События',
+            'chat.inbox.links.mentions': 'Упоминания',
+            'chat.inbox.links.more': 'Ещё',
+            'chat.inbox.links.more-label':
+                'Ещё: {count, plural, one {# раздел} few {# раздела} many {# разделов} other {# раздела}}',
+            'chat.inbox.links.starred': 'Избранное',
             'chat.inbox.marked-unread': 'Отмечено как непрочитанное',
             'chat.inbox.mentioned':
                 '{count, plural, one {Вас упомянули # раз} few {Вас упомянули # раза} many {Вас упомянули # раз} other {Вас упомянули # раза}}',

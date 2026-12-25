@@ -16,7 +16,14 @@ import {
 } from 'react-native';
 
 import { useChatContext, useChatRealtime, useChatText, useNow } from '../provider/index.js';
-import { isMuted, useConversationSettings, useFolders, useInbox, useInboxSearch } from '../query/index.js';
+import {
+    isMuted,
+    useConversationSettings,
+    useFolders,
+    useInbox,
+    useInboxSearch,
+    useReminders,
+} from '../query/index.js';
 import {
     activeStatusLine,
     canChooseFolders,
@@ -26,12 +33,15 @@ import {
     initialsOf,
     isConversationUnread,
     isOnlyMarkedUnread,
+    isReminderDue,
     inboxDraftText,
     scheduledCounts,
     lastMessageExcerpt,
     STATUS_LINE_FALLBACK_EMOJI,
     statusLineText,
     type FolderEntry,
+    type InboxLink,
+    type InboxOwnList,
 } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
@@ -39,7 +49,7 @@ import { ConnectionBar } from './ConnectionBar.js';
 import { EventList } from './EventList.js';
 import { FolderBar } from './FolderBar.js';
 import { ConversationFoldersSheet, FoldersSheet, FolderSheetModal } from './FolderSheets.js';
-import { InboxLinks, InboxOwnListHeader, type InboxLink, type InboxOwnList } from './InboxLinks.js';
+import { InboxLinks, InboxOwnListHeader, MoreInboxLinksSheet, type InboxLinksWaiting } from './InboxLinks.js';
 import { InboxSearchField, InboxSearchResults } from './InboxSearch.js';
 import { MentionedListScreen } from './MentionedListScreen.js';
 import { NameWithLabel } from './NameWithLabel.js';
@@ -359,6 +369,18 @@ export function ChatInboxScreen({
         ...(hasReminders ? (['reminders'] as const) : []),
         ...(hasFolders ? (['folders'] as const) : []),
     ];
+    const reminders = useReminders({ enabled: hasReminders });
+    const dueCount = (reminders.data?.reminders ?? []).filter((entry) => isReminderDue(entry, now)).length;
+    const waiting: InboxLinksWaiting =
+        hasReminders && dueCount > 0
+            ? { reminders: { count: dueCount, label: t('chat.reminder.due', { count: dueCount }) } }
+            : {};
+    const [showsMoreLinks, setShowsMoreLinks] = useState(false);
+    const openLink = (link: InboxLink): void => {
+        setShowsMoreLinks(false);
+        if (link === 'folders') setArranging('all');
+        else setWantedList(link);
+    };
     const [wantedFolderId, setWantedFolderId] = useState<UUID | null>(null);
     const [arranging, setArranging] = useState<'all' | 'choose' | null>(null);
     const [moreFolders, setMoreFolders] = useState<FolderEntry[] | null>(null);
@@ -400,6 +422,7 @@ export function ChatInboxScreen({
         setActionsFor(null);
     };
     const closeArranging = (): void => {
+        setShowsMoreLinks(false);
         setArranging(null);
     };
     const closeMore = (): void => {
@@ -421,9 +444,10 @@ export function ChatInboxScreen({
             {ownList === null && !isSearching && links.length > 0 && (
                 <InboxLinks
                     links={links}
-                    onOpen={(link) => {
-                        if (link === 'folders') setArranging('all');
-                        else setWantedList(link);
+                    waiting={waiting}
+                    onOpen={openLink}
+                    onMore={() => {
+                        setShowsMoreLinks(true);
                     }}
                 />
             )}
@@ -587,16 +611,21 @@ export function ChatInboxScreen({
                     )}
                 </KeyboardAvoidingView>
             </Modal>
-            {arranging !== null && (
+            {/* One modal for both, since "More" leads to the folders: iOS opens none while another is still closing. */}
+            {(showsMoreLinks || arranging !== null) && (
                 <FolderSheetModal onClose={closeArranging}>
-                    <FoldersSheet
-                        chooseFor={arranging === 'choose' ? openFolder : undefined}
-                        onMade={(made) => {
-                            setFolder('inbox');
-                            setWantedFolderId(made.id);
-                        }}
-                        onClose={closeArranging}
-                    />
+                    {arranging === null ? (
+                        <MoreInboxLinksSheet links={links} waiting={waiting} onOpen={openLink} />
+                    ) : (
+                        <FoldersSheet
+                            chooseFor={arranging === 'choose' ? openFolder : undefined}
+                            onMade={(made) => {
+                                setFolder('inbox');
+                                setWantedFolderId(made.id);
+                            }}
+                            onClose={closeArranging}
+                        />
+                    )}
                 </FolderSheetModal>
             )}
             {moreFolders !== null && (

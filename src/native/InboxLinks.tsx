@@ -1,16 +1,13 @@
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { useChatText } from '../provider/index.js';
+import { useChatContext, useChatText } from '../provider/index.js';
+import { formatUnreadBadge, splitInboxLinks, type InboxLink, type InboxOwnList } from '../util/index.js';
 
 import { CalendarGlyph } from './CalendarGlyph.js';
 import { ChatText } from './ChatText.js';
 import { ClockGlyph } from './ClockGlyph.js';
 import { FolderGlyph } from './FolderGlyph.js';
 import { useChatNative } from './native-context.js';
-
-/** A list of my own that stands in place of the inbox. */
-export type InboxOwnList = 'starred' | 'mentions' | 'events' | 'reminders';
-export type InboxLink = InboxOwnList | 'folders';
 
 const LINK_KEYS = {
     starred: 'chat.starred.title',
@@ -19,6 +16,18 @@ const LINK_KEYS = {
     reminders: 'chat.reminder.mine-title',
     folders: 'chat.folders.title',
 } as const;
+
+/** The same in a word or two, for a third of a narrow phone. */
+const SHORT_KEYS = {
+    starred: 'chat.inbox.links.starred',
+    mentions: 'chat.inbox.links.mentions',
+    events: 'chat.inbox.links.events',
+    reminders: 'chat.reminder.mine-title',
+    folders: 'chat.folders.title',
+} as const;
+
+/** What waits for me behind a link: how many, and the same in words for a screen reader. */
+export type InboxLinksWaiting = Partial<Record<InboxLink, { count: number; label: string }>>;
 
 function LinkGlyph({ link, color }: Readonly<{ link: InboxLink; color: string }>): React.JSX.Element {
     if (link === 'events') return <CalendarGlyph color={color} />;
@@ -29,32 +38,54 @@ function LinkGlyph({ link, color }: Readonly<{ link: InboxLink; color: string }>
     return <ChatText style={[styles.star, { color }]}>★</ChatText>;
 }
 
-/** More than these would push the conversations down by another row. */
-const MOST_ON_A_ROW = 2;
+/** Side by side with their whole names. */
+const MOST_IN_FULL = 2;
+function WaitingMark({ count }: Readonly<{ count: number }>): React.JSX.Element {
+    const { locale } = useChatContext();
+    const c = useChatNative().theme.color;
+
+    return (
+        <View style={[styles.mark, { backgroundColor: c.accent }]}>
+            <ChatText style={[styles.markText, { color: c.accentInk }]}>{formatUnreadBadge(count, locale)}</ChatText>
+        </View>
+    );
+}
 
 /**
- * What is kept beside the conversations, over their list. Two share a row; more stand in one line that slides sideways,
- * each as wide as its name, since a Georgian or Russian name does not fit a quarter of a phone and is never cut.
+ * What is kept beside the conversations, over their list, always on one line that never scrolls sideways. One or two
+ * stand with their whole names; three are tiles with short ones; from four on the third tile is "More", which opens
+ * `MoreInboxLinksSheet`.
  */
 export function InboxLinks({
     links,
+    waiting = {},
     onOpen,
-}: Readonly<{ links: readonly InboxLink[]; onOpen: (link: InboxLink) => void }>): React.JSX.Element {
+    onMore,
+}: Readonly<{
+    links: readonly InboxLink[];
+    waiting?: InboxLinksWaiting;
+    onOpen: (link: InboxLink) => void;
+    onMore: () => void;
+}>): React.JSX.Element {
     const t = useChatText();
     const c = useChatNative().theme.color;
+    const isTiled = links.length > MOST_IN_FULL;
+    const { shown, hidden } = splitInboxLinks(links);
+    const behind = hidden.flatMap((link) => waiting[link] ?? []);
 
-    const slides = links.length > MOST_ON_A_ROW;
-
-    const entries = links.map((link) => (
+    const entry = (
+        key: string,
+        face: { name: string; glyph: React.ReactNode; count: number; label?: string },
+        onPress: () => void,
+    ): React.JSX.Element => (
         <Pressable
-            key={link}
+            key={key}
             accessibilityRole="button"
-            onPress={() => {
-                onOpen(link);
-            }}
+            accessibilityLabel={face.label}
+            onPress={onPress}
             style={({ pressed }) => [
                 styles.link,
-                !slides && styles.shared,
+                isTiled && styles.tile,
                 { backgroundColor: pressed ? c.sunken : c.raised },
             ]}
         >
@@ -64,26 +95,103 @@ export function InboxLinks({
                 importantForAccessibility="no-hide-descendants"
                 style={styles.glyph}
             >
-                <LinkGlyph link={link} color={c.accent} />
+                {face.glyph}
+                {face.count > 0 && <WaitingMark count={face.count} />}
             </View>
-            <ChatText style={[styles.label, !slides && styles.sharedLabel, { color: c.ink }]}>
-                {t(LINK_KEYS[link])}
+            <ChatText style={[styles.label, isTiled ? styles.tileLabel : styles.sharedLabel, { color: c.ink }]}>
+                {face.name}
             </ChatText>
         </Pressable>
-    ));
-
-    if (!slides) return <View style={[styles.links, styles.line]}>{entries}</View>;
+    );
 
     return (
-        <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            style={styles.line}
-            contentContainerStyle={styles.links}
+        <View style={styles.links}>
+            {shown.map((link) => {
+                const name = t((isTiled ? SHORT_KEYS : LINK_KEYS)[link]);
+                const mark = waiting[link];
+
+                return entry(
+                    link,
+                    {
+                        name,
+                        glyph: <LinkGlyph link={link} color={c.accent} />,
+                        count: mark?.count ?? 0,
+                        label: mark && `${name}. ${mark.label}`,
+                    },
+                    () => {
+                        onOpen(link);
+                    },
+                );
+            })}
+            {hidden.length > 0 &&
+                entry(
+                    'more',
+                    {
+                        name: t('chat.inbox.links.more'),
+                        glyph: <ChatText style={[styles.dots, { color: c.accent }]}>•••</ChatText>,
+                        count: behind.reduce((sum, mark) => sum + mark.count, 0),
+                        label: [
+                            t('chat.inbox.links.more-label', { count: hidden.length }),
+                            ...behind.map((mark) => mark.label),
+                        ].join('. '),
+                    },
+                    onMore,
+                )}
+        </View>
+    );
+}
+
+/** The links that did not fit, each with its whole name. */
+export function MoreInboxLinksSheet({
+    links,
+    waiting = {},
+    onOpen,
+}: Readonly<{
+    links: readonly InboxLink[];
+    waiting?: InboxLinksWaiting;
+    onOpen: (link: InboxLink) => void;
+}>): React.JSX.Element {
+    const t = useChatText();
+    const { theme } = useChatNative();
+    const c = theme.color;
+
+    return (
+        <View
+            style={[
+                styles.sheet,
+                {
+                    backgroundColor: c.surface,
+                    borderTopLeftRadius: theme.radius.panel,
+                    borderTopRightRadius: theme.radius.panel,
+                },
+            ]}
         >
-            {entries}
-        </ScrollView>
+            <ChatText accessibilityRole="header" style={[styles.sheetTitle, { color: c.ink }]}>
+                {t('chat.inbox.links.more')}
+            </ChatText>
+            {splitInboxLinks(links).hidden.map((link) => {
+                const mark = waiting[link];
+                const name = t(LINK_KEYS[link]);
+
+                return (
+                    <Pressable
+                        key={link}
+                        accessibilityRole="button"
+                        accessibilityLabel={mark && `${name}. ${mark.label}`}
+                        onPress={() => {
+                            onOpen(link);
+                        }}
+                        style={({ pressed }) => [styles.sheetItem, pressed && { backgroundColor: c.raised }]}
+                    >
+                        <View style={styles.glyph}>
+                            <LinkGlyph link={link} color={c.accent} />
+                        </View>
+                        <ChatText style={[styles.sheetName, { color: c.ink }]}>{name}</ChatText>
+                        {mark !== undefined && <WaitingMark count={mark.count} />}
+                    </Pressable>
+                );
+            })}
+        </View>
     );
 }
 
@@ -113,12 +221,9 @@ export function InboxOwnListHeader({
 }
 
 const styles = StyleSheet.create({
-    // It never grows, or the list of conversations under it would share the screen with it.
-    line: { flexGrow: 0, flexShrink: 0, marginTop: 8 },
-    links: { flexDirection: 'row', gap: 8, paddingHorizontal: 12 },
-    shared: { flex: 1 },
-    sharedLabel: { flex: 1 },
+    links: { flexDirection: 'row', gap: 8, marginTop: 8, paddingHorizontal: 12 },
     link: {
+        flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
         gap: 8,
@@ -127,10 +232,41 @@ const styles = StyleSheet.create({
         paddingVertical: 4,
         borderRadius: 10,
     },
-    glyph: { width: 22, alignItems: 'center' },
+    tile: { flexDirection: 'column', justifyContent: 'center', gap: 2, paddingHorizontal: 2, paddingVertical: 6 },
+    glyph: {
+        minWidth: 22,
+        minHeight: 22,
+        flexDirection: 'row',
+        gap: 4,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
     star: { fontSize: 18, lineHeight: 22 },
     at: { fontSize: 18, lineHeight: 22, fontWeight: '600' },
+    dots: { fontSize: 11, lineHeight: 22, letterSpacing: 1 },
     label: { fontSize: 14, lineHeight: 18, fontWeight: '500' },
+    sharedLabel: { flex: 1 },
+    tileLabel: { fontSize: 13, lineHeight: 17, textAlign: 'center' },
+    mark: {
+        minWidth: 18,
+        height: 18,
+        borderRadius: 9,
+        paddingHorizontal: 5,
+        alignItems: 'center',
+        justifyContent: 'center',
+    },
+    markText: { fontSize: 11, lineHeight: 14, fontWeight: '600' },
+    sheet: { paddingTop: 12, paddingBottom: 28 },
+    sheetTitle: { fontSize: 18, fontWeight: '600', paddingHorizontal: 20, paddingBottom: 4 },
+    sheetItem: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 12,
+        minHeight: 48,
+        paddingHorizontal: 20,
+        paddingVertical: 10,
+    },
+    sheetName: { flex: 1, fontSize: 16 },
     header: {
         flexDirection: 'row',
         alignItems: 'center',
