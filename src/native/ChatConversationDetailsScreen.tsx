@@ -217,7 +217,9 @@ export function ChatConversationDetailsScreen({
 
     const section = (title: string, children: React.ReactNode): React.JSX.Element => (
         <View style={[styles.section, { backgroundColor: c.surface, borderColor: c.line }]}>
-            <ChatText style={[styles.sectionTitle, { color: c.muted }]}>{title}</ChatText>
+            <ChatText accessibilityRole="header" style={[styles.sectionTitle, { color: c.muted }]}>
+                {title}
+            </ChatText>
             {children}
         </View>
     );
@@ -236,7 +238,7 @@ export function ChatConversationDetailsScreen({
                         <ChatText style={{ fontSize: 22, color: c.ink }}>‹</ChatText>
                     </Pressable>
                 )}
-                <ChatText style={styles.headerTitle} numberOfLines={1}>
+                <ChatText accessibilityRole="header" style={styles.headerTitle} numberOfLines={1}>
                     {isGroup ? t('chat.group.title') : t('chat.action.details')}
                 </ChatText>
             </View>
@@ -254,7 +256,8 @@ export function ChatConversationDetailsScreen({
                     {renaming === null ? (
                         <Pressable
                             accessibilityRole={manages ? 'button' : undefined}
-                            accessibilityLabel={manages ? t('chat.group.rename') : undefined}
+                            accessibilityLabel={manages ? heading.title : undefined}
+                            accessibilityHint={manages ? t('chat.group.rename') : undefined}
                             disabled={!manages}
                             onPress={() => {
                                 setRenaming(data.title);
@@ -363,7 +366,7 @@ export function ChatConversationDetailsScreen({
                         describing === null ? (
                             <Pressable
                                 accessibilityRole={manages ? 'button' : undefined}
-                                accessibilityLabel={manages ? t('chat.group.description-edit') : undefined}
+                                accessibilityHint={manages ? t('chat.group.description-edit') : undefined}
                                 disabled={!manages}
                                 onPress={() => {
                                     setDescribing(data.description ?? '');
@@ -471,9 +474,14 @@ export function ChatConversationDetailsScreen({
                                     accessibilityRole={manages && !participant.isMe ? 'button' : undefined}
                                     accessibilityLabel={
                                         manages && !participant.isMe
-                                            ? t('chat.group.member-options', {
-                                                  name: personName(participant, translate),
-                                              })
+                                            ? [
+                                                  t('chat.group.member-options', {
+                                                      name: personName(participant, translate),
+                                                  }),
+                                                  ...(participant.role !== ChatParticipantRole.MEMBER
+                                                      ? [roleLabel(participant.role)]
+                                                      : []),
+                                              ].join('. ')
                                             : undefined
                                     }
                                     disabled={!manages || participant.isMe}
@@ -699,7 +707,9 @@ export function ChatConversationDetailsScreen({
             >
                 <View style={[styles.screen, { backgroundColor: c.canvas }]}>
                     <View style={[styles.header, { backgroundColor: c.surface, borderBottomColor: c.line }]}>
-                        <ChatText style={styles.headerTitle}>{t('chat.group.add-people')}</ChatText>
+                        <ChatText accessibilityRole="header" style={styles.headerTitle}>
+                            {t('chat.group.add-people')}
+                        </ChatText>
                         <Pressable
                             accessibilityRole="button"
                             onPress={() => {

@@ -82,7 +82,9 @@ export function CreatePollModal({ conversationId, onClose }: Readonly<CreatePoll
                 ]}
             >
                 <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
-                    <ChatText style={[styles.title, { color: c.ink }]}>{t('chat.poll.create.title')}</ChatText>
+                    <ChatText accessibilityRole="header" style={[styles.title, { color: c.ink }]}>
+                        {t('chat.poll.create.title')}
+                    </ChatText>
                     <ChatText style={[styles.label, { color: c.inkSoft }]}>{t('chat.poll.create.question')}</ChatText>
                     <TextInput
                         value={question}

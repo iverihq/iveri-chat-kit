@@ -500,6 +500,7 @@ export function ChatInboxScreen({
                                 key={entry}
                                 accessibilityRole="tab"
                                 accessibilityState={{ selected: isSelected }}
+                                aria-selected={isSelected}
                                 onPress={() => {
                                     setFolder(entry);
                                 }}

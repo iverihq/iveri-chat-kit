@@ -52,6 +52,8 @@ export function PollCard({ message, canVote }: Readonly<NativePollCardProps>): R
                         key={option.index}
                         accessibilityRole={poll.allowsMultiple ? 'checkbox' : 'radio'}
                         accessibilityState={{ checked: option.isMine, disabled: !isOpenToMe }}
+                        // The web build reads only the `aria-` form.
+                        aria-checked={option.isMine}
                         accessibilityLabel={
                             showsResults
                                 ? t('chat.poll.answer-with-votes', {
@@ -94,6 +96,8 @@ export function PollCard({ message, canVote }: Readonly<NativePollCardProps>): R
                 {!poll.isAnonymous && poll.voterCount > 0 && (
                     <Pressable
                         accessibilityRole="button"
+                        hitSlop={8}
+                        style={styles.linkTarget}
                         onPress={() => {
                             setIsShowingVoters(!isShowingVoters);
                         }}
@@ -104,6 +108,8 @@ export function PollCard({ message, canVote }: Readonly<NativePollCardProps>): R
                 {poll.canClose && !isConfirmingClose && (
                     <Pressable
                         accessibilityRole="button"
+                        hitSlop={8}
+                        style={styles.linkTarget}
                         onPress={() => {
                             setIsConfirmingClose(true);
                         }}
@@ -118,6 +124,8 @@ export function PollCard({ message, canVote }: Readonly<NativePollCardProps>): R
                     <View style={styles.footer}>
                         <Pressable
                             accessibilityRole="button"
+                            hitSlop={8}
+                            style={styles.linkTarget}
                             onPress={() => {
                                 setIsConfirmingClose(false);
                             }}
@@ -126,6 +134,8 @@ export function PollCard({ message, canVote }: Readonly<NativePollCardProps>): R
                         </Pressable>
                         <Pressable
                             accessibilityRole="button"
+                            hitSlop={8}
+                            style={styles.linkTarget}
                             disabled={close.isPending}
                             onPress={() => {
                                 close.mutate(message.id, {
@@ -182,6 +192,7 @@ const styles = StyleSheet.create({
     bar: { position: 'absolute', left: 0, top: 0, bottom: 0 },
     optionText: { flex: 1, fontSize: 14 },
     footer: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12 },
+    linkTarget: { minHeight: 28, justifyContent: 'center' },
     link: { fontSize: 12, fontWeight: '600' },
     confirm: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 8, gap: 6 },
     voters: { gap: 2 },

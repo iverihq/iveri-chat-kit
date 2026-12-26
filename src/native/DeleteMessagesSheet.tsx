@@ -52,7 +52,7 @@ export function DeleteMessagesSheet({
 
     return (
         <View>
-            <ChatText style={[styles.title, { color: c.ink }]}>
+            <ChatText accessibilityRole="header" style={[styles.title, { color: c.ink }]}>
                 {t('chat.selection.delete-title', { count: asked.length })}
             </ChatText>
             <ChatText style={[styles.body, { color: c.muted }]}>

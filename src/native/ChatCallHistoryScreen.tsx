@@ -88,12 +88,13 @@ export function ChatCallHistoryScreen({
 
     return (
         <View style={[styles.screen, { backgroundColor: c.canvas }]}>
-            <View style={[styles.folders, { backgroundColor: c.sunken }]}>
+            <View accessibilityRole="tablist" style={[styles.folders, { backgroundColor: c.sunken }]}>
                 {[false, true].map((missed) => (
                     <Pressable
                         key={String(missed)}
                         accessibilityRole="tab"
                         accessibilityState={{ selected: missedOnly === missed }}
+                        aria-selected={missedOnly === missed}
                         onPress={() => {
                             setMissedOnly(missed);
                         }}

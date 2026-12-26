@@ -56,7 +56,7 @@ export function JoinRequestList({ conversationId }: Readonly<{ conversationId: U
 
     return (
         <View style={[styles.section, { backgroundColor: c.surface, borderColor: c.line }]}>
-            <ChatText style={[styles.title, { color: c.muted }]}>
+            <ChatText accessibilityRole="header" style={[styles.title, { color: c.muted }]}>
                 {`${t('chat.group.join-requests')} · ${waiting.length}`}
             </ChatText>
             {waiting.map(({ person }) => {

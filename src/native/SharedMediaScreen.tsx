@@ -130,6 +130,7 @@ export function SharedMediaScreen({
                             key={candidate.kind}
                             accessibilityRole="tab"
                             accessibilityState={{ selected: isSelected }}
+                            aria-selected={isSelected}
                             onPress={() => {
                                 setKind(candidate.kind);
                             }}
