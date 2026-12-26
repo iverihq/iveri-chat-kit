@@ -7,7 +7,7 @@ import {
     ChatParticipantStatus,
 } from '@iveri/contracts/chat';
 import type { ChatConversation, ChatParticipant } from '@iveri/contracts/chat';
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { useChatContext, useChatText, useNow } from '../provider/index.js';
 import {
@@ -49,6 +49,8 @@ import { ReportDialog } from './ReportDialog.js';
 import { SharedMediaPanel } from './SharedMediaPanel.js';
 import { StatusLineText } from './StatusLineText.js';
 import { cn, DANGER_BUTTON, FOCUS_RING, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON, TEXT_INPUT } from './style.js';
+import { useKeptFocus } from './use-kept-focus.js';
+import { usePanelFocus, useReturnFocus } from './use-panel-focus.js';
 
 export interface GroupInfoProps {
     conversationId: UUID;
@@ -130,6 +132,13 @@ export function GroupInfo({
     const [describing, setDescribing] = useState<string | null>(null);
     const [problem, setProblem] = useState<string | null>(null);
     const [isShowingMedia, setIsShowingMedia] = useState(false);
+    const titleId = useId();
+    const title = usePanelFocus(onClose !== undefined);
+    const mediaButton = useReturnFocus(isShowingMedia);
+    const renameButton = useReturnFocus(renaming !== null);
+    const describeButton = useReturnFocus(describing !== null);
+    const memberList = useRef<HTMLUListElement>(null);
+    const keptMember = useKeptFocus(memberList);
 
     const data: ChatConversation | undefined = conversation.data;
     if (data === undefined) {
@@ -240,9 +249,20 @@ export function GroupInfo({
     };
 
     return (
-        <aside className="flex h-full min-h-0 flex-col bg-chat-surface">
+        <aside
+            aria-labelledby={titleId}
+            className="flex h-full min-h-0 flex-col bg-chat-surface"
+            onKeyDown={(event) => {
+                if (event.key === 'Escape' && !event.defaultPrevented) onClose?.();
+            }}
+        >
             <div className="flex items-center gap-2 border-b border-chat-line px-4 py-3">
-                <h2 className="min-w-0 flex-1 [overflow-wrap:break-word] hyphens-auto leading-tight font-chat-display text-h3 font-semibold text-chat-ink">
+                <h2
+                    ref={title}
+                    id={titleId}
+                    tabIndex={-1}
+                    className="min-w-0 flex-1 outline-hidden [overflow-wrap:break-word] hyphens-auto leading-tight font-chat-display text-h3 font-semibold text-chat-ink"
+                >
                     {isGroup ? t('chat.group.title') : t('chat.action.details')}
                 </h2>
                 {onClose !== undefined && (
@@ -260,6 +280,7 @@ export function GroupInfo({
                             <p className="font-chat-display text-h2 font-bold text-chat-ink">{heading.title}</p>
                             {manages && (
                                 <button
+                                    ref={renameButton}
                                     type="button"
                                     aria-label={t('chat.group.rename')}
                                     onClick={() => {
@@ -290,6 +311,11 @@ export function GroupInfo({
                                 autoFocus
                                 onChange={(event) => {
                                     setRenaming(event.target.value);
+                                }}
+                                onKeyDown={(event) => {
+                                    if (event.key !== 'Escape') return;
+                                    event.preventDefault();
+                                    setRenaming(null);
                                 }}
                                 className={TEXT_INPUT}
                             />
@@ -330,6 +356,7 @@ export function GroupInfo({
 
                 {allowSharedMedia && onOpenMessage !== undefined && (
                     <button
+                        ref={mediaButton}
                         type="button"
                         className={cn(QUIET_BUTTON, 'justify-start py-2 text-start')}
                         onClick={() => {
@@ -389,6 +416,7 @@ export function GroupInfo({
                                 </p>
                                 {manages && (
                                     <button
+                                        ref={describeButton}
                                         type="button"
                                         aria-label={t('chat.group.description-edit')}
                                         onClick={() => {
@@ -420,6 +448,11 @@ export function GroupInfo({
                                     autoFocus
                                     onChange={(event) => {
                                         setDescribing(event.target.value);
+                                    }}
+                                    onKeyDown={(event) => {
+                                        if (event.key !== 'Escape') return;
+                                        event.preventDefault();
+                                        setDescribing(null);
                                     }}
                                     className={cn(TEXT_INPUT, 'resize-y')}
                                 />
@@ -567,7 +600,7 @@ export function GroupInfo({
                                 </button>
                             )}
                         </div>
-                        <ul className="flex flex-col">
+                        <ul ref={memberList} className="flex flex-col" {...keptMember}>
                             {members.map((participant) => {
                                 const items = participant.isMe ? [] : memberItems(participant);
                                 const label = productText(participant.label, translate);

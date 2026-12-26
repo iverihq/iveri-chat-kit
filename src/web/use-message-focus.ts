@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 
 /** On the element of one message or notice, with its id. */
 export const THREAD_ITEM = 'data-thread-item';
-/** On a message's toolbar: from its buttons the arrows go on to the next message, and Escape back to the message. */
+/** On a message's toolbar: its buttons are stops for Tab only in the message Tab stops at. */
 export const MESSAGE_TOOLBAR = 'data-message-toolbar';
 /** On what stands for a message while messages are being chosen: its checkbox takes focus instead of it. */
 export const SELECT_TARGET = 'data-select-target';
@@ -16,6 +16,11 @@ export interface MessageFocus {
     onBlur: (event: FocusEvent) => void;
     onKeyDown: (event: KeyboardEvent) => void;
     onPointerDown: () => void;
+}
+
+/** The message, the checkbox that stands for it while choosing, or one of its own buttons. */
+function isMessageItself(element: Element): boolean {
+    return element.matches(`[${THREAD_ITEM}], [${SELECT_TARGET}], [${MESSAGE_TOOLBAR}] *`);
 }
 
 /** Puts focus on a message, or on its checkbox while messages are being chosen. */
@@ -63,7 +68,9 @@ export function useMessageFocus(ids: readonly UUID[], scroller: RefObject<HTMLEl
         const id = event.target.closest(`[${THREAD_ITEM}]`)?.getAttribute(THREAD_ITEM) ?? null;
         // The buttons between messages (older ones, one that was not sent) can go too, and then focus goes to a message.
         heldId.current = id ?? currentId;
-        if (id !== null) setChosenId(id);
+        // Passing a link or a vote inside a message does not choose it: its own buttons would become stops as well, and
+        // Tab would take four presses more for every such message on the way.
+        if (id !== null && isMessageItself(event.target)) setChosenId(id);
     };
 
     const onBlur = (event: FocusEvent): void => {
@@ -77,8 +84,9 @@ export function useMessageFocus(ids: readonly UUID[], scroller: RefObject<HTMLEl
         const target = event.target as HTMLElement;
         const item = target.closest(`[${THREAD_ITEM}]`);
         if (item === null || scroller.current?.contains(item) !== true) return;
-        const isInToolbar = target.closest(`[${MESSAGE_TOOLBAR}]`) !== null;
-        if (target !== item && !target.matches(`[${SELECT_TARGET}]`) && !isInToolbar) return;
+        // From a link or a button inside a message too; a slider and a field keep the arrows for themselves.
+        if (!isMessageItself(target) && !target.matches('a, button')) return;
+        const isInside = target !== item && !target.matches(`[${SELECT_TARGET}]`);
 
         const index = ids.findIndex((id) => id === item.getAttribute(THREAD_ITEM));
         const place = new Map([
@@ -86,7 +94,7 @@ export function useMessageFocus(ids: readonly UUID[], scroller: RefObject<HTMLEl
             ['ArrowDown', index + 1],
             ['Home', 0],
             ['End', ids.length - 1],
-            ...(isInToolbar ? ([['Escape', index]] as const) : []),
+            ...(isInside ? ([['Escape', index]] as const) : []),
         ]).get(event.key);
         if (index === -1 || place === undefined) return;
         event.preventDefault();

@@ -10,6 +10,7 @@ import { formatByteSize, formatInboxTime, sharedMediaSender } from '../util/inde
 
 import { BackIcon, DownloadIcon, FileIcon } from './icons.js';
 import { cn, FOCUS_RING, ICON_BUTTON, QUIET_BUTTON } from './style.js';
+import { usePanelFocus } from './use-panel-focus.js';
 import { VoiceNotePlayer } from './VoiceNotePlayer.js';
 
 const TABS: readonly { kind: ChatAttachmentKind; labelKey: ChatKitMessageKey; emptyKey: ChatKitMessageKey }[] = [
@@ -199,6 +200,7 @@ export function SharedMediaPanel({
     onBack,
     onOpenMessage,
 }: Readonly<SharedMediaPanelProps>): React.JSX.Element {
+    const title = usePanelFocus(true);
     const t = useChatText();
     const [kind, setKind] = useState<ChatAttachmentKind>(ChatAttachmentKind.PHOTO);
     const panelId = useId();
@@ -219,7 +221,11 @@ export function SharedMediaPanel({
                 <button type="button" aria-label={t('chat.media.back')} onClick={onBack} className={ICON_BUTTON}>
                     <BackIcon />
                 </button>
-                <h2 className="min-w-0 flex-1 [overflow-wrap:break-word] hyphens-auto leading-tight font-chat-display text-h3 font-semibold text-chat-ink">
+                <h2
+                    ref={title}
+                    tabIndex={-1}
+                    className="min-w-0 flex-1 outline-hidden [overflow-wrap:break-word] hyphens-auto leading-tight font-chat-display text-h3 font-semibold text-chat-ink"
+                >
                     {t('chat.media.title')}
                 </h2>
             </div>

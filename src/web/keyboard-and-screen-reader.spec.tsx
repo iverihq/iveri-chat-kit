@@ -3,11 +3,14 @@ import {
     ChatCallEndReason,
     ChatCallKind,
     ChatCallStatus,
+    ChatConversationKind,
     ChatMessageKind,
+    ChatParticipantRole,
 } from '@iveri/contracts/chat';
 import type { ChatCallHistoryEntry, ChatMessage } from '@iveri/contracts/chat';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useState } from 'react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { chatQueryKeys } from '../query/index.js';
@@ -17,6 +20,7 @@ import { createHarness, type TestHarness } from '../testing/render.js';
 import { ChatCallHistory } from './ChatCallHistory.js';
 import { ChatInbox } from './ChatInbox.js';
 import { ChatThread } from './ChatThread.js';
+import { GroupInfo } from './GroupInfo.js';
 
 const PATH = `/conversations/${CONVERSATION}`;
 
@@ -89,6 +93,26 @@ describe('a conversation from the keyboard', () => {
         expect(item('First')).toHaveFocus();
         await userEvent.keyboard('{End}');
         expect(item('Third')).toHaveFocus();
+    });
+
+    it('passes a link in a message without stopping at that message’s buttons', async () => {
+        const user = userEvent.setup();
+        const linked = message({ seq: 1, body: 'See https://example.com/map' });
+        const { wrapper } = threadWith([linked, SECOND]);
+        render(<ChatThread conversationId={CONVERSATION} />, { wrapper });
+        const link = await screen.findByRole('link', { name: 'https://example.com/map' });
+
+        act(() => {
+            link.focus();
+        });
+        await user.tab();
+        expect(item('Second')).toHaveFocus();
+
+        act(() => {
+            link.focus();
+        });
+        await user.keyboard('{Escape}');
+        expect(link.closest('[data-thread-item]')).toHaveFocus();
     });
 
     it('opens a message’s menu on Enter, and Escape goes back to the message', async () => {
@@ -224,6 +248,48 @@ describe('what the rest is called', () => {
         const row = await screen.findByRole('button', { name: /chat\.calls\.open-chat/u });
         expect(row).toHaveAccessibleDescription(/chat\.calls\.line\.missed.*2025/u);
         expect(screen.getAllByRole('heading')).toHaveLength(1);
+    });
+});
+
+describe('the details from the keyboard', () => {
+    it('takes focus when they open, gives it back on Escape, and keeps it after a name is not changed', async () => {
+        const user = userEvent.setup();
+        const harness = createHarness();
+        harness.stub.on('GET', PATH, () => ({
+            body: conversation({
+                kind: ChatConversationKind.GROUP,
+                isGroup: true,
+                title: 'Hike',
+                myRole: ChatParticipantRole.OWNER,
+            }),
+        }));
+        function Panel(): React.JSX.Element {
+            const [isOpen, setIsOpen] = useState(false);
+
+            return (
+                <>
+                    <button type="button" onClick={() => setIsOpen(true)}>
+                        Open
+                    </button>
+                    {isOpen && <GroupInfo conversationId={CONVERSATION} onClose={() => setIsOpen(false)} />}
+                </>
+            );
+        }
+        render(<ChatThread conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+        await screen.findAllByText('Hike');
+        render(<Panel />, { wrapper: harness.wrapper });
+
+        await user.click(screen.getByRole('button', { name: 'Open' }));
+        const panel = screen.getByRole('complementary', { name: 'chat.group.title' });
+        expect(within(panel).getByRole('heading', { name: 'chat.group.title' })).toHaveFocus();
+
+        await user.click(within(panel).getByRole('button', { name: 'chat.group.rename' }));
+        await user.keyboard('{Escape}');
+        expect(within(panel).getByRole('button', { name: 'chat.group.rename' })).toHaveFocus();
+
+        await user.keyboard('{Escape}');
+        expect(screen.queryByRole('complementary')).toBeNull();
+        expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
     });
 });
 
