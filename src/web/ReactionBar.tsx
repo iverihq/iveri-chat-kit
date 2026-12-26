@@ -2,6 +2,7 @@ import type { Nullable } from '@iveri/contracts';
 import type { ChatReactionSummary } from '@iveri/contracts/chat';
 
 import { useChatContext, useChatText } from '../provider/index.js';
+import { formatNumber } from '../util/index.js';
 
 import { PeopleIcon } from './icons.js';
 import { cn, FOCUS_RING } from './style.js';
@@ -11,6 +12,8 @@ export interface ReactionBarProps {
     isOwn: boolean;
     disabled?: boolean;
     onReact: (emoji: Nullable<string>) => void;
+    /** Off for every message but the one Tab stops at. */
+    isTabStop?: boolean;
     /** Draws a last chip that opens who reacted. */
     onShowReactors?: () => void;
 }
@@ -25,13 +28,14 @@ export function ReactionBar({
     isOwn,
     disabled = false,
     onReact,
+    isTabStop = true,
     onShowReactors,
 }: Readonly<ReactionBarProps>): React.JSX.Element | null {
     const t = useChatText();
     const { locale } = useChatContext();
     if (reactions.length === 0) return null;
 
-    const format = new Intl.NumberFormat(locale);
+    const tabIndex = isTabStop ? undefined : -1;
 
     return (
         <div
@@ -42,6 +46,7 @@ export function ReactionBar({
                     key={reaction.emoji}
                     type="button"
                     disabled={disabled}
+                    tabIndex={tabIndex}
                     aria-pressed={reaction.isMine}
                     aria-label={t('chat.reaction.count', { count: reaction.count, emoji: reaction.emoji })}
                     onClick={() => {
@@ -59,12 +64,13 @@ export function ReactionBar({
                     <span aria-hidden="true" className="text-[0.9rem] leading-none">
                         {reaction.emoji}
                     </span>
-                    {reaction.count > 1 && <span className="tabular-nums">{format.format(reaction.count)}</span>}
+                    {reaction.count > 1 && <span className="tabular-nums">{formatNumber(reaction.count, locale)}</span>}
                 </button>
             ))}
             {onShowReactors !== undefined && (
                 <button
                     type="button"
+                    tabIndex={tabIndex}
                     aria-label={t('chat.reaction.see-who')}
                     title={t('chat.reaction.see-who')}
                     onClick={onShowReactors}

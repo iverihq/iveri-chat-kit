@@ -1,7 +1,7 @@
 import type { Maybe, UUID } from '@iveri/contracts';
 import type { ChatInboxFolder } from '@iveri/contracts/chat';
 import type { KeyboardEvent, ReactNode } from 'react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { useChatContext, useChatRealtime, useChatText, useNow } from '../provider/index.js';
 import { useFolders, useInbox, useInboxSearch } from '../query/index.js';
@@ -30,6 +30,7 @@ import { MentionedList } from './MentionedList.js';
 import { DueRemindersBar, ReminderList } from './ReminderList.js';
 import { StarredList } from './StarredList.js';
 import { cn, FOCUS_RING, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from './style.js';
+import { useKeptFocus } from './use-kept-focus.js';
 
 const FOLDERS: readonly ChatInboxFolder[] = ['inbox', 'requests', 'archived'];
 
@@ -176,6 +177,23 @@ function ChatInboxView({
     const { isSearching, conversations: matches } = found;
     const tabsId = useId();
     const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+    const header = useRef<HTMLElement>(null);
+    const searchField = useRef<HTMLInputElement>(null);
+    const backButton = useRef<HTMLButtonElement>(null);
+    const rows = useRef<HTMLUListElement>(null);
+    const keptFocus = useKeptFocus(rows);
+    const shownList = showsOwnList ? wantedList : null;
+    const lastList = useRef(shownList);
+
+    // The button that opens one of my lists goes when it opens, and the one that closes it when it closes.
+    useEffect(() => {
+        const before = lastList.current;
+        lastList.current = shownList;
+        if (before === shownList || (document.activeElement !== null && document.activeElement !== document.body))
+            return;
+        if (shownList !== null) backButton.current?.focus();
+        else header.current?.querySelector<HTMLElement>(`[data-opens-list="${before ?? ''}"]`)?.focus();
+    }, [shownList]);
 
     const chooseFolder = (next: ChatInboxFolder): void => {
         setOwnFolder(next);
@@ -197,7 +215,7 @@ function ChatInboxView({
     };
 
     const renderRows = (): React.JSX.Element => (
-        <ul className="flex flex-col gap-0.5">
+        <ul ref={rows} className="flex flex-col gap-0.5" {...keptFocus}>
             {matches.map((conversation) => (
                 <InboxRow
                     key={conversation.id}
@@ -364,7 +382,7 @@ function ChatInboxView({
 
     return (
         <section className={cn('flex h-full min-h-0 flex-col bg-chat-surface', className)}>
-            <header className="flex flex-col gap-3 border-b border-chat-line px-4 pt-4 pb-3">
+            <header ref={header} className="flex flex-col gap-3 border-b border-chat-line px-4 pt-4 pb-3">
                 {(heading !== undefined || onNewConversation !== undefined) && (
                     <div className="flex min-h-10 items-center gap-3">
                         <div className="min-w-0 flex-1">{heading}</div>
@@ -383,6 +401,7 @@ function ChatInboxView({
                 {showsOwnList && (
                     <div className="flex min-h-10 items-center gap-2">
                         <button
+                            ref={backButton}
                             type="button"
                             aria-label={t('chat.starred.back')}
                             onClick={() => {
@@ -410,6 +429,7 @@ function ChatInboxView({
                         <div className="relative min-w-0 flex-1">
                             <SearchIcon className="pointer-events-none absolute start-3 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-chat-faint" />
                             <input
+                                ref={searchField}
                                 type="search"
                                 value={search}
                                 onChange={(event) => {
@@ -434,6 +454,7 @@ function ChatInboxView({
                                     aria-label={t('chat.inbox.search.clear')}
                                     onClick={() => {
                                         setSearch('');
+                                        searchField.current?.focus();
                                     }}
                                     className={cn(ICON_BUTTON, 'absolute end-0.5 top-1/2 h-8 w-8 -translate-y-1/2')}
                                 >
@@ -459,6 +480,7 @@ function ChatInboxView({
                                 type="button"
                                 aria-label={t('chat.reminder.mine-title')}
                                 title={t('chat.reminder.mine-title')}
+                                data-opens-list="reminders"
                                 onClick={() => {
                                     setSearch('');
                                     setWantedList('reminders');
@@ -473,6 +495,7 @@ function ChatInboxView({
                                 type="button"
                                 aria-label={t('chat.event.mine-title')}
                                 title={t('chat.event.mine-title')}
+                                data-opens-list="events"
                                 onClick={() => {
                                     setSearch('');
                                     setWantedList('events');
@@ -487,6 +510,7 @@ function ChatInboxView({
                                 type="button"
                                 aria-label={t('chat.mentions.title')}
                                 title={t('chat.mentions.title')}
+                                data-opens-list="mentions"
                                 onClick={() => {
                                     setSearch('');
                                     setWantedList('mentions');
@@ -501,6 +525,7 @@ function ChatInboxView({
                                 type="button"
                                 aria-label={t('chat.starred.title')}
                                 title={t('chat.starred.title')}
+                                data-opens-list="starred"
                                 onClick={() => {
                                     setSearch('');
                                     setWantedList('starred');

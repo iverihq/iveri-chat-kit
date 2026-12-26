@@ -1,7 +1,7 @@
 import type { UUID } from '@iveri/contracts';
 import { CHAT_GROUP_TITLE_MAX_LENGTH } from '@iveri/contracts/chat';
 import type { ChatPersonCard } from '@iveri/contracts/chat';
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { useChatContext, useChatText } from '../provider/index.js';
 import {
@@ -48,6 +48,8 @@ export function PersonPicker({
     const t = useChatText();
     const { translate } = useChatContext();
     const [query, setQuery] = useState('');
+    const searchField = useRef<HTMLInputElement>(null);
+    const handleId = useId();
     const [selected, setSelected] = useState<ChatPersonCard[]>([]);
     const [groupTitle, setGroupTitle] = useState('');
     const [problem, setProblem] = useState<string | null>(null);
@@ -191,6 +193,8 @@ export function PersonPicker({
                                         aria-label={t('chat.people.deselect', { name: person.displayName })}
                                         onClick={() => {
                                             choose(person);
+                                            // This button goes with the person, and focus must not go with it.
+                                            searchField.current?.focus();
                                         }}
                                         className={cn(
                                             'flex items-center gap-1.5 rounded-full border border-chat-accent-line bg-chat-accent-soft py-0.5 ps-0.5 pe-2 text-caption font-medium text-chat-accent',
@@ -210,6 +214,7 @@ export function PersonPicker({
                 <div className="relative">
                     <SearchIcon className="pointer-events-none absolute start-3 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-chat-faint" />
                     <input
+                        ref={searchField}
                         type="search"
                         value={query}
                         autoFocus
@@ -232,7 +237,7 @@ export function PersonPicker({
                         <p className="py-3 text-small text-chat-muted">{t('chat.people.search-hint')}</p>
                     )}
                     {search.isActive && !search.isFetching && people.length === 0 && (
-                        <p className="py-3 text-small text-chat-muted">
+                        <p role="status" className="py-3 text-small text-chat-muted">
                             {t('chat.people.empty', { query: search.query })}
                         </p>
                     )}
@@ -255,6 +260,10 @@ export function PersonPicker({
                                                     })
                                                   : `${person.displayName}. ${t('chat.people.message')}`
                                         }
+                                        // Two people can share a name; the handle under it tells them apart.
+                                        aria-describedby={
+                                            person.handle === null ? undefined : `${handleId}-${person.userId}`
+                                        }
                                         onClick={() => {
                                             choose(person);
                                         }}
@@ -275,7 +284,10 @@ export function PersonPicker({
                                                 {person.displayName}
                                             </span>
                                             {person.handle !== null && (
-                                                <span className="truncate text-caption text-chat-muted">
+                                                <span
+                                                    id={`${handleId}-${person.userId}`}
+                                                    className="truncate text-caption text-chat-muted"
+                                                >
                                                     @{person.handle}
                                                 </span>
                                             )}

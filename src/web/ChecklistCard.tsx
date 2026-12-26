@@ -6,7 +6,14 @@ import { useRef, useState } from 'react';
 import { createClientMessageId } from '../client/index.js';
 import { useChatContext, useChatText } from '../provider/index.js';
 import { useAddChecklistItems, useRemoveChecklistItem, useTickChecklistItem } from '../query/index.js';
-import { checklistItemNote, describeChecklistError, doneCount, itemToAdd, newItemProblem } from '../util/index.js';
+import {
+    checklistItemNote,
+    describeChecklistError,
+    doneCount,
+    itemToAdd,
+    newItemProblem,
+    formatNumber,
+} from '../util/index.js';
 
 import { ChecklistIcon, CloseIcon, PlusIcon } from './icons.js';
 import { CARD_WIDTH, cn, FOCUS_RING, ICON_BUTTON } from './style.js';
@@ -99,7 +106,6 @@ export function ChecklistCard({ message }: Readonly<ChecklistCardProps>): React.
     const [problem, setProblem] = useState<string | null>(null);
     const adding = useRef<NewChatChecklistItem | null>(null);
     const error = tick.error ?? remove.error;
-    const format = new Intl.NumberFormat(locale);
 
     const submit = async (): Promise<void> => {
         if (text.trim().length === 0 || add.isPending) return;
@@ -180,8 +186,8 @@ export function ChecklistCard({ message }: Readonly<ChecklistCardProps>): React.
             )}
             <p className="text-caption text-chat-muted tabular-nums">
                 {t('chat.checklist.progress', {
-                    done: format.format(doneCount(checklist)),
-                    total: format.format(checklist.items.length),
+                    done: formatNumber(doneCount(checklist), locale),
+                    total: formatNumber(checklist.items.length, locale),
                 })}
             </p>
         </div>

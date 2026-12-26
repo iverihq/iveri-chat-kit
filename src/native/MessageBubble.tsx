@@ -1,5 +1,5 @@
 import type { Nullable, UUID } from '@iveri/contracts';
-import { ChatAttachmentKind, ChatMessageKind } from '@iveri/contracts/chat';
+import { CHAT_MESSAGE_MAX_LENGTH, ChatAttachmentKind, ChatMessageKind } from '@iveri/contracts/chat';
 import type { ChatAttachment, ChatConversation, ChatMessage } from '@iveri/contracts/chat';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -326,7 +326,7 @@ export function MessageBubble({
     const accessibleName = t('chat.message.label', {
         name: isOwn ? t('chat.common.you') : authorName,
         time: sentAt.length > 0 ? formatMessageTime(sentAt, { locale, timeZone }) : '',
-        text: messageExcerpt({ body, isDeleted, kind }, translate),
+        text: messageExcerpt({ body, isDeleted, kind }, translate, CHAT_MESSAGE_MAX_LENGTH),
     });
     const openActions =
         message === null || isDeleted
@@ -350,6 +350,9 @@ export function MessageBubble({
                 onPress={Platform.OS === 'web' ? openActions : undefined}
                 delayLongPress={350}
                 onLongPress={openActions}
+                // A screen reader's double tap, which is a press, opens what everybody else holds a finger for.
+                accessibilityActions={openActions === undefined ? undefined : [{ name: 'activate' }]}
+                onAccessibilityAction={openActions}
                 style={[
                     styles.bubble,
                     cornerStyle(isOwn, position, theme.radius.card),

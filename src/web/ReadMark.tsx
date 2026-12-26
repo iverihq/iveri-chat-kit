@@ -11,10 +11,19 @@ import { cn, FOCUS_RING } from './style.js';
  * an outline with a check once `chat-api` has it, filled once it has been read. Drawn for this kit.
  * The words are always there too, for a screen reader and as a tooltip, because a shape is not a label.
  */
-export function ReadMark({ state }: Readonly<{ state: ChatReadState }>): React.JSX.Element {
+export function ReadMark({
+    state,
+    isTabStop = true,
+}: Readonly<{ state: ChatReadState; isTabStop?: boolean }>): React.JSX.Element {
     const mark = <Mark state={state} />;
 
-    return state.state === 'read-by' ? <ReadersButton state={state}>{mark}</ReadersButton> : mark;
+    return state.state === 'read-by' ? (
+        <ReadersButton state={state} isTabStop={isTabStop}>
+            {mark}
+        </ReadersButton>
+    ) : (
+        mark
+    );
 }
 
 /**
@@ -23,8 +32,13 @@ export function ReadMark({ state }: Readonly<{ state: ChatReadState }>): React.J
  */
 function ReadersButton({
     state,
+    isTabStop,
     children,
-}: Readonly<{ state: Extract<ChatReadState, { state: 'read-by' }>; children: React.ReactNode }>): React.JSX.Element {
+}: Readonly<{
+    state: Extract<ChatReadState, { state: 'read-by' }>;
+    isTabStop: boolean;
+    children: React.ReactNode;
+}>): React.JSX.Element {
     const t = useChatText();
     const [isOpen, setIsOpen] = useState(false);
 
@@ -32,6 +46,7 @@ function ReadersButton({
         <span className="relative inline-flex">
             <button
                 type="button"
+                tabIndex={isTabStop ? undefined : -1}
                 aria-expanded={isOpen}
                 aria-label={t('chat.message.read-by-show')}
                 onClick={() => {
@@ -43,7 +58,8 @@ function ReadersButton({
                 onKeyDown={(event) => {
                     if (event.key === 'Escape') setIsOpen(false);
                 }}
-                className={cn('rounded-sm', FOCUS_RING)}
+                // Its mark is 14px high; what a finger or a pointer has to hit is not.
+                className={cn('relative rounded-sm before:absolute before:-inset-1.5', FOCUS_RING)}
             >
                 {children}
             </button>

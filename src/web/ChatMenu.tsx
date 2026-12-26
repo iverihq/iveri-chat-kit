@@ -32,6 +32,8 @@ export interface ChatMenuProps {
     /** Preferred, as `align` is. */
     placement?: 'below' | 'above';
     triggerClassName?: string;
+    /** `-1` where Tab passes the button by, on every message but the one it stops at. */
+    triggerTabIndex?: number;
     /** Opens the menu from outside, for a long press or a right click on the thing it belongs to. */
     isOpen?: boolean;
     onOpenChange?: (isOpen: boolean) => void;
@@ -49,6 +51,7 @@ export function ChatMenu({
     align = 'end',
     placement = 'below',
     triggerClassName,
+    triggerTabIndex,
     isOpen: controlledOpen,
     onOpenChange,
 }: Readonly<ChatMenuProps>): React.JSX.Element {
@@ -165,6 +168,7 @@ export function ChatMenu({
             <button
                 ref={trigger}
                 type="button"
+                tabIndex={triggerTabIndex}
                 aria-label={label}
                 aria-haspopup="menu"
                 aria-expanded={isOpen}

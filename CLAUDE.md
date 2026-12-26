@@ -643,3 +643,21 @@ default, for the reason stars are.
   a screen reader hears it.
 - **Pale text is readable** (2026-12-25): `@iveri/tokens` 0.2.2 has a darker `faint`, and a brand's `faint` is its `colorMuted`
   as it is. Mixed at 72 % it came to 3:1, and message times are the smallest text in a thread.
+
+## Without a mouse, without sight, and Georgian numbers (2026-12-27)
+
+- **A conversation is one stop for Tab** (`useMessageFocus`): the newest message, then the arrows, Home and End. Enter opens a message's menu.
+  A message's own buttons are stops only in the message Tab stops at. A link, a photo, a vote or a quote inside a message stays a stop of its
+  own, and passing one does not choose its message, or every such message would cost four presses more.
+- **The list is a `log` with `aria-live="off"`, and `useArrivingMessages` says what arrives**, once: who and what, others' messages only, three
+  at most after a time without a connection. As a live region the list was read again for an older page, a reaction, a message's buttons and my
+  own message twice. Seen in Chrome with two people. iOS has no live regions, so the phone thread announces there.
+- **Focus never goes with what held it**: `useMessageFocus` and `useKeptFocus` (rows that go), `usePanelFocus` (the details and shared media: to
+  their heading, and back on closing), `useReturnFocus` (a name being changed). Only for somebody at a keyboard where a click would otherwise
+  hold a toolbar open. Escape closes the details, but first a name being changed.
+- **`ChatCallHistory` takes the page's own `heading`**, and All and Missed are pressed buttons: they filter one list and are no tabs.
+- **Georgian never asks the browser** (`formatNumber`, `isGeorgian`, `time-label.ts`): Chrome says it can and writes "December 27" and "2.1 MB".
+  Never call `Intl` or `toLocaleString` with the reader's language here.
+- **Left**: an inbox row is two stops (the conversation and its menu). The page checker's "visible text in the name" on a person, a call and the
+  thread's heading: the name is what is seen first, and the rest is their description. On iOS, whether a control inside a message can be reached
+  is not known; its actions are, by a double tap. **No screen reader has been used.**

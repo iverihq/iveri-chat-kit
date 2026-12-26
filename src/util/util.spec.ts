@@ -7,7 +7,7 @@ import { conversation, keyTranslate, ME, message, NINO, GIORGI, ownMessage, part
 
 import { calendarDaysBetween } from './calendar.js';
 import { lastMessageExcerpt, systemNoticeText } from './excerpt.js';
-import { formatByteSize, formatUnreadBadge } from './format-number.js';
+import { formatByteSize, formatNumber, formatUnreadBadge } from './format-number.js';
 import { LABEL_MIN_PX, LABEL_ROW_MIN_PX, labelFitsBeside } from './label-fit.js';
 import { linkify } from './linkify.js';
 import { groupMessages } from './message-groups.js';
@@ -73,6 +73,7 @@ describe('groupMessages', () => {
 describe('day and time labels', () => {
     const t = (key: string): string =>
         key === 'chat.day.today' ? 'TODAY' : key === 'chat.day.yesterday' ? 'YESTERDAY' : key;
+    const georgianWords = createChatTranslator({ locale: 'ka' });
 
     it('says today and yesterday by calendar day in the reader’s time zone', () => {
         expect(formatDayLabel('2026-11-11T05:00:00.000Z', t, { locale: 'ka', timeZone: TBILISI, now: NOW })).toBe(
@@ -89,12 +90,15 @@ describe('day and time labels', () => {
     });
 
     it('names an older day in Georgian and in Russian, never in the browser’s language', () => {
-        const georgian = formatDayLabel('2026-11-08T09:00:00.000Z', t, { locale: 'ka', timeZone: TBILISI, now: NOW });
+        const georgian = formatDayLabel('2026-11-08T09:00:00.000Z', georgianWords, {
+            locale: 'ka',
+            timeZone: TBILISI,
+            now: NOW,
+        });
         const russian = formatDayLabel('2026-11-08T09:00:00.000Z', t, { locale: 'ru', timeZone: TBILISI, now: NOW });
         const older = formatDayLabel('2025-03-02T09:00:00.000Z', t, { locale: 'ru', timeZone: TBILISI, now: NOW });
 
-        expect(georgian).toMatch(/[Ⴀ-ჿ]/u);
-        expect(georgian).toContain('8');
+        expect(georgian).toBe('კვირა, 8 ნოემბერი');
         expect(russian).toMatch(/воскресенье/u);
         expect(russian).toMatch(/ноября/u);
         expect(older).toMatch(/2025/u);
@@ -107,9 +111,9 @@ describe('day and time labels', () => {
         expect(formatInboxTime('2026-11-10T08:05:00.000Z', t, { locale: 'ru', timeZone: TBILISI, now: NOW })).toBe(
             'YESTERDAY',
         );
-        expect(formatInboxTime('2026-11-07T08:05:00.000Z', t, { locale: 'ka', timeZone: TBILISI, now: NOW })).toMatch(
-            /[Ⴀ-ჿ]/u,
-        );
+        expect(
+            formatInboxTime('2026-11-07T08:05:00.000Z', georgianWords, { locale: 'ka', timeZone: TBILISI, now: NOW }),
+        ).toMatch(/^შაბ/u);
     });
 
     it('names days and months from the namespace where the browser has no data for the locale', () => {
@@ -409,6 +413,14 @@ describe('numbers', () => {
         expect(formatByteSize(512, 'en')).toBe('512 byte');
         expect(formatByteSize(1_500_000, 'en')).toBe('1.5 MB');
         expect(formatByteSize(1_500_000, 'ru')).toBe('1,5 МБ');
+    });
+
+    it('writes Georgian numbers itself, since Chrome answers in English', () => {
+        expect(formatNumber(1.5, 'ka')).toBe('1,5');
+        expect(formatNumber(1234, 'ka-GE')).toBe('1234');
+        expect(formatNumber(12_345.6, 'ka')).toBe('12\u00a0345,6');
+        expect(formatNumber(12_345.6, 'en')).toBe('12,345.6');
+        expect(formatByteSize(1_500_000, 'ka')).toBe('1,5 მეგაბაიტი');
     });
 });
 

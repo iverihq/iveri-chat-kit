@@ -1,3 +1,20 @@
+/** Whether a locale tag is Georgian, with or without a region: `ka`, `ka-GE`. */
+export function isGeorgian(locale: string): boolean {
+    return /^ka(-|$)/iu.test(locale);
+}
+
+/**
+ * A number in the reader's language: `1.5`, `1,5`. Georgian is written here and never asked for: Chrome has no Georgian
+ * numbers and answers in English. As CLDR has them, a decimal comma, and thousands apart from five digits up.
+ */
+export function formatNumber(value: number, locale: string, options: Intl.NumberFormatOptions = {}): string {
+    if (!isGeorgian(locale)) return new Intl.NumberFormat(locale, options).format(value);
+    const [whole, fraction = ''] = new Intl.NumberFormat('en-US', options).format(value).split('.');
+    const separator = whole.replaceAll(/\D/gu, '').length > 4 ? '\u00a0' : '';
+
+    return whole.replaceAll(',', separator) + (fraction === '' ? '' : `,${fraction}`);
+}
+
 /** The largest unread count a badge spells out; above it the badge reads `99+`. */
 export const UNREAD_BADGE_MAX = 99;
 
@@ -11,16 +28,17 @@ export const UNREAD_BADGE_MAX = 99;
 export function formatUnreadBadge(count: number, locale: string): string {
     if (!Number.isFinite(count) || count <= 0) return '';
 
-    const format = new Intl.NumberFormat(locale);
-    if (count > UNREAD_BADGE_MAX) return `${format.format(UNREAD_BADGE_MAX)}+`;
+    if (count > UNREAD_BADGE_MAX) return `${formatNumber(UNREAD_BADGE_MAX, locale)}+`;
 
-    return format.format(Math.floor(count));
+    return formatNumber(Math.floor(count), locale);
 }
 
 const BYTE_UNITS = ['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const;
+/** As CLDR writes them, and as `@iveri/react-kit` does. */
+const GEORGIAN_BYTE_UNITS = ['ბაიტი', 'კბაიტი', 'მეგაბაიტი', 'გიგაბაიტი'] as const;
 
 /**
- * A file's size in the reader's language: `340 KB`, `1,5 МБ`, `2,1 მბ`.
+ * A file's size in the reader's language: `340 kB`, `1,5 МБ`, `2,1 მეგაბაიტი`.
  *
  * `Intl.NumberFormat`'s unit style rather than a hand-made `KB`, because each language abbreviates
  * the units in its own script and puts its own separator in the decimal. Decimal units (1000), as
@@ -35,10 +53,15 @@ export function formatByteSize(bytes: number, locale: string): string {
         unit += 1;
     }
 
+    const maximumFractionDigits = unit === 0 || value >= 100 ? 0 : 1;
+    if (isGeorgian(locale)) {
+        return `${formatNumber(value, locale, { maximumFractionDigits })} ${GEORGIAN_BYTE_UNITS[unit]}`;
+    }
+
     return new Intl.NumberFormat(locale, {
         style: 'unit',
         unit: BYTE_UNITS[unit],
         unitDisplay: 'short',
-        maximumFractionDigits: unit === 0 || value >= 100 ? 0 : 1,
+        maximumFractionDigits,
     }).format(value);
 }

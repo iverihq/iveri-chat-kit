@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { FlatList } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
+import { chatQueryKeys } from '../query/index.js';
 import { CONVERSATION, conversation, keyTranslate, message, ownMessage } from '../testing/fixtures.js';
 import { createHarness } from '../testing/render.js';
 import { defaultChatTheme } from '../theme/index.js';
@@ -197,6 +198,32 @@ describe('MessageBubble', () => {
                 'chat.message.label {"name":"chat.common.you","time":"12:06 PM","text":"chat.message.deleted"}',
             ),
         ).toBeInTheDocument();
+    });
+});
+
+describe('what a phone’s screen reader is told', () => {
+    it('hears the whole of a long message, and one that arrives, once', async () => {
+        const harness = createHarness();
+        const long = message({ seq: 1, body: `${'word '.repeat(60)}end` });
+        const arrived = message({ seq: 2, body: 'I am here' });
+        harness.stub.on('GET', `/conversations/${CONVERSATION}`, () => ({ body: conversation() }));
+        harness.stub.on('GET', `/conversations/${CONVERSATION}/messages`, () => ({
+            body: { hasOlder: false, lastSeq: 1, messages: [long] },
+        }));
+        render(<ChatThreadScreen conversationId={CONVERSATION} />, { wrapper: harness.wrapper });
+
+        expect(await screen.findByRole('button', { name: /word end"\}$/u })).toBeInTheDocument();
+        expect(screen.getByTestId('arriving-messages')).toBeEmptyDOMElement();
+
+        await act(async () => {
+            harness.queryClient.setQueryData(chatQueryKeys.messages(CONVERSATION), {
+                messages: [long, arrived],
+                hasOlder: false,
+                lastSeq: 2,
+            });
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(screen.getByTestId('arriving-messages')).toHaveTextContent('Nino Beridze. I am here');
     });
 });
 

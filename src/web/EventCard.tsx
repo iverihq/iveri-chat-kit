@@ -11,6 +11,7 @@ import {
     eventState,
     formatScheduledTime,
     reminderText,
+    formatNumber,
 } from '../util/index.js';
 
 import { ConfirmDialog } from './ConfirmDialog.js';
@@ -110,7 +111,7 @@ export function EventCard({ message }: Readonly<EventCardProps>): React.JSX.Elem
                                 )}
                             >
                                 <span>{t(option.labelKey)}</span>
-                                <span className="tabular-nums">{new Intl.NumberFormat(locale).format(count)}</span>
+                                <span className="tabular-nums">{formatNumber(count, locale)}</span>
                             </button>
                         );
                     })}

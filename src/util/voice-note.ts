@@ -4,6 +4,7 @@ import type { ChatConversation, ChatMessage } from '@iveri/contracts/chat';
 
 import type { ChatTranslate } from '../i18n/index.js';
 
+import { formatNumber } from './format-number.js';
 import { personName } from './people.js';
 
 /** How fast a voice note can be played, in the order the control goes through them. */
@@ -20,7 +21,7 @@ export function nextVoiceSpeed(speed: ChatVoiceSpeed): ChatVoiceSpeed {
 
 /** "1.5×", with the decimal sign the reader's language uses. */
 export function formatVoiceSpeed(speed: ChatVoiceSpeed, locale: string): string {
-    return `${new Intl.NumberFormat(locale).format(speed)}×`;
+    return `${formatNumber(speed, locale)}×`;
 }
 
 /** What a device kept, read back: anything that is not a speed offered now is the ordinary one. */

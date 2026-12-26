@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useChatContext, useChatText } from '../provider/index.js';
 import { useRemoveChecklistItem, useTickChecklistItem } from '../query/index.js';
-import { checklistItemNote, describeChecklistError, doneCount } from '../util/index.js';
+import { checklistItemNote, describeChecklistError, doneCount, formatNumber } from '../util/index.js';
 
 import { AddChecklistItemSheet } from './AddChecklistItemSheet.js';
 import { ChatText } from './ChatText.js';
@@ -26,7 +26,6 @@ export function ChecklistCard({ message }: Readonly<NativeChecklistCardProps>): 
     const remove = useRemoveChecklistItem();
     const [isAdding, setIsAdding] = useState(false);
     const error = tick.error ?? remove.error;
-    const format = new Intl.NumberFormat(locale);
 
     return (
         <View style={styles.card}>
@@ -104,8 +103,8 @@ export function ChecklistCard({ message }: Readonly<NativeChecklistCardProps>): 
             <View style={styles.footer}>
                 <ChatText style={[styles.caption, { color: c.muted }]}>
                     {t('chat.checklist.progress', {
-                        done: format.format(doneCount(checklist)),
-                        total: format.format(checklist.items.length),
+                        done: formatNumber(doneCount(checklist), locale),
+                        total: formatNumber(checklist.items.length, locale),
                     })}
                 </ChatText>
                 {checklist.canChange && checklist.items.length < CHAT_CHECKLIST_MAX_ITEMS && (

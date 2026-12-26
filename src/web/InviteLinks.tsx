@@ -5,7 +5,7 @@ import { useId, useState } from 'react';
 
 import { useChatContext, useChatText, useNow } from '../provider/index.js';
 import { useCloseInviteLink, useInviteLinks } from '../query/index.js';
-import { describeError, inviteLinkLines, inviteLinkState } from '../util/index.js';
+import { describeError, inviteLinkLines, inviteLinkState, formatNumber } from '../util/index.js';
 
 import { ConfirmDialog } from './ConfirmDialog.js';
 import { CreateInviteLinkDialog } from './CreateInviteLinkDialog.js';
@@ -44,9 +44,7 @@ export function InviteLinks({
                     <LinkIcon className="h-4.5 w-4.5 shrink-0 text-chat-muted" />
                     {t('chat.invite-link.title')}
                     {list !== undefined && list.length > 0 && (
-                        <span className="font-normal text-chat-muted">
-                            {new Intl.NumberFormat(locale).format(list.length)}
-                        </span>
+                        <span className="font-normal text-chat-muted">{formatNumber(list.length, locale)}</span>
                     )}
                 </h3>
                 <p className="text-caption text-chat-muted">

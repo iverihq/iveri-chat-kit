@@ -1,6 +1,6 @@
 import { ChatCallKind, ChatConversationKind } from '@iveri/contracts/chat';
 import type { ChatConversation } from '@iveri/contracts/chat';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { useChatCallController, useChatContext, useChatText, useNow } from '../provider/index.js';
 import { useBlockChange, useBlocks, useChatProfile } from '../query/index.js';
@@ -57,6 +57,7 @@ export function ThreadHeader({
     const other = conversation.other;
     const isBlocked = other !== null && (blocks.data ?? []).some((block) => block.person.userId === other.userId);
 
+    const subtitleId = useId();
     const subtitle =
         heading.subtitle ??
         (heading.isSelf === true
@@ -103,6 +104,8 @@ export function ThreadHeader({
             <span className="flex min-w-0 flex-1 flex-col">
                 <span className={cn(LABEL_ROW, 'items-center')}>
                     <span
+                        // In the button the whole of it is the heading, since a button's own content has no structure.
+                        {...(onOpenDetails === undefined ? { role: 'heading', 'aria-level': 2 } : {})}
                         title={heading.title}
                         className={cn(
                             'line-clamp-2 [overflow-wrap:break-word] hyphens-auto leading-tight font-chat-display text-h3 font-semibold text-chat-ink',
@@ -125,7 +128,10 @@ export function ThreadHeader({
                 </span>
                 <StatusLineText line={other?.statusLine} />
                 {subtitle !== null && (
-                    <span className="[overflow-wrap:break-word] hyphens-auto leading-tight text-caption text-chat-muted">
+                    <span
+                        id={subtitleId}
+                        className="[overflow-wrap:break-word] hyphens-auto leading-tight text-caption text-chat-muted"
+                    >
                         {subtitle}
                     </span>
                 )}
@@ -148,17 +154,20 @@ export function ThreadHeader({
             {onOpenDetails === undefined ? (
                 <div className="flex min-w-0 flex-1 items-center gap-3 px-1.5 py-1">{identity}</div>
             ) : (
-                <button
-                    type="button"
-                    onClick={onOpenDetails}
-                    aria-label={`${heading.title}. ${t('chat.action.details')}`}
-                    className={cn(
-                        'flex min-w-0 flex-1 items-center gap-3 rounded-chat-card px-1.5 py-1 text-start transition-colors duration-fast hover:bg-chat-raised',
-                        FOCUS_RING,
-                    )}
-                >
-                    {identity}
-                </button>
+                <h2 className="flex min-w-0 flex-1">
+                    <button
+                        type="button"
+                        onClick={onOpenDetails}
+                        aria-label={`${heading.title}. ${t('chat.action.details')}`}
+                        aria-describedby={subtitle === null ? undefined : subtitleId}
+                        className={cn(
+                            'flex min-w-0 flex-1 items-center gap-3 rounded-chat-card px-1.5 py-1 text-start transition-colors duration-fast hover:bg-chat-raised',
+                            FOCUS_RING,
+                        )}
+                    >
+                        {identity}
+                    </button>
+                </h2>
             )}
             {onSearch !== undefined && (
                 <button

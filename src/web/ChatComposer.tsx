@@ -7,7 +7,7 @@ import {
     ChatConversationKind,
 } from '@iveri/contracts/chat';
 import type { ChatConversation, ChatMention, ChatMessage, ChatParticipant } from '@iveri/contracts/chat';
-import type { ClipboardEvent, DragEvent, KeyboardEvent } from 'react';
+import type { ClipboardEvent, DragEvent, KeyboardEvent, MouseEvent } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import { useChatContext, useChatText } from '../provider/index.js';
@@ -38,6 +38,7 @@ import {
     replyExcerpt,
     toReplyPreview,
     type ChatMentionQuery,
+    formatNumber,
 } from '../util/index.js';
 
 import { ChatMenu } from './ChatMenu.js';
@@ -144,6 +145,9 @@ export function ChatComposer({
     const field = useRef<HTMLTextAreaElement>(null);
     const photoInput = useRef<HTMLInputElement>(null);
     const fileInput = useRef<HTMLInputElement>(null);
+    const recordButton = useRef<HTMLButtonElement>(null);
+    const sendVoiceButton = useRef<HTMLButtonElement>(null);
+    const wasRecording = useRef(false);
     const previews = useRef(new Set<string>());
     const hintId = useId();
     const pickerId = useId();
@@ -170,6 +174,16 @@ export function ChatComposer({
     useEffect(() => {
         if (mode !== null) field.current?.focus();
     }, [mode]);
+
+    // Recording takes the composer's place and gives it back, each time with the button that was pressed.
+    const isRecording = recorder.status === 'recording';
+    useEffect(() => {
+        if (isRecording === wasRecording.current) return;
+        wasRecording.current = isRecording;
+        if (document.activeElement !== null && document.activeElement !== document.body) return;
+        if (isRecording) sendVoiceButton.current?.focus();
+        else (recordButton.current ?? field.current)?.focus();
+    }, [isRecording]);
 
     // The field grows with its text. A browser with `field-sizing` does this in CSS; elsewhere it is measured,
     // again whenever the field's width changes, because a field measured while its layout was still narrow
@@ -373,6 +387,12 @@ export function ChatComposer({
         });
     };
 
+    // A button that goes when it is pressed would take focus with it. Only after a key (`detail` is 0): after a tap, focus
+    // in the field opens a phone's keyboard, which nobody asked for.
+    const focusFieldAfterKey = (event: MouseEvent): void => {
+        if (event.detail === 0) field.current?.focus();
+    };
+
     const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
         if (candidates.length > 0) {
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -445,6 +465,7 @@ export function ChatComposer({
                     </span>
                 </div>
                 <button
+                    ref={sendVoiceButton}
                     type="button"
                     aria-label={t('chat.composer.send-voice')}
                     disabled={isSendingVoice}
@@ -501,8 +522,9 @@ export function ChatComposer({
                         aria-label={t(
                             mode.type === 'reply' ? 'chat.composer.cancel-reply' : 'chat.composer.cancel-edit',
                         )}
-                        onClick={() => {
+                        onClick={(event) => {
                             onModeChange(null);
+                            focusFieldAfterKey(event);
                         }}
                         className={cn(ICON_BUTTON, 'h-8 w-8')}
                     >
@@ -564,7 +586,8 @@ export function ChatComposer({
                             <button
                                 type="button"
                                 aria-label={t('chat.composer.remove-attachment', { name: draft.name })}
-                                onClick={() => {
+                                onClick={(event) => {
+                                    focusFieldAfterKey(event);
                                     if (draft.previewUrl !== null) {
                                         URL.revokeObjectURL(draft.previewUrl);
                                         previews.current.delete(draft.previewUrl);
@@ -572,7 +595,7 @@ export function ChatComposer({
                                     drafts.remove(draft.localId);
                                 }}
                                 className={cn(
-                                    'absolute end-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-chat-ink/60 text-white hover:bg-chat-ink/80',
+                                    'absolute end-0.5 top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-chat-ink/60 text-white hover:bg-chat-ink/80',
                                     FOCUS_RING,
                                 )}
                             >
@@ -754,6 +777,7 @@ export function ChatComposer({
                     </button>
                 ) : (
                     <button
+                        ref={recordButton}
                         type="button"
                         aria-label={t('chat.composer.record')}
                         onClick={() => {
@@ -789,7 +813,7 @@ export function ChatComposer({
                     >
                         {isTooLong
                             ? t('chat.composer.too-long', { max: CHAT_MESSAGE_MAX_LENGTH })
-                            : `${new Intl.NumberFormat(locale).format(text.length)} / ${new Intl.NumberFormat(locale).format(CHAT_MESSAGE_MAX_LENGTH)}`}
+                            : `${formatNumber(text.length, locale)} / ${formatNumber(CHAT_MESSAGE_MAX_LENGTH, locale)}`}
                     </span>
                 )}
             </div>

@@ -12,6 +12,7 @@ import {
     eventState,
     formatScheduledTime,
     reminderText,
+    formatNumber,
 } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
@@ -99,7 +100,7 @@ export function EventCard({ message }: Readonly<NativeEventCardProps>): React.JS
                                 {t(option.labelKey)}
                             </ChatText>
                             <ChatText style={{ fontSize: 14, color: isMine ? c.accentInk : c.muted }}>
-                                {new Intl.NumberFormat(locale).format(count)}
+                                {formatNumber(count, locale)}
                             </ChatText>
                         </Pressable>
                     );

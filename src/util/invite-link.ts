@@ -5,6 +5,7 @@ import type { ChatInviteLink } from '@iveri/contracts/chat';
 import { isChatApiError } from '../client/index.js';
 import type { ChatKitMessageKey, ChatTranslate } from '../i18n/index.js';
 
+import { formatNumber } from './format-number.js';
 import { describeError } from './refusal.js';
 import { formatScheduledTime } from './schedule.js';
 import { formatDateWithYear, type TimeLabelOptions } from './time-label.js';
@@ -44,20 +45,24 @@ export function inviteLinkState(link: ChatInviteLink, now: Date): ChatInviteLink
 
 /** What is worth saying under a link: how many came in and wait, when it ends and how many places are left. */
 export function inviteLinkLines(link: ChatInviteLink, t: ChatTranslate, options: TimeLabelOptions): string[] {
-    const number = new Intl.NumberFormat(options.locale);
     const lines = [
         t('chat.invite-link.joined', {
-            count: number.format(link.joinedCount),
+            count: formatNumber(link.joinedCount, options.locale),
             date: formatDateWithYear(new Date(link.createdAt), t, options),
         }),
     ];
 
     if (link.waitingCount > 0) {
-        lines.push(t('chat.invite-link.waiting', { count: number.format(link.waitingCount) }));
+        lines.push(t('chat.invite-link.waiting', { count: formatNumber(link.waitingCount, options.locale) }));
     }
     if (link.maxUses !== null) {
         const left = Math.max(0, link.maxUses - link.joinedCount - link.waitingCount);
-        lines.push(t('chat.invite-link.left', { left: number.format(left), max: number.format(link.maxUses) }));
+        lines.push(
+            t('chat.invite-link.left', {
+                left: formatNumber(left, options.locale),
+                max: formatNumber(link.maxUses, options.locale),
+            }),
+        );
     }
     if (link.expiresAt !== null) {
         lines.push(t('chat.invite-link.ends', { time: formatScheduledTime(link.expiresAt, t, options) }));

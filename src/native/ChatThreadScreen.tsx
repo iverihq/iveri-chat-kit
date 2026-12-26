@@ -65,6 +65,7 @@ import {
     type ChatThreadRow,
 } from '../util/index.js';
 
+import { ArrivingMessages } from './ArrivingMessages.js';
 import { CallBanner } from './CallBanner.js';
 import { ChatComposer, type NativeComposerMode } from './ChatComposer.js';
 import { ChatText } from './ChatText.js';
@@ -703,6 +704,11 @@ export function ChatThreadScreen({
                     }}
                 />
             </View>
+            <ArrivingMessages
+                conversationId={data.id}
+                messages={messages.window.messages}
+                isLoaded={!messages.isLoading}
+            />
             <View accessibilityLiveRegion="polite" style={styles.typing}>
                 {typingLine !== null && <ChatText style={[styles.caption, { color: c.muted }]}>{typingLine}</ChatText>}
             </View>
