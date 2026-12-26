@@ -655,6 +655,8 @@ default, for the reason stars are.
 - **Focus never goes with what held it**: `useMessageFocus` and `useKeptFocus` (rows that go), `usePanelFocus` (the details and shared media: to
   their heading, and back on closing), `useReturnFocus` (a name being changed). Only for somebody at a keyboard where a click would otherwise
   hold a toolbar open. Escape closes the details, but first a name being changed.
+- **A button's label stands in place of its words**, so on a phone it says them: the thread's header read "Details" and never whose conversation it was.
+  What pressing it does is the hint.
 - **`ChatCallHistory` takes the page's own `heading`**, and All and Missed are pressed buttons: they filter one list and are no tabs.
 - **Georgian never asks the browser** (`formatNumber`, `isGeorgian`, `time-label.ts`): Chrome says it can and writes "December 27" and "2.1 MB".
   Never call `Intl` or `toLocaleString` with the reader's language here.

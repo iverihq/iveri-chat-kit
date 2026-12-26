@@ -531,7 +531,11 @@ export function ChatThreadScreen({
                     )}
                     <Pressable
                         accessibilityRole={onOpenDetails === undefined ? undefined : 'button'}
-                        accessibilityLabel={onOpenDetails === undefined ? undefined : t('chat.action.details')}
+                        // The button's name stands in place of its words, so it says whose conversation this is.
+                        accessibilityLabel={[heading.title, heading.label, data.other?.statusLine?.text, subtitle]
+                            .filter((part) => part !== null && part !== undefined && part !== '')
+                            .join('. ')}
+                        accessibilityHint={onOpenDetails === undefined ? undefined : t('chat.action.details')}
                         disabled={onOpenDetails === undefined}
                         onPress={onOpenDetails}
                         style={styles.headerText}
@@ -625,6 +629,7 @@ export function ChatThreadScreen({
                             accessibilityRole="button"
                             accessibilityLabel={t('chat.action.unpin-message')}
                             hitSlop={8}
+                            style={styles.unpin}
                             onPress={() => {
                                 pin.mutate({ messageId: shownPin.id, pinned: false });
                             }}
@@ -771,7 +776,10 @@ export function ChatThreadScreen({
 
                                         return (
                                             <View style={styles.readers}>
-                                                <ChatText style={[styles.caption, { color: c.ink, fontWeight: '600' }]}>
+                                                <ChatText
+                                                    accessibilityRole="header"
+                                                    style={[styles.caption, { color: c.ink, fontWeight: '600' }]}
+                                                >
                                                     {t('chat.message.read-by-heading')}
                                                 </ChatText>
                                                 <ChatText style={[styles.caption, { color: c.inkSoft }]}>
@@ -780,6 +788,7 @@ export function ChatThreadScreen({
                                                 {read.waiting.length > 0 && (
                                                     <>
                                                         <ChatText
+                                                            accessibilityRole="header"
                                                             style={[
                                                                 styles.caption,
                                                                 { color: c.muted, fontWeight: '600' },
@@ -1049,6 +1058,7 @@ const styles = StyleSheet.create({
         borderBottomWidth: StyleSheet.hairlineWidth,
     },
     back: { width: 32, alignItems: 'center' },
+    unpin: { minWidth: 32, minHeight: 32, alignItems: 'center', justifyContent: 'center' },
     headerText: { flex: 1 },
     callButtons: { flexDirection: 'row', gap: 6 },
     callButton: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },

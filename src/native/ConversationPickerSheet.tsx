@@ -80,7 +80,9 @@ export function ConversationPickerSheet({
 
     return (
         <View style={styles.sheet}>
-            <ChatText style={[styles.title, { color: c.ink }]}>{title}</ChatText>
+            <ChatText accessibilityRole="header" style={[styles.title, { color: c.ink }]}>
+                {title}
+            </ChatText>
             <ChatText style={[styles.caption, { color: c.muted }]}>{hint}</ChatText>
             <TextInput
                 value={query}
