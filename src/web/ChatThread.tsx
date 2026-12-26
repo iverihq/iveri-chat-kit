@@ -127,6 +127,7 @@ function ChatThreadView({
     const [highlightedSeq, setHighlightedSeq] = useState<Nullable<number>>(null);
     const [opened, setOpened] = useState<Nullable<{ id: UUID; seq: number }>>(null);
     const scroller = useRef<HTMLDivElement>(null);
+    const jumpedToSeq = useRef<Nullable<number>>(null);
     const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // My read position is frozen when a conversation opens, so the "new messages" line stays where it was
@@ -164,12 +165,15 @@ function ChatThreadView({
     );
 
     const jumpTo = useCallback(
-        async (seq: number): Promise<void> => {
+        async (seq: number, { keepFocus = false }: { keepFocus?: boolean } = {}): Promise<void> => {
             for (let page = 0; page <= MAX_JUMP_PAGES; page += 1) {
                 await nextFrame();
                 const node = scroller.current?.querySelector<HTMLElement>(`[data-seq="${seq}"]`);
                 if (node !== null && node !== undefined) {
                     node.scrollIntoView({ block: 'center', behavior: 'smooth' });
+                    // Read out where it is, and Tab goes on from there. The search bar keeps focus for its next hit.
+                    if (!keepFocus) node.focus({ preventScroll: true });
+                    jumpedToSeq.current = seq;
                     setHighlightedSeq(seq);
                     if (highlightTimer.current !== null) clearTimeout(highlightTimer.current);
                     highlightTimer.current = setTimeout(() => {
@@ -255,6 +259,7 @@ function ChatThreadView({
                     onOpenDetails={onOpenDetails}
                     onGone={onGone}
                     onSearch={() => {
+                        jumpedToSeq.current = null;
                         setSearching(true);
                     }}
                 />
@@ -264,10 +269,15 @@ function ChatThreadView({
                 <ThreadSearchBar
                     conversationId={data.id}
                     onJumpTo={(seq) => {
-                        void jumpTo(seq);
+                        void jumpTo(seq, { keepFocus: true });
                     }}
                     onClose={() => {
                         setSearching(false);
+                        // From the bar, which is gone, to the message it found last.
+                        const found = scroller.current?.querySelector<HTMLElement>(
+                            `[data-seq="${jumpedToSeq.current ?? ''}"]`,
+                        );
+                        (found ?? scroller.current)?.focus({ preventScroll: true });
                     }}
                 />
             )}
@@ -285,6 +295,8 @@ function ChatThreadView({
                     void jumpTo(seq);
                 }}
                 onUnpin={(messageId) => {
+                    // The bar goes with the last pinned message, and the button that was pressed with it.
+                    scroller.current?.focus({ preventScroll: true });
                     pin.mutate({ messageId, pinned: false });
                 }}
             />

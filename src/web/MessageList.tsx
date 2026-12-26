@@ -20,10 +20,12 @@ import {
     type ChatThreadItem,
 } from '../util/index.js';
 
+import { ArrivingMessages } from './ArrivingMessages.js';
 import { ChatAvatar } from './ChatAvatar.js';
 import { ArrowDownIcon, AtIcon, ChatBubblesIcon } from './icons.js';
 import { MessageBubble, type BubblePosition, type BubbleSelection } from './MessageBubble.js';
 import { cn, FOCUS_RING, QUIET_BUTTON } from './style.js';
+import { focusThreadItem, THREAD_ITEM, useMessageFocus } from './use-message-focus.js';
 
 /** Within this many pixels of the end counts as "at the bottom": new messages keep the view pinned there. */
 const BOTTOM_SLACK_PX = 96;
@@ -68,7 +70,8 @@ function positionIn(run: ChatMessageRun, index: number): BubblePosition {
 /**
  * The conversation itself: days under their separators, each day as runs by sender, notices centred.
  *
- * A `log` region with polite announcements, which is what a screen reader expects of a chat. Scrolling
+ * A `log`, which is what a screen reader expects of a chat, with its own announcing turned off: what has just arrived
+ * is said by `ArrivingMessages`, once. Tab stops at one message and the arrows go to the others (`useMessageFocus`). Scrolling
  * is handled here and nowhere else: opening lands on the "new messages" line (or the end), loading older
  * pages keeps what was on screen exactly where it was, and an arriving message keeps the view at the end
  * only if the reader was already there (or wrote it), so reading back through a conversation is never
@@ -119,6 +122,11 @@ export function MessageList({
         (participant) => !participant.isMe && participant.status === ChatParticipantStatus.ACTIVE,
     ).length;
     const showsSenders = conversation.isGroup || activeOthers > 1;
+    const messageIds = useMemo(
+        () => items.flatMap((item) => (item.type === 'message' ? [item.message.id] : [])),
+        [items],
+    );
+    const { currentId, ...focusHandlers } = useMessageFocus(messageIds, scrollerRef);
     const newestSeq = messages.window.messages.at(-1)?.seq ?? 0;
 
     const reportReadIfAtEnd = (): void => {
@@ -228,9 +236,21 @@ export function MessageList({
 
         if (run.isSystem && first.type === 'message') {
             const quoted = quotedEvent(first.message);
+            const notice = systemNoticeText(first.message.systemKey ?? '', first.message.systemVariables, translate, {
+                myUserId: currentUserId,
+                time: { locale, timeZone, now },
+            });
 
             return (
-                <div key={run.key} className="flex justify-center px-6 py-1" data-seq={first.message.seq}>
+                <div
+                    key={run.key}
+                    data-seq={first.message.seq}
+                    {...{ [THREAD_ITEM]: first.message.id }}
+                    role="group"
+                    aria-label={quoted === null ? notice : `${quoted.title}. ${notice}`}
+                    tabIndex={first.message.id === currentId ? 0 : -1}
+                    className={cn('flex justify-center rounded-chat-control px-6 py-1', FOCUS_RING)}
+                >
                     <div className="max-w-md rounded-chat-control bg-chat-sunken px-3 py-1.5 text-center text-small text-chat-ink-soft">
                         {quoted !== null && (
                             <button
@@ -247,12 +267,7 @@ export function MessageList({
                                 {quoted.title}
                             </button>
                         )}
-                        <p>
-                            {systemNoticeText(first.message.systemKey ?? '', first.message.systemVariables, translate, {
-                                myUserId: currentUserId,
-                                time: { locale, timeZone, now },
-                            })}
-                        </p>
+                        <p>{notice}</p>
                     </div>
                 </div>
             );
@@ -306,6 +321,7 @@ export function MessageList({
                             onMediaLoad={pinToBottom}
                             onSelect={onSelect}
                             selection={selectionOf(item)}
+                            isCurrent={item.type === 'message' && item.message.id === currentId}
                         />
                     ))}
                 </div>
@@ -318,10 +334,11 @@ export function MessageList({
             <div
                 ref={scrollerRef}
                 role="log"
-                aria-live="polite"
-                aria-relevant="additions"
+                aria-live="off"
                 aria-label={t('chat.thread.messages')}
-                tabIndex={0}
+                // Focused when choosing messages ends; Tab goes to a message instead, and the arrows scroll with it.
+                tabIndex={-1}
+                {...focusHandlers}
                 onScroll={onScroll}
                 // overflow-x-hidden: a message's toolbar is laid out beside its bubble even while hidden, and
                 // beside a wide bubble it reached past the thread, which then scrolled sideways for good. A thread
@@ -394,6 +411,12 @@ export function MessageList({
                 })}
             </div>
 
+            <ArrivingMessages
+                conversationId={conversation.id}
+                messages={messages.window.messages}
+                isLoaded={!messages.isLoading}
+            />
+
             {mentions !== undefined && mentions.seqs.length > 0 && (
                 <button
                     type="button"
@@ -424,6 +447,9 @@ export function MessageList({
                     aria-label={t('chat.thread.jump-latest')}
                     onClick={() => {
                         const node = scrollerRef.current;
+                        // This button goes once the end is reached, and focus must not go with it.
+                        const newest = messageIds.at(-1);
+                        if (newest !== undefined) focusThreadItem(node, newest, { preventScroll: true });
                         if (node !== null) node.scrollTo({ top: node.scrollHeight, behavior: 'smooth' });
                     }}
                     className={cn(

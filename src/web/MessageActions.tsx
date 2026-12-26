@@ -46,6 +46,8 @@ export interface MessageActionsProps {
     /** Opened from outside: a right click or a long press on the bubble. */
     isMenuOpen?: boolean;
     onMenuOpenChange?: (isOpen: boolean) => void;
+    /** Off for every message but the one Tab stops at; the buttons are still there for a pointer and a screen reader. */
+    isTabStop?: boolean;
     className?: string;
 }
 
@@ -67,6 +69,7 @@ export function MessageActions({
     onShowReactors,
     isMenuOpen,
     onMenuOpenChange,
+    isTabStop = true,
     className,
 }: Readonly<MessageActionsProps>): React.JSX.Element {
     const t = useChatText();
@@ -85,6 +88,7 @@ export function MessageActions({
     const [copied, setCopied] = useState(false);
     const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const mine = myReaction(message.reactions);
+    const tabIndex = isTabStop ? undefined : -1;
 
     useEffect(
         () => (): void => {
@@ -266,6 +270,7 @@ export function MessageActions({
                     <button
                         ref={reactButton}
                         type="button"
+                        tabIndex={tabIndex}
                         aria-label={t('chat.reaction.add')}
                         aria-expanded={isPicking}
                         onClick={() => {
@@ -298,7 +303,10 @@ export function MessageActions({
                                     type="button"
                                     aria-pressed={mine === emoji}
                                     aria-label={t('chat.reaction.react-with', { emoji })}
-                                    onClick={() => {
+                                    onClick={(event) => {
+                                        // The emoji under focus goes with the picker. `detail` is 0 for a key: after a
+                                        // click, focus here would hold the toolbar open over the thread.
+                                        if (event.detail === 0) reactButton.current?.focus();
                                         closePicker();
                                         onReact(mine === emoji ? null : emoji);
                                     }}
@@ -318,6 +326,7 @@ export function MessageActions({
             {permissions.canReply && (
                 <button
                     type="button"
+                    tabIndex={tabIndex}
                     aria-label={t('chat.action.reply')}
                     onClick={onReply}
                     className={cn(ICON_BUTTON, 'h-8 w-8')}
@@ -331,6 +340,7 @@ export function MessageActions({
                 isOpen={isMenuOpen}
                 onOpenChange={setMenuOpen}
                 triggerClassName="h-8 w-8"
+                triggerTabIndex={tabIndex}
                 placement="above"
                 align={message.isOwn ? 'start' : 'end'}
             />

@@ -4,6 +4,7 @@ export * from './use-attachments.js';
 export * from './use-call-history.js';
 export * from './use-call-session.js';
 export * from './use-clear-unread-mark.js';
+export * from './use-arriving-messages.js';
 export * from './use-calls.js';
 export * from './use-checklists.js';
 export * from './use-conversation-draft.js';

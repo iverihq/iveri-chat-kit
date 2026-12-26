@@ -32,6 +32,7 @@ import {
     productText,
     statusLineText,
     statusLineUntil,
+    formatNumber,
 } from '../util/index.js';
 
 import { ChatAvatar } from './ChatAvatar.js';
@@ -551,7 +552,7 @@ export function GroupInfo({
                     <section className="flex flex-col gap-1">
                         <div className="flex items-center gap-2 pb-1">
                             <h3 className="flex-1 text-caption font-semibold text-chat-faint">
-                                {t('chat.group.members')} · {new Intl.NumberFormat(locale).format(members.length)}
+                                {t('chat.group.members')} · {formatNumber(members.length, locale)}
                             </h3>
                             {manages && (
                                 <button

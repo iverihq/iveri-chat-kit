@@ -1,6 +1,6 @@
 import type { UUID } from '@iveri/contracts';
 import { ChatCallDirection, ChatCallKind, type ChatCallHistoryEntry } from '@iveri/contracts/chat';
-import { useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import { useChatCallController, useChatContext, useChatText, useNow } from '../provider/index.js';
 import { useCallHistory } from '../query/index.js';
@@ -23,6 +23,8 @@ import { cn, FOCUS_RING, ICON_BUTTON, QUIET_BUTTON } from './style.js';
 export interface ChatCallHistoryProps {
     /** Opens the conversation a call was in. */
     onSelectConversation?: (conversationId: UUID) => void;
+    /** Drawn in place of the title, by an app whose page this is: the page's own `h1`. */
+    heading?: ReactNode;
     className?: string;
 }
 
@@ -36,6 +38,7 @@ function CallRow({
     const t = useChatText();
     const { locale, timeZone, translate } = useChatContext();
     const now = useNow();
+    const detailsId = useId();
     const controller = useChatCallController();
     const outcome = callHistoryOutcome(entry);
     const isMissed = outcome === 'missed';
@@ -53,6 +56,8 @@ function CallRow({
                 onClick={() => onSelectConversation?.(entry.conversationId)}
                 disabled={onSelectConversation === undefined}
                 aria-label={t('chat.calls.open-chat', { name: title })}
+                // The label stands in place of what is written here, so what happened and when is said after it.
+                aria-describedby={`${detailsId}-outcome ${detailsId}-when`}
                 className={cn('flex min-w-0 flex-1 items-center gap-3 rounded-chat-control text-start', FOCUS_RING)}
             >
                 <ChatAvatar name={title} image={entry.avatar} />
@@ -65,12 +70,17 @@ function CallRow({
                     >
                         {title}
                     </span>
-                    <span className={cn('text-small', isMissed ? 'text-critical' : 'text-chat-muted')}>
+                    <span
+                        id={`${detailsId}-outcome`}
+                        className={cn('text-small', isMissed ? 'text-critical' : 'text-chat-muted')}
+                    >
                         <span aria-hidden="true">{arrow} </span>
                         {line}
                         {duration !== null && ` · ${duration}`}
                     </span>
-                    <span className="text-caption text-chat-faint">{when}</span>
+                    <span id={`${detailsId}-when`} className="text-caption text-chat-faint">
+                        {when}
+                    </span>
                 </span>
             </button>
             {controller !== null && (
@@ -98,6 +108,7 @@ function CallRow({
  */
 export function ChatCallHistory({
     onSelectConversation,
+    heading,
     className,
 }: Readonly<ChatCallHistoryProps>): React.JSX.Element {
     const t = useChatText();
@@ -109,14 +120,19 @@ export function ChatCallHistory({
         <ChatThemeScope>
             <section className={cn('flex h-full min-h-0 flex-col bg-chat-surface', className)}>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-chat-line px-4 py-3">
-                    <h2 className="font-chat-display text-h3 font-bold text-chat-ink">{t('chat.calls.title')}</h2>
-                    <div role="tablist" className="flex gap-0.5 rounded-chat-control bg-chat-sunken p-0.5">
+                    {heading ?? (
+                        <h2 className="font-chat-display text-h3 font-bold text-chat-ink">{t('chat.calls.title')}</h2>
+                    )}
+                    <div
+                        role="group"
+                        aria-label={t('chat.calls.title')}
+                        className="flex gap-0.5 rounded-chat-control bg-chat-sunken p-0.5"
+                    >
                         {[false, true].map((missed) => (
                             <button
                                 key={String(missed)}
                                 type="button"
-                                role="tab"
-                                aria-selected={missedOnly === missed}
+                                aria-pressed={missedOnly === missed}
                                 onClick={() => {
                                     setMissedOnly(missed);
                                 }}
@@ -135,7 +151,9 @@ export function ChatCallHistory({
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto">
                     {history.isLoading ? (
-                        <p className="p-6 text-center text-small text-chat-muted">{t('chat.common.loading')}</p>
+                        <p role="status" className="p-6 text-center text-small text-chat-muted">
+                            {t('chat.common.loading')}
+                        </p>
                     ) : history.isError ? (
                         <div className="flex flex-col items-center gap-3 p-6 text-center">
                             <p role="alert" className="text-small text-chat-ink-soft">

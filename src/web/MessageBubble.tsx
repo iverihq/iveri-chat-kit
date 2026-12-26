@@ -1,7 +1,7 @@
 import type { Nullable, UUID } from '@iveri/contracts';
-import { ChatAttachmentKind } from '@iveri/contracts/chat';
+import { CHAT_MESSAGE_MAX_LENGTH, ChatAttachmentKind } from '@iveri/contracts/chat';
 import type { ChatAttachment, ChatConversation, ChatMessage, ChatReplyPreview } from '@iveri/contracts/chat';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
 import type { ChatDeleteScope } from '../client/index.js';
@@ -35,6 +35,7 @@ import { ReactionBar } from './ReactionBar.js';
 import { ReactorsDialog } from './ReactorsDialog.js';
 import { ReadMark } from './ReadMark.js';
 import { cn, FOCUS_RING } from './style.js';
+import { MESSAGE_TOOLBAR, SELECT_TARGET, THREAD_ITEM } from './use-message-focus.js';
 
 /** Where a bubble sits in its run, which decides which corners tuck in toward the sender's side. */
 export type BubblePosition = 'single' | 'first' | 'middle' | 'last';
@@ -102,6 +103,8 @@ export interface MessageBubbleProps {
     onSelect?: (messageId: UUID) => void;
     /** Set while messages are being chosen: a press chooses this one or lets it go, and does nothing else. */
     selection?: BubbleSelection;
+    /** The one message Tab stops at; the arrows go to the others. */
+    isCurrent?: boolean;
 }
 
 export interface BubbleSelection {
@@ -155,16 +158,20 @@ function SelectTarget({
     isOwn,
     selection,
     messageId,
+    isCurrent,
 }: Readonly<{
     label: string;
     isOwn: boolean;
     selection: BubbleSelection;
     messageId: UUID;
+    isCurrent: boolean;
 }>): React.JSX.Element {
     return (
         <button
             type="button"
             role="checkbox"
+            {...{ [SELECT_TARGET]: '' }}
+            tabIndex={isCurrent ? 0 : -1}
             aria-checked={selection.isSelected}
             aria-label={label}
             disabled={selection.isDisabled}
@@ -222,6 +229,7 @@ export function MessageBubble({
     onMediaLoad,
     onSelect,
     selection,
+    isCurrent = false,
 }: Readonly<MessageBubbleProps>): React.JSX.Element {
     const t = useChatText();
     const { translate, locale, timeZone, currentUserId, allowStars, allowReminders, showWhoReacted, allowVoiceExtras } =
@@ -260,6 +268,7 @@ export function MessageBubble({
     const permissions = message === null ? null : messagePermissions(message, conversation, now);
     const isSelecting = selection !== undefined;
     const canSelect = message !== null && isSelectable(message);
+    const hasCheckbox = selection !== undefined && canSelect && !selection.isDisabled;
 
     // Measured whenever the toolbar is about to show: beside the bubble (to the left of mine, to the right of
     // everybody else's) where the thread has room for it, otherwise above the bubble, or below it when the bubble is
@@ -280,6 +289,13 @@ export function MessageBubble({
         isTapping.current = false;
         placeToolbar();
         setIsMenuOpen(true);
+    };
+
+    // The menu holds everything the toolbar does but the reaction, which is one Tab further on.
+    const onKeyDown = (event: KeyboardEvent): void => {
+        if (event.target !== root.current || (event.key !== 'Enter' && event.key !== ' ')) return;
+        event.preventDefault();
+        if (permissions !== null && !isSelecting && !isDeleted) openMenu();
     };
 
     const cancelPress = (): void => {
@@ -349,7 +365,7 @@ export function MessageBubble({
                 </span>
             )}
             <time dateTime={sentAt}>{formatMessageTime(sentAt, { locale, timeZone })}</time>
-            {readState !== null && <ReadMark state={readState} />}
+            {readState !== null && <ReadMark state={readState} isTabStop={isCurrent} />}
         </span>
     );
 
@@ -359,8 +375,18 @@ export function MessageBubble({
             data-seq={message?.seq}
             data-revealed={isRevealed ? 'true' : undefined}
             data-message-id={message?.id}
+            {...(message === null
+                ? {}
+                : {
+                      [THREAD_ITEM]: message.id,
+                      role: 'group',
+                      'aria-label': `${senderName}. ${messageExcerpt(message, translate, CHAT_MESSAGE_MAX_LENGTH)}. ${formatMessageTime(sentAt, { locale, timeZone })}`,
+                      tabIndex: isCurrent && !hasCheckbox ? 0 : -1,
+                      onKeyDown,
+                  })}
             className={cn(
-                'group/message relative flex w-fit max-w-full flex-col',
+                'group/message relative flex w-fit max-w-full flex-col rounded-chat-card',
+                FOCUS_RING,
                 isOwn ? 'items-end self-end' : 'items-start',
             )}
             onContextMenu={(event) => {
@@ -460,6 +486,7 @@ export function MessageBubble({
                         isOwn={isOwn}
                         selection={selection}
                         messageId={message.id}
+                        isCurrent={isCurrent}
                     />
                 )}
                 {message !== null && permissions !== null && !isDeleted && !isSelecting && (
@@ -467,6 +494,7 @@ export function MessageBubble({
                     // to the other never leaves the message and the toolbar stays.
                     <div
                         ref={toolbar}
+                        {...{ [MESSAGE_TOOLBAR]: '' }}
                         className={cn(
                             // Raised while in use: the toolbar is its own stacking context (it is translated), so an
                             // open menu or picker would otherwise sit under the next message's toolbar.
@@ -485,6 +513,7 @@ export function MessageBubble({
                             permissions={permissions}
                             isMenuOpen={isMenuOpen}
                             onMenuOpenChange={setIsMenuOpen}
+                            isTabStop={isCurrent}
                             onReply={() => {
                                 onReply(message);
                             }}
@@ -526,6 +555,7 @@ export function MessageBubble({
                     reactions={message.reactions}
                     isOwn={isOwn}
                     disabled={permissions?.canReact !== true || isSelecting}
+                    isTabStop={isCurrent}
                     onReact={(emoji) => {
                         onReact(message.id, emoji);
                     }}

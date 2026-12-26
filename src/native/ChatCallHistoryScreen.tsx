@@ -46,13 +46,16 @@ export function ChatCallHistoryScreen({
         const title = callHistoryTitle(entry, translate);
         const seconds = callHistoryDuration(entry);
         const duration = seconds === null ? null : formatDuration(seconds * 1000);
+        const line = `${t(CALL_HISTORY_KEYS[outcome], { kind: entry.kind })}${duration === null ? '' : ` · ${duration}`}`;
+        const when = `${formatDayLabel(entry.createdAt, translate, { locale, timeZone, now })} · ${formatMessageTime(entry.createdAt, { locale, timeZone })}`;
         const arrow = entry.direction === ChatCallDirection.OUTGOING ? '↗' : '↙';
 
         return (
             <View style={[styles.row, { borderBottomColor: c.line }]}>
                 <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={t('chat.calls.open-chat', { name: title })}
+                    // It stands in place of the three lines, so it says all of them.
+                    accessibilityLabel={`${t('chat.calls.open-chat', { name: title })}. ${line}. ${when}`}
                     disabled={onSelectConversation === undefined}
                     onPress={() => onSelectConversation?.(entry.conversationId)}
                     style={styles.rowText}
@@ -61,11 +64,9 @@ export function ChatCallHistoryScreen({
                         {title}
                     </ChatText>
                     <ChatText style={{ fontSize: 14, color: isMissed ? c.critical : c.muted }}>
-                        {`${arrow} ${t(CALL_HISTORY_KEYS[outcome], { kind: entry.kind })}${duration === null ? '' : ` · ${duration}`}`}
+                        {`${arrow} ${line}`}
                     </ChatText>
-                    <ChatText style={{ fontSize: 12, color: c.faint }}>
-                        {`${formatDayLabel(entry.createdAt, translate, { locale, timeZone, now })} · ${formatMessageTime(entry.createdAt, { locale, timeZone })}`}
-                    </ChatText>
+                    <ChatText style={{ fontSize: 12, color: c.faint }}>{when}</ChatText>
                 </Pressable>
                 {calls !== null && (
                     <Pressable
