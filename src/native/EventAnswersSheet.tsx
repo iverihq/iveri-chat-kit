@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { useChatContext, useChatText } from '../provider/index.js';
 import { useEventAnswers } from '../query/index.js';
-import { EVENT_ANSWERS } from '../util/index.js';
+import { EVENT_ANSWERS, formatNumber } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
 import { FolderSheetModal } from './FolderSheets.js';
@@ -61,7 +61,7 @@ export function EventAnswersSheet({ message, onClose }: Readonly<EventAnswersShe
                         return (
                             <View key={answer} style={styles.group}>
                                 <ChatText accessibilityRole="header" style={[styles.heading, { color: c.ink }]}>
-                                    {`${t(labelKey)} · ${new Intl.NumberFormat(locale).format(guests.length)}`}
+                                    {`${t(labelKey)} · ${formatNumber(guests.length, locale)}`}
                                 </ChatText>
                                 {guests.length === 0 && (
                                     <ChatText style={[styles.caption, { color: c.muted }]}>

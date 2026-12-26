@@ -14,6 +14,7 @@ import {
     inviteLinkLines,
     inviteLinkState,
     type ChatInviteLinkOption,
+    formatNumber,
 } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
@@ -314,7 +315,7 @@ function CreateInviteLinkSheet({
         options.map(({ key, value, labelKey }) => ({
             key,
             value,
-            label: labelKey === null ? new Intl.NumberFormat(locale).format(value ?? 0) : t(labelKey),
+            label: labelKey === null ? formatNumber(value ?? 0, locale) : t(labelKey),
         }));
 
     const create = async (): Promise<void> => {

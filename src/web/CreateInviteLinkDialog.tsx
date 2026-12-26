@@ -9,6 +9,7 @@ import {
     INVITE_LINK_ENDS,
     INVITE_LINK_PLACES,
     type ChatInviteLinkOption,
+    formatNumber,
 } from '../util/index.js';
 
 import { ChatDialog } from './ChatDialog.js';
@@ -53,9 +54,7 @@ function OptionChips({
                             }}
                             className="sr-only"
                         />
-                        {option.labelKey === null
-                            ? new Intl.NumberFormat(locale).format(option.value ?? 0)
-                            : t(option.labelKey)}
+                        {option.labelKey === null ? formatNumber(option.value ?? 0, locale) : t(option.labelKey)}
                     </label>
                 ))}
             </div>

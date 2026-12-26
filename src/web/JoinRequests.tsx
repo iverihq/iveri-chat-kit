@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { useChatContext, useChatText, useNow } from '../provider/index.js';
 import { useAnswerJoinRequest, useJoinRequests } from '../query/index.js';
-import { describeError, formatInboxTime, personName } from '../util/index.js';
+import { describeError, formatInboxTime, personName, formatNumber } from '../util/index.js';
 
 import { ChatAvatar } from './ChatAvatar.js';
 import { ForwardIcon, PersonAddIcon } from './icons.js';
@@ -64,7 +64,7 @@ export function JoinRequestList({ conversationId }: Readonly<{ conversationId: U
     return (
         <section className="flex flex-col gap-2">
             <h3 className="text-caption font-semibold text-chat-faint">
-                {t('chat.group.join-requests')} · {new Intl.NumberFormat(locale).format(waiting.length)}
+                {t('chat.group.join-requests')} · {formatNumber(waiting.length, locale)}
             </h3>
             <ul className="flex flex-col gap-3">
                 {waiting.map(({ person, askedAt }) => {

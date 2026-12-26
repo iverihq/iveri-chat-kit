@@ -3,6 +3,7 @@ import type { ChatChecklistEntry } from '@iveri/contracts/chat';
 
 import { useChatContext, useChatText } from '../provider/index.js';
 import { useChecklists } from '../query/index.js';
+import { formatNumber } from '../util/index.js';
 
 import { cn, FOCUS_RING, QUIET_BUTTON } from './style.js';
 
@@ -17,7 +18,6 @@ export function ChecklistList({ conversationId, onOpen }: Readonly<ChecklistList
     const t = useChatText();
     const { locale } = useChatContext();
     const checklists = useChecklists(conversationId);
-    const format = new Intl.NumberFormat(locale);
 
     if (checklists.isError) {
         return (
@@ -64,8 +64,8 @@ export function ChecklistList({ conversationId, onOpen }: Readonly<ChecklistList
                         </span>
                         <span className="text-caption text-chat-muted tabular-nums">
                             {t('chat.checklist.progress', {
-                                done: format.format(entry.doneCount),
-                                total: format.format(entry.itemCount),
+                                done: formatNumber(entry.doneCount, locale),
+                                total: formatNumber(entry.itemCount, locale),
                             })}
                         </span>
                     </button>

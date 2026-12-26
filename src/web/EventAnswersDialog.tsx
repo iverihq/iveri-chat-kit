@@ -3,7 +3,7 @@ import { ChatEventAnswer } from '@iveri/contracts/chat';
 
 import { useChatContext, useChatText } from '../provider/index.js';
 import { useEventAnswers } from '../query/index.js';
-import { EVENT_ANSWERS } from '../util/index.js';
+import { EVENT_ANSWERS, formatNumber } from '../util/index.js';
 
 import { ChatAvatar } from './ChatAvatar.js';
 import { ChatDialog } from './ChatDialog.js';
@@ -62,7 +62,7 @@ export function EventAnswersDialog({ message, onClose }: Readonly<EventAnswersDi
                                 <h3 className="flex items-baseline justify-between gap-3 text-small font-semibold text-chat-ink">
                                     <span className="min-w-0 break-words">{t(labelKey)}</span>
                                     <span className="shrink-0 text-caption text-chat-muted tabular-nums">
-                                        {new Intl.NumberFormat(locale).format(guests.length)}
+                                        {formatNumber(guests.length, locale)}
                                     </span>
                                 </h3>
                                 {guests.length === 0 ? (

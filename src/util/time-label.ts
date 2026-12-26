@@ -1,6 +1,7 @@
 import type { ChatTranslate } from '../i18n/index.js';
 
 import { calendarDay, calendarDaysBetween } from './calendar.js';
+import { isGeorgian } from './format-number.js';
 
 /**
  * Every date and time the kit shows, formatted with `Intl` in **the locale the app passed in** and
@@ -14,8 +15,8 @@ export interface TimeLabelOptions {
     /** "Now", passed in so a label is a pure function of its inputs. */
     now?: Date;
     /**
-     * Whether this browser has the locale's date data. Detected when absent; a spec sets it. A browser
-     * built with reduced ICU (some Chromium builds) has none for Georgian and answers in English.
+     * Whether this browser has the locale's date data. Detected when absent; a spec sets it. Georgian is taken not to
+     * have it anywhere: Chrome answers in English or with `M12 27`, and every browser should write the same.
      */
     hasLocaleData?: boolean;
 }
@@ -42,7 +43,7 @@ export function hasDateDataFor(locale: string): boolean {
 }
 
 function usesOwnNames(options: TimeLabelOptions): boolean {
-    return !(options.hasLocaleData ?? hasDateDataFor(options.locale));
+    return !(options.hasLocaleData ?? (!isGeorgian(options.locale) && hasDateDataFor(options.locale)));
 }
 
 /**

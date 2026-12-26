@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useChatContext, useChatText } from '../provider/index.js';
 import { useChecklists } from '../query/index.js';
+import { formatNumber } from '../util/index.js';
 
 import { ChatText } from './ChatText.js';
 import { useChatNative } from './native-context.js';
@@ -21,7 +22,6 @@ export function ChecklistList({ conversationId, onOpen }: Readonly<NativeCheckli
     const { theme } = useChatNative();
     const c = theme.color;
     const checklists = useChecklists(conversationId);
-    const format = new Intl.NumberFormat(locale);
 
     if (checklists.isError) {
         return (
@@ -71,8 +71,8 @@ export function ChecklistList({ conversationId, onOpen }: Readonly<NativeCheckli
                     </ChatText>
                     <ChatText style={[styles.caption, { color: c.muted }]}>
                         {t('chat.checklist.progress', {
-                            done: format.format(entry.doneCount),
-                            total: format.format(entry.itemCount),
+                            done: formatNumber(entry.doneCount, locale),
+                            total: formatNumber(entry.itemCount, locale),
                         })}
                     </ChatText>
                 </Pressable>
