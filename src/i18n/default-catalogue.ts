@@ -5,7 +5,7 @@ import type { ChatCatalogue } from './catalogue.type.js';
 
 export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
     namespace: 'chat-kit',
-    version: 38,
+    version: 39,
     sourceLocale: 'en',
     messages: {
         en: {
@@ -332,6 +332,10 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.group.member-options': 'Options for {name}',
             'chat.group.members': 'Members',
             'chat.group.remove': 'Remove from group',
+            'chat.group.remove-body': 'An owner or an admin can add this person again later.',
+            'chat.group.remove-body-links':
+                'This person cannot come back by an invitation link until an owner or an admin adds them again.',
+            'chat.group.remove-title': 'Remove {name}?',
             'chat.group.rename': 'Rename group',
             'chat.group.role.admin': 'Admin',
             'chat.group.role.member': 'Member',
@@ -565,6 +569,8 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.refusal.not-writable': 'This conversation is read-only now.',
             'chat.refusal.pin-limit': 'You can pin up to {max} conversations.',
             'chat.refusal.poll-closed': 'This poll is closed.',
+            'chat.refusal.removed-from-group':
+                'You cannot join this group by a link. An owner or an admin can add people.',
             'chat.refusal.request-pending': 'Accept this request to reply.',
             'chat.refusal.suspended': 'Your account is restricted, so you cannot do this right now.',
             'chat.refusal.usage-limit-reached':
@@ -1101,6 +1107,10 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.group.member-options': 'მოქმედებები: {name}',
             'chat.group.members': 'წევრები',
             'chat.group.remove': 'ჯგუფიდან ამოშლა',
+            'chat.group.remove-body': 'ამ ადამიანის ხელახლა დამატება მფლობელს ან ადმინისტრატორს შეუძლია.',
+            'chat.group.remove-body-links':
+                'ეს ადამიანი მოსაწვევი ბმულით ვეღარ დაბრუნდება, სანამ მფლობელი ან ადმინისტრატორი ხელახლა არ დაამატებს.',
+            'chat.group.remove-title': 'ჯგუფიდან ამოშლა: {name}?',
             'chat.group.rename': 'ჯგუფის სახელის შეცვლა',
             'chat.group.role.admin': 'ადმინისტრატორი',
             'chat.group.role.member': 'წევრი',
@@ -1336,6 +1346,8 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.refusal.not-writable': 'ეს საუბარი ახლა მხოლოდ წასაკითხია.',
             'chat.refusal.pin-limit': 'შეიძლება მაქსიმუმ {max} საუბრის დამაგრება.',
             'chat.refusal.poll-closed': 'ეს გამოკითხვა დახურულია.',
+            'chat.refusal.removed-from-group':
+                'ამ ჯგუფში ბმულით შესვლა შეუძლებელია. ახალი წევრის დამატება მფლობელს ან ადმინისტრატორს შეუძლია.',
             'chat.refusal.request-pending': 'პასუხისთვის საჭიროა ამ მოთხოვნის მიღება.',
             'chat.refusal.suspended': 'ანგარიში შეზღუდულია, ამიტომ ეს ახლა შეუძლებელია.',
             'chat.refusal.usage-limit-reached': 'ეს ჩატი ახლა ახალ შეტყობინებებს ვერ იღებს. ცდა მოგვიანებით შეიძლება.',
@@ -1873,6 +1885,10 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.group.member-options': 'Действия с участником {name}',
             'chat.group.members': 'Участники',
             'chat.group.remove': 'Удалить из группы',
+            'chat.group.remove-body': 'Владелец или администратор сможет добавить этого человека снова.',
+            'chat.group.remove-body-links':
+                'По ссылке-приглашению этот человек не вернётся, пока владелец или администратор не добавит его снова.',
+            'chat.group.remove-title': 'Удалить из группы: {name}?',
             'chat.group.rename': 'Переименовать группу',
             'chat.group.role.admin': 'Администратор',
             'chat.group.role.member': 'Участник',
@@ -2122,6 +2138,8 @@ export const CHAT_KIT_DEFAULT_CATALOGUE: ChatCatalogue = {
             'chat.refusal.not-writable': 'Этот разговор теперь только для чтения.',
             'chat.refusal.pin-limit': 'Можно закрепить не больше {max} разговоров.',
             'chat.refusal.poll-closed': 'Этот опрос закрыт.',
+            'chat.refusal.removed-from-group':
+                'По ссылке вступить в эту группу нельзя. Добавить может владелец или администратор.',
             'chat.refusal.request-pending': 'Примите запрос, чтобы ответить.',
             'chat.refusal.suspended': 'Ваш аккаунт ограничен, поэтому сейчас это сделать нельзя.',
             'chat.refusal.usage-limit-reached': 'Этот чат сейчас не принимает новые сообщения. Попробуйте позже.',
