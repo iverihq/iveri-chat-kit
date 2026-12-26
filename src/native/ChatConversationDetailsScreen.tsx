@@ -30,7 +30,6 @@ import {
     useConversation,
     useConversationSettings,
     usePeopleSearch,
-    useRemoveChatMember,
     useUpdateChatMemberRole,
     useUpdateGroupChat,
     type ChatMuteDuration,
@@ -54,6 +53,7 @@ import { InviteLinks } from './InviteLinks.js';
 import { JoinRequestList } from './JoinRequests.js';
 import { NameContactModal } from './NameContactModal.js';
 import { useChatNative } from './native-context.js';
+import { RemoveMemberSheet } from './RemoveMemberSheet.js';
 import { SharedMediaScreen } from './SharedMediaScreen.js';
 import { StatusLineText } from './StatusLineText.js';
 
@@ -118,11 +118,11 @@ export function ChatConversationDetailsScreen({
     const settings = useConversationSettings(conversationId);
     const updateGroup = useUpdateGroupChat();
     const updateRole = useUpdateChatMemberRole();
-    const removeMember = useRemoveChatMember();
     const addMembers = useAddChatMembers();
     const [renaming, setRenaming] = useState<Nullable<string>>(null);
     const [describing, setDescribing] = useState<Nullable<string>>(null);
     const [member, setMember] = useState<Nullable<ChatParticipant>>(null);
+    const [removing, setRemoving] = useState<Nullable<ChatParticipant>>(null);
     const [isAdding, setIsAdding] = useState(false);
     const [query, setQuery] = useState('');
     const [problem, setProblem] = useState<Nullable<string>>(null);
@@ -651,7 +651,7 @@ export function ChatConversationDetailsScreen({
                             row(
                                 t('chat.group.remove'),
                                 () => {
-                                    attempt(removeMember.mutateAsync({ conversationId, userId: member.userId }));
+                                    setRemoving(member);
                                     setMember(null);
                                 },
                                 'danger',
@@ -660,6 +660,33 @@ export function ChatConversationDetailsScreen({
                             setMember(null);
                         })}
                     </View>
+                )}
+            </Modal>
+
+            <Modal
+                visible={removing !== null}
+                transparent
+                animationType="slide"
+                onRequestClose={() => {
+                    setRemoving(null);
+                }}
+            >
+                <Pressable
+                    accessibilityLabel={t('chat.common.close')}
+                    style={styles.scrim}
+                    onPress={() => {
+                        setRemoving(null);
+                    }}
+                />
+                {removing !== null && (
+                    <RemoveMemberSheet
+                        conversationId={conversationId}
+                        member={removing}
+                        hasLinks={profile.data?.isNetwork === true}
+                        onClose={() => {
+                            setRemoving(null);
+                        }}
+                    />
                 )}
             </Modal>
 

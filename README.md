@@ -297,6 +297,9 @@ that has `/conversations/:id/invite-links`**, and a BFF in front of it has to re
 - A screen of your own reads `useInviteLinks`, `useCreateInviteLink` and `useCloseInviteLink`, with `inviteLinkState`,
   `inviteLinkLines` and `describeInviteLinkError` for the words. `conversation.inviteCode` and `useResetGroupInvite` stay
   for an app that shows one link: they mean the oldest that still lets people in.
+- **Removing somebody asks first**, on both, and where people join by links the question says that no link lets this person
+  back in. From `chat-api` with `removed-from-group` (`@iveri/contracts` 0.311.0), opening or accepting a link is refused with
+  that reason until an owner or admin adds them again. An app's own groups have no links, and the question does not name them.
 
 ```tsx
 <GroupInfo … inviteLinkFor={linkFor} renderInviteCode={(link, label) => <QrCode value={link} label={label} />} />

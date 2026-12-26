@@ -78,6 +78,7 @@ type Dialog =
     | { type: 'leave' }
     | { type: 'add' }
     | { type: 'name' }
+    | { type: 'remove'; userId: UUID; name: string }
     | { type: 'block'; userId: UUID; name: string }
     | { type: 'report'; userId: UUID; name: string };
 
@@ -225,7 +226,11 @@ export function GroupInfo({
                 label: t('chat.group.remove'),
                 tone: 'danger',
                 onSelect: () => {
-                    attempt(removeMember.mutateAsync({ conversationId, userId: participant.userId }));
+                    setDialog({
+                        type: 'remove',
+                        userId: participant.userId,
+                        name: personName(participant, translate),
+                    });
                 },
             });
         }
@@ -641,6 +646,19 @@ export function GroupInfo({
                     onConfirm={async () => {
                         await settings.leave();
                         onGone?.();
+                    }}
+                    onClose={() => {
+                        setDialog(null);
+                    }}
+                />
+            )}
+            {dialog?.type === 'remove' && (
+                <ConfirmDialog
+                    title={t('chat.group.remove-title', { name: dialog.name })}
+                    body={t(isNetwork ? 'chat.group.remove-body-links' : 'chat.group.remove-body')}
+                    confirmLabel={t('chat.group.remove')}
+                    onConfirm={async () => {
+                        await removeMember.mutateAsync({ conversationId, userId: dialog.userId });
                     }}
                     onClose={() => {
                         setDialog(null);
